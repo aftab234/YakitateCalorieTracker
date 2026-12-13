@@ -1,0 +1,150 @@
+[
+  {
+    "name": "Homestyle Dal Tadka",
+    "servings": 2.0,
+    "notes": "[Indian] Works great with Italian supermarket Lenticchie Rosse Decorticate + Passata + Olio EVO or Ghee.",
+    "ingredients": [
+      {"name": "Red Masoor Dal (dry)", "grams": 120.0, "kcalPer100g": 352.0, "proteinPer100g": 24.6, "carbsPer100g": 60.1, "fatPer100g": 1.1, "fiberPer100g": 10.8},
+      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 100.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
+      {"name": "Ghee (clarified butter)", "grams": 10.0, "kcalPer100g": 900.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "High-Protein Soya Chunks Masala",
+    "servings": 2.0,
+    "notes": "[Indian] Boil soya chunks 8 min, squeeze water, toss with passata, onion, ginger-garlic & garam masala.",
+    "ingredients": [
+      {"name": "Soya Chunks / Nutrela (dry)", "grams": 80.0, "kcalPer100g": 345.0, "proteinPer100g": 52.0, "carbsPer100g": 33.0, "fatPer100g": 0.5, "fiberPer100g": 13.0},
+      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 150.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
+      {"name": "Olio extravergine d'oliva", "grams": 10.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Desi Egg Bhurji (3 Eggs)",
+    "servings": 1.0,
+    "notes": "[Indian] Scramble with chopped tomato, onion, turmeric, chili & cumin. Eat with roti or piadina.",
+    "ingredients": [
+      {"name": "Uova intere di gallina", "grams": 180.0, "kcalPer100g": 143.0, "proteinPer100g": 12.6, "carbsPer100g": 0.7, "fatPer100g": 9.5, "fiberPer100g": 0.0},
+      {"name": "Pomodori", "grams": 80.0, "kcalPer100g": 18.0, "proteinPer100g": 0.9, "carbsPer100g": 3.9, "fatPer100g": 0.2, "fiberPer100g": 1.2},
+      {"name": "Olio extravergine d'oliva", "grams": 8.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Besan Chilla (Savory Chickpea Pancake)",
+    "servings": 1.0,
+    "notes": "[Indian] Whisk besan (farina di ceci in Italy!) with water, onion, tomato & cumin; pan-cook with minimal oil.",
+    "ingredients": [
+      {"name": "Besan / Chickpea Flour (dry)", "grams": 75.0, "kcalPer100g": 387.0, "proteinPer100g": 22.4, "carbsPer100g": 57.8, "fatPer100g": 6.7, "fiberPer100g": 10.8},
+      {"name": "Pomodori", "grams": 60.0, "kcalPer100g": 18.0, "proteinPer100g": 0.9, "carbsPer100g": 3.9, "fatPer100g": 0.2, "fiberPer100g": 1.2},
+      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 100.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
+      {"name": "Olio extravergine d'oliva", "grams": 5.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Chicken Tikka Basmati Bowl",
+    "servings": 1.0,
+    "notes": "[Indian] High-protein daily bowl: marinated grilled chicken breast over basmati rice with raita.",
+    "ingredients": [
+      {"name": "Petto di pollo (crudo)", "grams": 200.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
+      {"name": "Riso Basmati (crudo)", "grams": 75.0, "kcalPer100g": 356.0, "proteinPer100g": 8.0, "carbsPer100g": 78.0, "fatPer100g": 0.8, "fiberPer100g": 1.2},
+      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 80.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
+      {"name": "Olio extravergine d'oliva", "grams": 7.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Homestyle Masala Chai (1 Cup)",
+    "servings": 1.0,
+    "notes": "[Indian] Simmer crushed ginger & cardamom in water + black tea, add Latte Parzialmente Scremato.",
+    "ingredients": [
+      {"name": "Latte parzialmente scremato", "grams": 120.0, "kcalPer100g": 46.0, "proteinPer100g": 3.3, "carbsPer100g": 4.9, "fatPer100g": 1.6, "fiberPer100g": 0.0},
+      {"name": "Miele", "grams": 6.0, "kcalPer100g": 304.0, "proteinPer100g": 0.3, "carbsPer100g": 82.4, "fatPer100g": 0.0, "fiberPer100g": 0.2}
+    ]
+  },
+  {
+    "name": "Palak \"Paneer\" (Italian Primo Sale / Mozzarella Light)",
+    "servings": 2.0,
+    "notes": "[Indian-Italian] Swap paneer with Italian Primo Sale (pan-seared cubes) or Mozzarella Light in Spinaci Surgelati + Passata.",
+    "ingredients": [
+      {"name": "Primo Sale (Paneer Swap)", "grams": 200.0, "kcalPer100g": 236.0, "proteinPer100g": 17.0, "carbsPer100g": 1.5, "fatPer100g": 18.0, "fiberPer100g": 0.0},
+      {"name": "Spinaci Surgelati (Quick Palak Base)", "grams": 300.0, "kcalPer100g": 26.0, "proteinPer100g": 3.0, "carbsPer100g": 2.8, "fatPer100g": 0.5, "fiberPer100g": 2.5},
+      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 80.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
+      {"name": "Olio extravergine d'oliva", "grams": 12.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "High-Protein \"Paneer\" Bhurji (Fiocchi di Latte)",
+    "servings": 1.0,
+    "notes": "[Indian-Italian] Drain Italian Fiocchi di Latte (cottage cheese) and saute with onion, tomatoes, turmeric & garam masala for a 30g+ protein bhurji.",
+    "ingredients": [
+      {"name": "Fiocchi di Latte (High-Protein Paneer Swap)", "grams": 250.0, "kcalPer100g": 98.0, "proteinPer100g": 11.1, "carbsPer100g": 3.4, "fatPer100g": 4.3, "fiberPer100g": 0.0},
+      {"name": "Pomodori", "grams": 100.0, "kcalPer100g": 18.0, "proteinPer100g": 0.9, "carbsPer100g": 3.9, "fatPer100g": 0.2, "fiberPer100g": 1.2},
+      {"name": "Olio extravergine d'oliva", "grams": 8.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Quick Chole Masala (Ceci in Barattolo + Passata)",
+    "servings": 2.0,
+    "notes": "[Indian-Italian] Rinse canned Italian chickpeas (ceci in barattolo) and simmer 12 min with passata, cumin, coriander & chana masala.",
+    "ingredients": [
+      {"name": "Ceci Cotti in Barattolo (Quick Chole, drained)", "grams": 300.0, "kcalPer100g": 119.0, "proteinPer100g": 6.3, "carbsPer100g": 18.0, "fatPer100g": 2.1, "fiberPer100g": 5.5},
+      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 180.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
+      {"name": "Olio extravergine d'oliva", "grams": 12.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Quick Rajma Chawal (Fagioli Borlotti + Basmati)",
+    "servings": 2.0,
+    "notes": "[Indian-Italian] Italian Fagioli Rossi / Borlotti in barattolo make a 15-minute Punjabi rajma masala served over basmati rice.",
+    "ingredients": [
+      {"name": "Fagioli Rossi / Borlotti (Rajma Swap, drained)", "grams": 300.0, "kcalPer100g": 108.0, "proteinPer100g": 7.5, "carbsPer100g": 17.0, "fatPer100g": 0.6, "fiberPer100g": 6.4},
+      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 160.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
+      {"name": "Riso Basmati (crudo)", "grams": 140.0, "kcalPer100g": 356.0, "proteinPer100g": 8.0, "carbsPer100g": 78.0, "fatPer100g": 0.8, "fiberPer100g": 1.2},
+      {"name": "Olio extravergine d'oliva", "grams": 10.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Tandoori Chicken (Yogurt Greco Marinade)",
+    "servings": 2.0,
+    "notes": "[Indian-Italian] Thick Italian Yogurt Greco 0% clings better than regular dahi for air-fryer or oven tandoori chicken.",
+    "ingredients": [
+      {"name": "Sovracosce di Pollo Disossate (Curry / Biryani Cut)", "grams": 350.0, "kcalPer100g": 144.0, "proteinPer100g": 19.6, "carbsPer100g": 0.0, "fatPer100g": 7.1, "fiberPer100g": 0.0},
+      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 120.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
+      {"name": "Olio extravergine d'oliva", "grams": 8.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Light Butter Chicken (Passata + Yogurt Greco 5%)",
+    "servings": 2.0,
+    "notes": "[Indian-Italian] Replaces heavy cream with Yogurt Greco 5% + Italian Passata + a touch of Burro for creamy macros.",
+    "ingredients": [
+      {"name": "Petto di pollo (crudo)", "grams": 320.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
+      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 220.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
+      {"name": "Yogurt greco 5% grassi", "grams": 100.0, "kcalPer100g": 96.0, "proteinPer100g": 9.0, "carbsPer100g": 3.0, "fatPer100g": 5.0, "fiberPer100g": 0.0},
+      {"name": "Burro", "grams": 15.0, "kcalPer100g": 717.0, "proteinPer100g": 0.9, "carbsPer100g": 0.1, "fatPer100g": 81.1, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Piadina Chicken Tikka Kathi Roll",
+    "servings": 1.0,
+    "notes": "[Indian-Italian] Use warm Italian Piadina Integrale as a flaky paratha/roti wrap with spiced chicken tikka, salad & Greek yogurt sauce.",
+    "ingredients": [
+      {"name": "Piadina Integrale (Roti / Kathi Wrap Swap)", "grams": 100.0, "kcalPer100g": 295.0, "proteinPer100g": 8.8, "carbsPer100g": 45.0, "fatPer100g": 7.8, "fiberPer100g": 5.5},
+      {"name": "Petto di pollo (crudo)", "grams": 150.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
+      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 60.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
+      {"name": "Insalata mista / Lattuga", "grams": 60.0, "kcalPer100g": 15.0, "proteinPer100g": 1.4, "carbsPer100g": 2.9, "fatPer100g": 0.2, "fiberPer100g": 1.3},
+      {"name": "Olio extravergine d'oliva", "grams": 5.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Desi Masala Chicken Pasta",
+    "servings": 2.0,
+    "notes": "[Indian-Italian] Al dente Italian pasta tossed in spicy garlic-ginger passata tadka with chicken breast & Parmigiano.",
+    "ingredients": [
+      {"name": "Pasta di semola di grano duro (cruda)", "grams": 160.0, "kcalPer100g": 353.0, "proteinPer100g": 12.5, "carbsPer100g": 72.2, "fatPer100g": 1.5, "fiberPer100g": 2.9},
+      {"name": "Petto di pollo (crudo)", "grams": 250.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
+      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 250.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
+      {"name": "Parmigiano Reggiano DOP", "grams": 20.0, "kcalPer100g": 392.0, "proteinPer100g": 32.4, "carbsPer100g": 0.0, "fatPer100g": 29.7, "fiberPer100g": 0.0},
+      {"name": "Olio extravergine d'oliva", "grams": 12.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+    ]
+  }
+]

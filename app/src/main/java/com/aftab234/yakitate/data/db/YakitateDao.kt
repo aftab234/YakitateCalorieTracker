@@ -38,7 +38,7 @@ interface YakitateDao {
         SELECT * FROM food_items
         WHERE (:verifiedOnly = 0 OR isVerifiedPantry = 1)
         ORDER BY isVerifiedPantry DESC, updatedAtEpochMs DESC, name ASC
-        LIMIT 120
+        LIMIT 250
         """
     )
     fun observeFoods(verifiedOnly: Boolean): Flow<List<FoodItemEntity>>
@@ -51,6 +51,12 @@ interface YakitateDao {
 
     @Query("SELECT COUNT(*) FROM food_items")
     suspend fun countAllFoods(): Int
+
+    @Query("SELECT name FROM food_items WHERE source = 'CURATED'")
+    suspend fun getCuratedFoodNames(): List<String>
+
+    @Query("SELECT COUNT(*) FROM recipes")
+    suspend fun countRecipes(): Int
 
     @Query("SELECT COUNT(*) FROM food_items WHERE isVerifiedPantry = 1")
     fun observeVerifiedCount(): Flow<Int>

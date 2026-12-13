@@ -1,6 +1,7 @@
 package com.aftab234.yakitate.ui.pantry
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,9 +24,11 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -59,6 +61,29 @@ import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
 import kotlin.math.roundToInt
 
+private enum class FoodCuisineFilter(val label: String) {
+    ALL("All"),
+    INDIAN("Indian"),
+    INDIAN_ITALIAN("Indian-Italian"),
+    ITALIAN_WHOLE("Italian / Whole")
+}
+
+private enum class RecipeCategoryFilter(val label: String) {
+    ALL("All"),
+    INDIAN("Indian"),
+    INDIAN_ITALIAN("Indian-Italian"),
+    CUSTOM("Custom")
+}
+
+private fun recipeCategoryLabel(notes: String): String = when {
+    notes.startsWith("[Indian-Italian]") -> "Indian-Italian"
+    notes.startsWith("[Indian]") -> "Indian"
+    else -> "Custom"
+}
+
+private fun cleanRecipeNotes(notes: String): String =
+    notes.removePrefix("[Indian-Italian]").removePrefix("[Indian]").trim()
+
 @Composable
 fun PantryRecipesScreen(
     searchQuery: String,
@@ -77,10 +102,47 @@ fun PantryRecipesScreen(
     onLogRecipe: (RecipeWithIngredients, Double, MealSlot) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var foodCuisineFilter by remember { mutableStateOf(FoodCuisineFilter.ALL) }
+    var recipeQuery by remember { mutableStateOf("") }
+    var recipeCategoryFilter by remember { mutableStateOf(RecipeCategoryFilter.ALL) }
     var selectedFoodForLog by remember { mutableStateOf<FoodItemEntity?>(null) }
     var showCreateFoodDialog by remember { mutableStateOf(false) }
     var showCreateRecipeDialog by remember { mutableStateOf(false) }
     var selectedRecipeForLog by remember { mutableStateOf<RecipeWithIngredients?>(null) }
+
+    val displayedFoods = remember(foods, foodCuisineFilter) {
+        when (foodCuisineFilter) {
+            FoodCuisineFilter.ALL -> foods
+            FoodCuisineFilter.INDIAN -> foods.filter {
+                it.brand.equals("Indian", ignoreCase = true)
+            }
+            FoodCuisineFilter.INDIAN_ITALIAN -> foods.filter {
+                it.brand.equals("Indian-Italian", ignoreCase = true)
+            }
+            FoodCuisineFilter.ITALIAN_WHOLE -> foods.filter {
+                !it.brand.equals("Indian", ignoreCase = true) &&
+                    !it.brand.equals("Indian-Italian", ignoreCase = true)
+            }
+        }
+    }
+
+    val displayedRecipes = remember(recipes, recipeQuery, recipeCategoryFilter) {
+        val q = recipeQuery.trim().lowercase()
+        recipes.filter { rw ->
+            val cat = recipeCategoryLabel(rw.recipe.notes)
+            val matchesCat = when (recipeCategoryFilter) {
+                RecipeCategoryFilter.ALL -> true
+                RecipeCategoryFilter.INDIAN -> cat == "Indian"
+                RecipeCategoryFilter.INDIAN_ITALIAN -> cat == "Indian-Italian"
+                RecipeCategoryFilter.CUSTOM -> cat == "Custom"
+            }
+            val matchesQuery = q.isEmpty() ||
+                rw.recipe.name.lowercase().contains(q) ||
+                rw.recipe.notes.lowercase().contains(q) ||
+                rw.ingredients.any { it.ingredientName.lowercase().contains(q) }
+            matchesCat && matchesQuery
+        }
+    }
 
     Scaffold(
         floatingActionButton = {
@@ -115,24 +177,36 @@ fun PantryRecipesScreen(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        label = { Text("Search foods, brands (offline FTS)") },
+                        label = { Text("Search foods, dal, paneer, brands (offline FTS)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         FilterChip(
                             selected = verifiedOnly,
                             onClick = { onVerifiedOnlyChange(!verifiedOnly) },
-                            label = { Text("Verified Pantry Only") }
+                            label = { Text("Verified Only") }
                         )
+                        FoodCuisineFilter.entries.forEach { filter ->
+                            FilterChip(
+                                selected = foodCuisineFilter == filter,
+                                onClick = { foodCuisineFilter = filter },
+                                label = { Text(filter.label) }
+                            )
+                        }
                     }
 
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = 80.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(foods, key = { it.id }) { food ->
+                        items(displayedFoods, key = { it.id }) { food ->
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -175,52 +249,121 @@ fun PantryRecipesScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 80.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (recipes.isEmpty()) {
-                        item {
-                            Text(
-                                "No homemade recipes yet. Tap + to combine pantry ingredients into a reusable recipe.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    OutlinedTextField(
+                        value = recipeQuery,
+                        onValueChange = { recipeQuery = it },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        label = { Text("Search recipes & ingredients") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RecipeCategoryFilter.entries.forEach { filter ->
+                            FilterChip(
+                                selected = recipeCategoryFilter == filter,
+                                onClick = { recipeCategoryFilter = filter },
+                                label = { Text(filter.label) }
                             )
                         }
-                    } else {
-                        items(recipes, key = { it.recipe.id }) { recipeWith ->
-                            val r = recipeWith.recipe
-                            val srv = r.servings.coerceAtLeast(1.0)
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { selectedRecipeForLog = recipeWith }
-                            ) {
-                                Row(
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 80.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (displayedRecipes.isEmpty()) {
+                            item {
+                                Text(
+                                    "No matching recipes. Tap + to create a custom recipe from pantry ingredients.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else {
+                            items(displayedRecipes, key = { it.recipe.id }) { recipeWith ->
+                                val r = recipeWith.recipe
+                                val srv = r.servings.coerceAtLeast(1.0)
+                                val category = recipeCategoryLabel(r.notes)
+                                val tip = cleanRecipeNotes(r.notes)
+                                val ingPreview = recipeWith.ingredients
+                                    .take(4)
+                                    .joinToString(", ") { "${it.ingredientName} (${it.grams.roundToInt()}g)" }
+
+                                Card(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .clickable { selectedRecipeForLog = recipeWith }
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(r.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                        Text(
-                                            "${recipeWith.ingredients.size} ingredients • ${r.servings} serving(s) • " +
-                                                "${(recipeWith.totalKcal / srv).roundToInt()} kcal / serving",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            "Per serving: P ${(recipeWith.totalProtein / srv).roundToInt()}g  " +
-                                                "C ${(recipeWith.totalCarbs / srv).roundToInt()}g  " +
-                                                "F ${(recipeWith.totalFat / srv).roundToInt()}g",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-                                    IconButton(onClick = { onDeleteRecipe(r) }) {
-                                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete recipe")
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        r.name,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.weight(1f, fill = false)
+                                                    )
+                                                    Badge { Text(category) }
+                                                }
+                                                Text(
+                                                    "${recipeWith.ingredients.size} ingredients • ${r.servings} serving(s) • " +
+                                                        "${(recipeWith.totalKcal / srv).roundToInt()} kcal / serving",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                                Text(
+                                                    "Per serving: P ${(recipeWith.totalProtein / srv).roundToInt()}g  " +
+                                                        "C ${(recipeWith.totalCarbs / srv).roundToInt()}g  " +
+                                                        "F ${(recipeWith.totalFat / srv).roundToInt()}g",
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            }
+                                            IconButton(onClick = { onDeleteRecipe(r) }) {
+                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete recipe")
+                                            }
+                                        }
+
+                                        if (ingPreview.isNotBlank()) {
+                                            Text(
+                                                ingPreview,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (tip.isNotBlank()) {
+                                            Text(
+                                                tip,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -386,6 +529,7 @@ private fun CreateRecipeDialog(
 ) {
     var recipeName by remember { mutableStateOf("") }
     var servingsStr by remember { mutableStateOf("2") }
+    var notesStr by remember { mutableStateOf("") }
     var pickerFilter by remember { mutableStateOf("") }
     val selectedIngredients = remember { mutableStateListOf<RecipeIngredientEntity>() }
     var pendingFood by remember { mutableStateOf<FoodItemEntity?>(null) }
@@ -393,8 +537,8 @@ private fun CreateRecipeDialog(
 
     val filteredFoods = remember(availableFoods, pickerFilter) {
         val q = pickerFilter.trim().lowercase()
-        if (q.isEmpty()) availableFoods.take(15)
-        else availableFoods.filter { it.name.lowercase().contains(q) || it.brand.lowercase().contains(q) }.take(15)
+        if (q.isEmpty()) availableFoods.take(20)
+        else availableFoods.filter { it.name.lowercase().contains(q) || it.brand.lowercase().contains(q) }.take(20)
     }
 
     AlertDialog(
@@ -410,7 +554,7 @@ private fun CreateRecipeDialog(
                 OutlinedTextField(
                     value = recipeName,
                     onValueChange = { recipeName = it },
-                    label = { Text("Recipe Name (e.g. Pasta al Pollo)") },
+                    label = { Text("Recipe Name (e.g. Palak Paneer)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -420,6 +564,12 @@ private fun CreateRecipeDialog(
                     label = { Text("Servings") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = notesStr,
+                    onValueChange = { notesStr = it },
+                    label = { Text("Notes / Swap Tips (optional)") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -470,7 +620,8 @@ private fun CreateRecipeDialog(
                         RecipeEntity(
                             name = recipeName.trim(),
                             servings = srv,
-                            totalCookedGrams = totalG
+                            totalCookedGrams = totalG,
+                            notes = notesStr.trim()
                         ),
                         selectedIngredients.toList()
                     )
@@ -529,21 +680,86 @@ private fun LogRecipeDialog(
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     val srvVal = servingsStr.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.1) ?: 1.0
     val baseSrv = recipeWith.recipe.servings.coerceAtLeast(0.1)
-    val kcal = (recipeWith.totalKcal * (srvVal / baseSrv)).roundToInt()
+    val ratio = srvVal / baseSrv
+    val kcal = (recipeWith.totalKcal * ratio).roundToInt()
+    val protein = (recipeWith.totalProtein * ratio).roundToInt()
+    val carbs = (recipeWith.totalCarbs * ratio).roundToInt()
+    val fat = (recipeWith.totalFat * ratio).roundToInt()
+    val tip = cleanRecipeNotes(recipeWith.recipe.notes)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log ${recipeWith.recipe.name}") },
+        title = {
+            Column {
+                Text(recipeWith.recipe.name, fontWeight = FontWeight.Bold)
+                Text(
+                    "${recipeCategoryLabel(recipeWith.recipe.notes)} • Makes ${recipeWith.recipe.servings} serving(s)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Selected: $kcal kcal  •  P ${protein}g  C ${carbs}g  F ${fat}g",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+
+                if (tip.isNotBlank()) {
+                    Text(
+                        tip,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+
+                Text("Full Batch Ingredients:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                recipeWith.ingredients.forEach { ing ->
+                    val ingKcal = (ing.kcalPer100g * ing.grams / 100.0).roundToInt()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "• ${ing.ingredientName} (${ing.grams.roundToInt()} g)",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text("$ingKcal kcal", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+
                 OutlinedTextField(
                     value = servingsStr,
                     onValueChange = { servingsStr = it },
-                    label = { Text("Servings (recipe makes ${recipeWith.recipe.servings})") },
+                    label = { Text("Servings to log") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("0.5", "1", "1.5", "2").forEach { mult ->
+                        AssistChip(
+                            onClick = { servingsStr = mult },
+                            label = { Text("${mult}x") }
+                        )
+                    }
+                }
+
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MealSlot.entries.forEach { slot ->
                         FilterChip(selected = mealSlot == slot, onClick = { mealSlot = slot }, label = { Text(slot.label) })

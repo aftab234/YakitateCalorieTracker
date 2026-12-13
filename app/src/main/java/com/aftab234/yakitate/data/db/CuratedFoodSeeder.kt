@@ -19,35 +19,104 @@ private data class CuratedFoodDto(
     val servingLabel: String = "100 g"
 )
 
+@Serializable
+private data class CuratedRecipeIngredientDto(
+    val name: String,
+    val grams: Double,
+    val kcalPer100g: Double,
+    val proteinPer100g: Double,
+    val carbsPer100g: Double,
+    val fatPer100g: Double,
+    val fiberPer100g: Double = 0.0
+)
+
+@Serializable
+private data class CuratedRecipeDto(
+    val name: String,
+    val servings: Double = 1.0,
+    val notes: String = "",
+    val ingredients: List<CuratedRecipeIngredientDto> = emptyList()
+)
+
 class CuratedFoodSeeder(
     private val context: Context,
     private val dao: YakitateDao
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val prefs = context.getSharedPreferences("yakitate_seed_prefs", Context.MODE_PRIVATE)
 
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
-        if (dao.countAllFoods() > 0) return@withContext
+        seedCuratedFoods()
+        seedCuratedRecipes()
+    }
 
+    private suspend fun seedCuratedFoods() {
         val raw = context.assets.open("curated_foods.json").bufferedReader().use { it.readText() }
         val items = json.decodeFromString<List<CuratedFoodDto>>(raw)
+        val existingNames = dao.getCuratedFoodNames().toHashSet()
         val now = System.currentTimeMillis()
-        val entities = items.map { dto ->
-            FoodItemEntity(
-                barcode = null,
-                name = dto.name,
-                brand = dto.brand,
-                kcalPer100g = dto.kcal,
-                proteinPer100g = dto.protein,
-                carbsPer100g = dto.carbs,
-                fatPer100g = dto.fat,
-                fiberPer100g = dto.fiber,
-                servingSizeGrams = dto.servingG,
-                servingLabel = dto.servingLabel,
-                source = "CURATED",
-                isVerifiedPantry = false,
-                updatedAtEpochMs = now
-            )
+        val missing = items
+            .filter { it.name !in existingNames }
+            .map { dto ->
+                FoodItemEntity(
+                    barcode = null,
+                    name = dto.name,
+                    brand = dto.brand,
+                    kcalPer100g = dto.kcal,
+                    proteinPer100g = dto.protein,
+                    carbsPer100g = dto.carbs,
+                    fatPer100g = dto.fat,
+                    fiberPer100g = dto.fiber,
+                    servingSizeGrams = dto.servingG,
+                    servingLabel = dto.servingLabel,
+                    source = "CURATED",
+                    isVerifiedPantry = false,
+                    updatedAtEpochMs = now
+                )
+            }
+        if (missing.isNotEmpty()) {
+            dao.insertFoodsIgnore(missing)
         }
-        dao.insertFoodsIgnore(entities)
+    }
+
+    private suspend fun seedCuratedRecipes() {
+        if (prefs.getBoolean(PREF_RECIPES_SEEDED, false)) return
+
+        val assetList = context.assets.list("")?.toSet().orEmpty()
+        if (!assetList.contains("curated_recipes.json")) return
+
+        val raw = context.assets.open("curated_recipes.json").bufferedReader().use { it.readText() }
+        val recipes = json.decodeFromString<List<CuratedRecipeDto>>(raw)
+        val now = System.currentTimeMillis()
+
+        recipes.forEachIndexed { idx, dto ->
+            val totalGrams = dto.ingredients.sumOf { it.grams }
+            val entity = RecipeEntity(
+                name = dto.name,
+                servings = dto.servings.coerceAtLeast(1.0),
+                totalCookedGrams = totalGrams,
+                notes = dto.notes,
+                updatedAtEpochMs = now - idx
+            )
+            val ingredients = dto.ingredients.map { ing ->
+                RecipeIngredientEntity(
+                    recipeId = 0L,
+                    foodItemId = null,
+                    ingredientName = ing.name,
+                    grams = ing.grams,
+                    kcalPer100g = ing.kcalPer100g,
+                    proteinPer100g = ing.proteinPer100g,
+                    carbsPer100g = ing.carbsPer100g,
+                    fatPer100g = ing.fatPer100g,
+                    fiberPer100g = ing.fiberPer100g
+                )
+            }
+            dao.saveRecipeWithIngredients(entity, ingredients)
+        }
+        prefs.edit().putBoolean(PREF_RECIPES_SEEDED, true).apply()
+    }
+
+    companion object {
+        private const val PREF_RECIPES_SEEDED = "curated_recipes_v1_seeded"
     }
 }
