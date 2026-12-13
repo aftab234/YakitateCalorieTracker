@@ -120,6 +120,6 @@ class CuratedFoodSeeder(
 
     companion object {
         private const val PREF_RECIPES_VERSION = "curated_recipes_seed_version"
-        private const val CURRENT_RECIPES_VERSION = 2
+        private const val CURRENT_RECIPES_VERSION = 3
     }
 }

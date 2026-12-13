@@ -41,13 +41,18 @@ Every label scan, barcode lookup, pantry log, and portion edit tracks macros **a
 - **Other:** Caffeine.
 - View everything cleanly in the expandable **Sodium, Vitamins & Health** card on the **Diary** tab with `% Daily Reference` progress bars, or add/edit any vitamin or mineral manually inside the verification dialog.
 
-### 3. Curated Offline Foods (`215`) & Starter Recipes (`23`)
+### 3. Curated Offline Foods (`309`) & Starter Recipes (`29`)
 Filterable right inside the **Pantry & Recipes** tab by cuisine:
+- **Bologna Traditional & Bars:** *Tortellini in Brodo*, *Tortellini alla Panna*, *Tagliatelle al Ragù Bolognese*, *Lasagne Verdi*, *Gramigna alla Salsiccia*, *Tortelloni Burro e Salvia*, *Passatelli in Brodo*, *Cotoletta alla Bolognese*, *Tigella / Crescentina* (plain & *Mortadella e Squacquerone*), *Crescentina Fritta / Gnocco Fritto*, *Piadina*, *Pizza al Taglio*, *Tramezzino*, *Torta di Riso Bolognese*, *Gelato Artigianale*, *Cornetto* (crema, cioccolato, pistacchio), *Cappuccino*, *Caffè Macchiato*, *Marocchino*, *Aperol / Campari / Hugo Spritz*, *Pignoletto / Lambrusco*, and *Birra Media*.
+- **Bologna Student World Street Food & Drinks:**
+  - **Chinese / Tea Shops & Asian Street Food:** *Matcha Latte* (whole or oat/soy), *Brown Sugar / Taro / Oolong / Fruit / Matcha Cheese-Foam Bubble Tea*, *Yakult Green Tea*, *Bao Buns*, *Rogamo (Roujiamo)*, *Jiaozi / Dim Sum Dumplings*, *Wontons in Peanut Chili Sauce*, *Jianbing*, *Chow Mein*, *Riso alla Cantonese*, *Mapo Tofu*, *Ramen*, *Poke Bowls* (*Salmon Avocado*, *Spicy Tuna*, *Tofu Edamame*), *Sushi*, *Onigiri*, and *Kimbap*.
+  - **Turkish & Lebanese:** *Döner Kebab Panino / Dürüm / Box*, *Adana & Iskender Kebab*, *Lebanese Chicken & Beef/Lamb Shawarma*, *Falafel Wraps*, *Hummus*, *Baba Ghanoush*, *Tabbouleh*, *Fattoush*, *Kibbeh*, *Lahmacun*, *Baklava*, *Ayran*, and *Lebanese Mint Tea*.
+  - **Greek:** *Pita Gyros*, *Chicken & Pork Souvlaki*, *Gyros Plate*, *Tzatziki*, *Moussaka*, *Spanakopita*, *Horiatiki Salad*, *Feta DOP*, and *Grilled Halloumi*.
 - **Odia:** *Chitou Pitha*, *Saru Chakuli Pitha*, *Budha Chakuli Pitha*, *Enduri Pitha*, *Manda Pitha*, *Arisa Pitha*, *Kakara Pitha*, *Poda Pitha*, *Odia Dalma*, *Pakhala Bhata*, *Dahi Pakhala*, *Saga Bhaja*, *Santula*, *Aloo Bharta*, *Badi Chura*, *Besara*, *Macha Besara*, *Chingudi Tarkari*, *Mudhi Mansa*, *Chhena Poda*, *Rasabali*.
 - **Bengali:** *Luchi*, *Aloor Torkari*, *Beguni*, *Aloo Posto*, *Shukto*, *Cholar Dal*, *Mochar Ghonto*, *Dhokar Dalna*, *Macher Jhol*, *Shorshe Ilish*, *Chingri Malai Curry*, *Kosha Mangsho*, *Dim Kosha*, *Bhuna Khichuri*, *Kolkata Egg Roll*, *Jhal Muri*, *Mishti Doi*, *Rosogolla / Sandesh*.
 - **Bihari:** *Litti*, *Aloo Baingan Chokha*, *Sattu Paratha*, *Sattu Sharbat*, *Ghugni*, *Dal Pitha*, *Chura Dahi*, *Kadhi Bari*, *Chana Dal Tadka*, *Kala Chana Ghugni*, *Champaran Mutton Handi*, *Bihari Chicken Bhuna*, *Aloo Bhujia Sabzi*, *Tisi / Alsi Chutney*, *Dhuska*, *Thekua*.
 - **North Indian:** *Besan Chilla*, *Moong Dal Chilla*, *Suji / Rava Chilla*, *Oats Besan Chilla*, *Paneer-Stuffed Moong Dal Chilla*, *Poha*, *Vegetable Daliya*, *Soya Keema Matar*, *Palak Paneer*, *Kadai Paneer*, *Tandoori Chicken*, *Chicken Tikka*, *Aloo Jeera*, *Aloo Matar*, *Gobi Paratha*, *Paneer Paratha*, *Chole Bhature*, *Jeera Rice*, *Masala Chai* (+ *Dal Tadka*, *Dal Makhani*, *Rajma*, *Roti*, *Dosa*, *Idli*, *Sambar*, etc.).
-- **Indian-Italian & Italian Supermarket Staples:** *Conad / Esselunga* staples (*Parmigiano Reggiano DOP*, *Mozzarella*, *Ricotta*, *Bresaola*, *Olio EVO*, *Passata*), *Italian-Spiced Paneer & Lentil Bolognese*, *Palak Ricotta Penne*, *Desi Masala Chicken Pasta*, *paneer/dal* swaps using local Italian ingredients, plus **23 multi-serving recipes** ready for 1-tap logging.
+- **Indian-Italian & Italian Supermarket Staples:** *Conad / Esselunga* staples (*Parmigiano Reggiano DOP*, *Mozzarella*, *Ricotta*, *Bresaola*, *Olio EVO*, *Passata*), *Italian-Spiced Paneer & Lentil Bolognese*, *Palak Ricotta Penne*, *Desi Masala Chicken Pasta*, *paneer/dal* swaps using local Italian ingredients, plus **29 multi-serving recipes** ready for 1-tap logging.
 
 ### 4. Warm Anime Bakery UI & Custom Icon Pack
 - Custom **anime-girl bakery chef mascot** launcher icon (`Yakitate`) across adaptive + legacy mipmap densities, custom transparent anime nav & meal slot icons (`Breakfast`, `Lunch`, `Dinner`, `Snack`), and cozy bakery/kitchen hero banners.
@@ -65,8 +70,8 @@ Filterable right inside the **Pantry & Recipes** tab by cuisine:
 YakitateCalorieTracker/
 ├── app/src/main/
 │   ├── assets/
-│   │   ├── curated_foods.json          # 215 curated Indian, regional, Italian & fusion foods
-│   │   └── curated_recipes.json        # 23 multi-serving regional & fusion starter recipes
+│   │   ├── curated_foods.json          # 309 curated Bologna, Indian, regional, Italian & fusion foods
+│   │   └── curated_recipes.json        # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
 │   │   ├── data/db/                    # Room v2 (MIGRATION_1_2), FTS4 search, seeders & bundle importer
 │   │   ├── data/importer/              # RFC-4180 External CSV parser & deduplicating importer

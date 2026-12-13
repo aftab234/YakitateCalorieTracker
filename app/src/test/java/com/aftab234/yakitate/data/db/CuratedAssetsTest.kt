@@ -56,7 +56,7 @@ class CuratedAssetsTest {
         val raw = resolveAsset("curated_foods.json").readText(Charsets.UTF_8)
         val foods = json.decodeFromString<List<TestFoodDto>>(raw)
 
-        assertTrue("Expected at least 200 curated foods", foods.size >= 200)
+        assertTrue("Expected at least 300 curated foods", foods.size >= 300)
         val names = foods.map { it.name.trim() }
         assertEquals("Duplicate food names found", names.size, names.toSet().size)
 
@@ -72,12 +72,22 @@ class CuratedAssetsTest {
         val bihariCount = foods.count { it.brand == "Bihari" }
         val northIndianCount = foods.count { it.brand == "North Indian" }
         val fusionCount = foods.count { it.brand == "Indian-Italian" }
+        val bolognaCount = foods.count { it.brand == "Bologna" }
+        val bolognaDrinksCount = foods.count { it.brand == "Bologna Drinks" }
+        val middleEasternCount = foods.count { it.brand == "Middle Eastern" }
+        val greekCount = foods.count { it.brand == "Greek" }
+        val asianCount = foods.count { it.brand == "Asian Bologna" }
         assertTrue("Expected >= 40 Indian foods, got $indianCount", indianCount >= 40)
         assertTrue("Expected >= 18 Odia foods, got $odiaCount", odiaCount >= 18)
         assertTrue("Expected >= 15 Bengali foods, got $bengaliCount", bengaliCount >= 15)
         assertTrue("Expected >= 14 Bihari foods, got $bihariCount", bihariCount >= 14)
         assertTrue("Expected >= 15 North Indian foods, got $northIndianCount", northIndianCount >= 15)
         assertTrue("Expected >= 10 Indian-Italian foods, got $fusionCount", fusionCount >= 10)
+        assertTrue("Expected >= 25 Bologna foods, got $bolognaCount", bolognaCount >= 25)
+        assertTrue("Expected >= 18 Bologna drinks, got $bolognaDrinksCount", bolognaDrinksCount >= 18)
+        assertTrue("Expected >= 15 Middle Eastern foods, got $middleEasternCount", middleEasternCount >= 15)
+        assertTrue("Expected >= 8 Greek foods, got $greekCount", greekCount >= 8)
+        assertTrue("Expected >= 18 Asian Bologna foods, got $asianCount", asianCount >= 18)
 
         val lowerNames = names.map { it.lowercase() }
         assertTrue("Missing Chitou Pitha", lowerNames.any { it.contains("chitou pitha") })
@@ -85,6 +95,13 @@ class CuratedAssetsTest {
         assertTrue("Missing Besan Chilla", lowerNames.any { it.contains("besan chilla") })
         assertTrue("Missing Moong Dal Chilla", lowerNames.any { it.contains("moong dal chilla") })
         assertTrue("Missing Litti", lowerNames.any { it.contains("litti") })
+        assertTrue("Missing Tortellini", lowerNames.any { it.contains("tortellini") })
+        assertTrue("Missing Tigella", lowerNames.any { it.contains("tigella") })
+        assertTrue("Missing Matcha", lowerNames.any { it.contains("matcha") })
+        assertTrue("Missing Kebab", lowerNames.any { it.contains("kebab") })
+        assertTrue("Missing Shawarma", lowerNames.any { it.contains("shawarma") })
+        assertTrue("Missing Gyros", lowerNames.any { it.contains("gyros") })
+        assertTrue("Missing Bao", lowerNames.any { it.contains("bao") })
     }
 
     @Test
@@ -92,16 +109,18 @@ class CuratedAssetsTest {
         val raw = resolveAsset("curated_recipes.json").readText(Charsets.UTF_8)
         val recipes = json.decodeFromString<List<TestRecipeDto>>(raw)
 
-        assertTrue("Expected at least 20 starter recipes", recipes.size >= 20)
+        assertTrue("Expected at least 28 starter recipes", recipes.size >= 28)
         val names = recipes.map { it.name.trim() }
         assertEquals("Duplicate recipe names found", names.size, names.toSet().size)
 
+        val bolognaRecipes = recipes.count { it.notes.startsWith("[Bologna]") }
         val indianRecipes = recipes.count { it.notes.startsWith("[Indian]") }
         val odiaRecipes = recipes.count { it.notes.startsWith("[Odia]") }
         val bengaliRecipes = recipes.count { it.notes.startsWith("[Bengali]") }
         val bihariRecipes = recipes.count { it.notes.startsWith("[Bihari]") }
         val northIndianRecipes = recipes.count { it.notes.startsWith("[North Indian]") }
         val fusionRecipes = recipes.count { it.notes.startsWith("[Indian-Italian]") }
+        assertTrue("Expected >= 6 Bologna recipes", bolognaRecipes >= 6)
         assertTrue("Expected >= 5 Indian recipes", indianRecipes >= 5)
         assertTrue("Expected >= 3 Odia recipes", odiaRecipes >= 3)
         assertTrue("Expected >= 2 Bengali recipes", bengaliRecipes >= 2)

@@ -77,8 +77,33 @@ private val indianRegionalBrands = setOf(
     "indian-italian"
 )
 
+private val bolognaStudentBrands = setOf(
+    "bologna",
+    "bologna drinks",
+    "middle eastern",
+    "greek",
+    "asian bologna",
+    "bar italia",
+    "forno",
+    "ristorante",
+    "salumi",
+    "latticini",
+    "dispensa italia"
+)
+
+private val globalStreetBrands = setOf(
+    "middle eastern",
+    "greek",
+    "asian bologna"
+)
+
 private enum class FoodCuisineFilter(val label: String) {
     ALL("All"),
+    BOLOGNA("Bologna"),
+    DRINKS("Drinks"),
+    MIDDLE_EASTERN("Kebab / Lebanese"),
+    GREEK("Greek"),
+    ASIAN("Chinese / Asian"),
     ODIA("Odia"),
     BENGALI("Bengali"),
     BIHARI("Bihari"),
@@ -90,6 +115,7 @@ private enum class FoodCuisineFilter(val label: String) {
 
 private enum class RecipeCategoryFilter(val label: String) {
     ALL("All"),
+    BOLOGNA("Bologna"),
     ODIA("Odia"),
     BENGALI("Bengali"),
     BIHARI("Bihari"),
@@ -102,6 +128,7 @@ private enum class RecipeCategoryFilter(val label: String) {
 private val recipeCategoryPrefixes = listOf(
     "[Indian-Italian]" to "Indian-Italian",
     "[North Indian]" to "North Indian",
+    "[Bologna]" to "Bologna",
     "[Odia]" to "Odia",
     "[Bengali]" to "Bengali",
     "[Bihari]" to "Bihari",
@@ -154,6 +181,20 @@ fun PantryRecipesScreen(
     val displayedFoods = remember(foods, foodCuisineFilter) {
         when (foodCuisineFilter) {
             FoodCuisineFilter.ALL -> foods
+            FoodCuisineFilter.BOLOGNA -> foods.filter {
+                it.brand.trim().lowercase() in bolognaStudentBrands
+            }
+            FoodCuisineFilter.DRINKS -> foods.filter { food ->
+                val b = food.brand.trim().lowercase()
+                val n = food.name.lowercase()
+                b == "bologna drinks" || b == "bar italia" ||
+                    "matcha" in n || "boba" in n || "spritz" in n || "caffè" in n ||
+                    "cappuccino" in n || "chai" in n || "sharbat" in n || "ayran" in n ||
+                    "tea" in n || "juice" in n || "birra" in n || "wine" in n
+            }
+            FoodCuisineFilter.MIDDLE_EASTERN -> foods.filter { it.brand.equals("Middle Eastern", ignoreCase = true) }
+            FoodCuisineFilter.GREEK -> foods.filter { it.brand.equals("Greek", ignoreCase = true) }
+            FoodCuisineFilter.ASIAN -> foods.filter { it.brand.equals("Asian Bologna", ignoreCase = true) }
             FoodCuisineFilter.ODIA -> foods.filter { it.brand.equals("Odia", ignoreCase = true) }
             FoodCuisineFilter.BENGALI -> foods.filter { it.brand.equals("Bengali", ignoreCase = true) }
             FoodCuisineFilter.BIHARI -> foods.filter { it.brand.equals("Bihari", ignoreCase = true) }
@@ -165,7 +206,8 @@ fun PantryRecipesScreen(
                 it.brand.equals("Indian-Italian", ignoreCase = true)
             }
             FoodCuisineFilter.ITALIAN_WHOLE -> foods.filter {
-                it.brand.trim().lowercase() !in indianRegionalBrands
+                val b = it.brand.trim().lowercase()
+                b !in indianRegionalBrands && b !in globalStreetBrands
             }
         }
     }
@@ -176,6 +218,7 @@ fun PantryRecipesScreen(
             val cat = recipeCategoryLabel(rw.recipe.notes)
             val matchesCat = when (recipeCategoryFilter) {
                 RecipeCategoryFilter.ALL -> true
+                RecipeCategoryFilter.BOLOGNA -> cat == "Bologna"
                 RecipeCategoryFilter.ODIA -> cat == "Odia"
                 RecipeCategoryFilter.BENGALI -> cat == "Bengali"
                 RecipeCategoryFilter.BIHARI -> cat == "Bihari"
@@ -213,7 +256,7 @@ fun PantryRecipesScreen(
                 AnimeHeroHeader(
                     bannerRes = R.drawable.pantry_recipes_banner,
                     title = "Kitchen & Pantry",
-                    subtitle = "Italian, Odia, Bengali, Bihari & fusion foods",
+                    subtitle = "Bologna local & student eats, Indian & fusion",
                     height = 114.dp
                 )
             }
@@ -236,7 +279,7 @@ fun PantryRecipesScreen(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        label = { Text("Search foods, dal, paneer, brands (offline FTS)") },
+                        label = { Text("Search tortellini, kebab, matcha, dal, paneer…") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
