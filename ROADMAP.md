@@ -17,6 +17,8 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 ---
 
 ## 🚀 Upcoming (Post-`v1.4.0`)
+- **Plate Vision Model Dropdown per Provider (BYOK Settings):** Selectable dropdown list of recommended vision models (plus custom model entry) for every provider (**OpenRouter**, **Cloudflare Workers AI**, **Groq**, and **Google Gemini**) so users don't have to look up or type model tags manually.
+- **Plate Vision Capture Preview, Flexible JSON Parser & Scan Diagnostics:** Immediate *"Capturing..."* feedback + captured photo thumbnail on scan/error, flexible JSON parsing for bare arrays and alternate keys (`foods`, `dishes`, `ingredients`), and routed-model / response-snippet diagnostics when `0` items are returned.
 - **Weekly Pantry Meal Planner:** Generate balanced multi-day meal ideas tailored to your calorie/protein targets from local Bologna (*Conad / Lidl / Coop / In's / Mensa UniBo*) and Indian staples.
 - **Local `WorkManager` Reminders:** Optional privacy-first reminders for meals, hydration glasses, and fasting window open/close.
 - **Home-Screen Glance Widgets:** Compact Material 3 widgets showing remaining calories, protein progress, water intake, and a 1-tap scanner shortcut.
