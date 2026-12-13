@@ -83,7 +83,7 @@ interface YakitateDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLogs(logs: List<FoodLogEntity>)
 
-    @Query("SELECT entryOrigin FROM food_logs WHERE entryOrigin LIKE 'BITEPAL:%'")
+    @Query("SELECT entryOrigin FROM food_logs WHERE entryOrigin LIKE 'EXTERNAL_CSV:%' OR entryOrigin LIKE 'BITEPAL:%'")
     suspend fun getBitePalEntryOrigins(): List<String>
 
     @Update

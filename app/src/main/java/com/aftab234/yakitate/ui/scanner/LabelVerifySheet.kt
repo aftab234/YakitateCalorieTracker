@@ -1,6 +1,7 @@
 package com.aftab234.yakitate.ui.scanner
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,25 +12,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.ocr.AtwaterValidator
 import com.aftab234.yakitate.domain.ocr.NutritionDiff
 import com.aftab234.yakitate.domain.ocr.NutritionField
@@ -68,6 +79,29 @@ fun LabelVerifyDialog(
     var carbsStr by remember { mutableStateOf(fmt(parsed.carbsPer100g ?: existing?.carbsPer100g)) }
     var fatStr by remember { mutableStateOf(fmt(parsed.fatPer100g ?: existing?.fatPer100g)) }
     var fiberStr by remember { mutableStateOf(fmt(parsed.fiberPer100g ?: existing?.fiberPer100g ?: 0.0)) }
+    var sugarsStr by remember { mutableStateOf(fmt(parsed.sugarsPer100g ?: existing?.sugarsPer100g ?: 0.0)) }
+    var satFatStr by remember { mutableStateOf(fmt(parsed.saturatedFatPer100g ?: existing?.saturatedFatPer100g ?: 0.0)) }
+    val initialSalt = parsed.saltPer100g ?: existing?.saltPer100g ?: 0.0
+    val initialSodiumMg = parsed.sodiumMgPer100g
+        ?: existing?.sodiumMgPer100g?.takeIf { it > 0.0 }
+        ?: NutrientCatalog.saltGramsToSodiumMg(initialSalt)
+    var sodiumMgStr by remember { mutableStateOf(fmt(initialSodiumMg)) }
+    var saltStr by remember { mutableStateOf(fmt(initialSalt)) }
+
+    val mergedInitialExtras = remember(existing, parsed) {
+        buildMap {
+            if (existing != null) putAll(NutrientCatalog.decodeNutrientMap(existing.extraNutrientsJson))
+            putAll(parsed.extraNutrientsPer100g)
+        }
+    }
+    val extraFieldValues = remember(existing, parsed) {
+        mutableStateMapOf<String, String>().apply {
+            mergedInitialExtras.forEach { (k, v) -> put(k, fmtMicro(v)) }
+        }
+    }
+    var showMicrosSection by remember { mutableStateOf(mergedInitialExtras.isNotEmpty()) }
+    var showAddMicroPicker by remember { mutableStateOf(false) }
+
     var servingStr by remember {
         mutableStateOf(fmt(parsed.servingSizeGrams ?: existing?.servingSizeGrams ?: 100.0))
     }
@@ -81,6 +115,11 @@ fun LabelVerifyDialog(
     val carbs = carbsStr.replace(',', '.').toDoubleOrNull() ?: 0.0
     val fat = fatStr.replace(',', '.').toDoubleOrNull() ?: 0.0
     val fiber = fiberStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val sugars = sugarsStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val satFat = satFatStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val salt = saltStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val sodiumMg = sodiumMgStr.replace(',', '.').toDoubleOrNull()
+        ?: NutrientCatalog.saltGramsToSodiumMg(salt)
 
     val atwater = AtwaterValidator.validate(kcal, protein, carbs, fat, fiber)
     val warnedFields = atwater.warnings.map { it.field }.toSet()
@@ -277,6 +316,130 @@ fun LabelVerifyDialog(
                     )
                 }
 
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HighlightedNumberField(
+                        value = sugarsStr,
+                        onValueChange = { sugarsStr = it },
+                        label = "Sugars (g)",
+                        isWarning = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HighlightedNumberField(
+                        value = satFatStr,
+                        onValueChange = { satFatStr = it },
+                        label = "Sat. Fat (g)",
+                        isWarning = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HighlightedNumberField(
+                        value = sodiumMgStr,
+                        onValueChange = { v ->
+                            sodiumMgStr = v
+                            v.replace(',', '.').toDoubleOrNull()?.let { mg ->
+                                saltStr = fmt(NutrientCatalog.sodiumMgToSaltGrams(mg))
+                            }
+                        },
+                        label = "Sodium (mg)",
+                        isWarning = sodiumMg > 800.0,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HighlightedNumberField(
+                        value = saltStr,
+                        onValueChange = { v ->
+                            saltStr = v
+                            v.replace(',', '.').toDoubleOrNull()?.let { g ->
+                                sodiumMgStr = fmt(NutrientCatalog.saltGramsToSodiumMg(g))
+                            }
+                        },
+                        label = "Salt (g)",
+                        isWarning = salt > 2.0,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Vitamins, Minerals & Extended Health Nutrients
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Vitamins & Minerals (${extraFieldValues.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            TextButton(onClick = { showMicrosSection = !showMicrosSection }) {
+                                Text(if (showMicrosSection) "Hide" else "Edit / Add")
+                                Icon(
+                                    if (showMicrosSection) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null
+                                )
+                            }
+                        }
+
+                        if (showMicrosSection) {
+                            extraFieldValues.entries.toList().forEach { (key, strVal) ->
+                                val spec = NutrientCatalog.byKey[key]
+                                if (spec != null) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        HighlightedNumberField(
+                                            value = strVal,
+                                            onValueChange = { extraFieldValues[key] = it },
+                                            label = "${spec.label} (${spec.unit.symbol})",
+                                            isWarning = false,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(onClick = { extraFieldValues.remove(key) }) {
+                                            Icon(Icons.Default.Close, contentDescription = "Remove ${spec.label}")
+                                        }
+                                    }
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = { showAddMicroPicker = !showAddMicroPicker },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null)
+                                Text(if (showAddMicroPicker) "Close Nutrient Picker" else "Add Vitamin / Mineral")
+                            }
+
+                            if (showAddMicroPicker) {
+                                val available = NutrientCatalog.micronutrientSpecs.filter { it.key !in extraFieldValues }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    available.forEach { spec ->
+                                        AssistChip(
+                                            onClick = { extraFieldValues[spec.key] = "" },
+                                            label = { Text("+ ${spec.label}") }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Spacer(Modifier.height(2.dp))
                 HighlightedNumberField(
                     value = logGramsStr,
@@ -304,6 +467,10 @@ fun LabelVerifyDialog(
                 val cleanName = name.trim().ifBlank {
                     if (barcode.isNotBlank()) "Verified Item ($barcode)" else "Verified Label Food"
                 }
+                val parsedExtras = extraFieldValues.mapNotNull { (key, strVal) ->
+                    val v = strVal.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: return@mapNotNull null
+                    key to v
+                }.toMap()
                 val item = (existing ?: FoodItemEntity(
                     name = cleanName,
                     kcalPer100g = kcal,
@@ -319,6 +486,11 @@ fun LabelVerifyDialog(
                     carbsPer100g = carbs,
                     fatPer100g = fat,
                     fiberPer100g = fiber,
+                    sugarsPer100g = sugars,
+                    saturatedFatPer100g = satFat,
+                    saltPer100g = salt,
+                    sodiumMgPer100g = sodiumMg,
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(parsedExtras),
                     servingSizeGrams = servingG,
                     servingLabel = "${servingG.roundToInt()} g",
                     isVerifiedPantry = true,
@@ -366,4 +538,10 @@ private fun HighlightedNumberField(
 private fun fmt(v: Double?): String {
     if (v == null) return ""
     return if (v % 1.0 == 0.0) v.toInt().toString() else String.format("%.1f", v)
+}
+
+private fun fmtMicro(v: Double): String = when {
+    v % 1.0 == 0.0 -> v.toInt().toString()
+    v >= 10.0 -> String.format("%.1f", v)
+    else -> String.format("%.2f", v)
 }

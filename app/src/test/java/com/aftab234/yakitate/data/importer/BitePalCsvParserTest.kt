@@ -31,7 +31,7 @@ class BitePalCsvParserTest {
         assertEquals(MealSlot.SNACK, croissant.mealSlot)
         assertEquals("Croissant", croissant.title)
         assertEquals(100.0, croissant.totalGrams, 0.01)
-        assertEquals("BITEPAL:9eabf799-4a9c-440a-8192-240eb3c2c1b9", BitePalCsvParser.originKey(croissant.dishId))
+        assertEquals("EXTERNAL_CSV:9eabf799-4a9c-440a-8192-240eb3c2c1b9", BitePalCsvParser.originKey(croissant.dishId))
 
         val frittata = result.entries[1]
         assertEquals(MealSlot.BREAKFAST, frittata.mealSlot)

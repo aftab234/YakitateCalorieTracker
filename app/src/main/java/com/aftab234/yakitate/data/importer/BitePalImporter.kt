@@ -5,6 +5,7 @@ import android.net.Uri
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.YakitateDao
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -53,6 +54,11 @@ class BitePalImporter(
                 carbs = entry.carbsG,
                 fat = entry.fatsG,
                 fiber = entry.fiberG,
+                sugars = entry.sugarsG,
+                saturatedFat = entry.saturatedFatG,
+                salt = entry.saltG,
+                sodiumMg = entry.sodiumMg,
+                extraNutrientsJson = NutrientCatalog.encodeNutrientMap(entry.extraNutrients),
                 loggedAtEpochMs = entry.loggedAtEpochMs,
                 entryOrigin = originKey
             )
@@ -64,15 +70,22 @@ class BitePalImporter(
                     val factor = 100.0 / entry.totalGrams
                     newPantryFoods += FoodItemEntity(
                         name = entry.title,
-                        brand = entry.brand.ifBlank { "BitePal Label" },
+                        brand = entry.brand.ifBlank { "External Import" },
                         kcalPer100g = round1(entry.calories * factor),
                         proteinPer100g = round1(entry.proteinsG * factor),
                         carbsPer100g = round1(entry.carbsG * factor),
                         fatPer100g = round1(entry.fatsG * factor),
                         fiberPer100g = round1(entry.fiberG * factor),
+                        sugarsPer100g = round1(entry.sugarsG * factor),
+                        saturatedFatPer100g = round1(entry.saturatedFatG * factor),
+                        saltPer100g = round1(entry.saltG * factor),
+                        sodiumMgPer100g = round1(entry.sodiumMg * factor),
+                        extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
+                            NutrientCatalog.scaleNutrientMap(entry.extraNutrients, factor)
+                        ),
                         servingSizeGrams = round1(entry.totalGrams),
                         servingLabel = "${entry.totalGrams.roundToInt()} g",
-                        source = "BITEPAL",
+                        source = "EXTERNAL_IMPORT",
                         isVerifiedPantry = false
                     )
                 }

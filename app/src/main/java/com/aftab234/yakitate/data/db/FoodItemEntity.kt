@@ -25,6 +25,8 @@ data class FoodItemEntity(
     val sugarsPer100g: Double = 0.0,
     val saturatedFatPer100g: Double = 0.0,
     val saltPer100g: Double = 0.0,
+    val sodiumMgPer100g: Double = 0.0,
+    val extraNutrientsJson: String = "{}",
     val servingSizeGrams: Double = 100.0,
     val servingLabel: String = "100 g",
     val source: String = "MANUAL", // CURATED, OFF_LIVE, OFF_BUNDLE, LABEL_OCR, MANUAL

@@ -23,6 +23,9 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +36,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Edit
@@ -53,6 +58,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,13 +71,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
@@ -81,6 +93,7 @@ import com.aftab234.yakitate.domain.ocr.TextElementBox
 import com.aftab234.yakitate.ui.LabelVerificationContext
 import com.aftab234.yakitate.ui.ScanMode
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
+import com.aftab234.yakitate.ui.theme.BakeryGold
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -263,7 +276,9 @@ fun ScannerScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(Color.Black)
+                .padding(horizontal = 12.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFF1A1410))
         ) {
             if (hasCameraPermission) {
                 val lastDetectedMs = remember { mutableLongStateOf(0L) }
@@ -323,6 +338,28 @@ fun ScannerScreen(
                         }, ContextCompat.getMainExecutor(context))
                     }
                 )
+
+                // Warm golden bakery corner viewfinder brackets
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val boxW = size.width * 0.72f
+                    val boxH = if (scanMode == ScanMode.BARCODE) size.height * 0.34f else size.height * 0.56f
+                    val left = (size.width - boxW) / 2f
+                    val top = (size.height - boxH) / 2f
+                    val right = left + boxW
+                    val bottom = top + boxH
+                    val arm = 28.dp.toPx()
+                    val stroke = 3.5.dp.toPx()
+                    val col = BakeryGold.copy(alpha = 0.9f)
+
+                    drawLine(col, Offset(left, top), Offset(left + arm, top), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(col, Offset(left, top), Offset(left, top + arm), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(col, Offset(right - arm, top), Offset(right, top), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(col, Offset(right, top), Offset(right, top + arm), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(col, Offset(left, bottom), Offset(left + arm, bottom), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(col, Offset(left, bottom - arm), Offset(left, bottom), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(col, Offset(right - arm, bottom), Offset(right, bottom), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(col, Offset(right, bottom - arm), Offset(right, bottom), strokeWidth = stroke, cap = StrokeCap.Round)
+                }
             } else {
                 Column(
                     modifier = Modifier
@@ -331,9 +368,15 @@ fun ScannerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.mascot_scanner_plate),
+                        contentDescription = "Yakitate Chef Mascot",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(144.dp)
+                    )
                     Text(
                         "Camera permission is needed for live scanning. You can also pick a photo from your gallery.",
-                        color = Color.White
+                        color = Color(0xFFFFF5E8)
                     )
                     Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
                         Text("Grant Camera Permission")
@@ -372,23 +415,30 @@ fun ScannerScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (scanMode == ScanMode.PLATE_AI && !hasReadyVisionProvider) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.mascot_scanner_plate),
+                            contentDescription = "Plate AI Mascot",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(50.dp)
+                        )
                         Text(
                             "Add a free BYOK API key (OpenRouter, Cloudflare, or Groq) in Settings to scan restaurant plates.",
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(Modifier.width(8.dp))
                         OutlinedButton(onClick = onOpenVisionSettings) {
                             Icon(Icons.Default.Settings, contentDescription = null)
                             Spacer(Modifier.width(4.dp))

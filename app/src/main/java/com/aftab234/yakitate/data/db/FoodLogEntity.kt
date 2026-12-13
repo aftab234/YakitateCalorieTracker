@@ -30,6 +30,11 @@ data class FoodLogEntity(
     val carbs: Double,
     val fat: Double,
     val fiber: Double = 0.0,
+    val sugars: Double = 0.0,
+    val saturatedFat: Double = 0.0,
+    val salt: Double = 0.0,
+    val sodiumMg: Double = 0.0,
+    val extraNutrientsJson: String = "{}",
     val loggedAtEpochMs: Long = System.currentTimeMillis(),
     val entryOrigin: String = "PANTRY" // BARCODE, LABEL_OCR, PLATE_AI, PANTRY, RECIPE, QUICK_ADD
 )

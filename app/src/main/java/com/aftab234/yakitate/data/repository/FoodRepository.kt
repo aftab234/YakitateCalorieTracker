@@ -19,6 +19,7 @@ import com.aftab234.yakitate.data.security.SecureKeyStore
 import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -125,6 +126,20 @@ class FoodRepository(
         origin: String
     ) {
         val ratio = grams.coerceAtLeast(0.0) / 100.0
+        val resolvedSodiumMgPer100g = when {
+            food.sodiumMgPer100g > 0.0 -> food.sodiumMgPer100g
+            food.saltPer100g > 0.0 -> NutrientCatalog.saltGramsToSodiumMg(food.saltPer100g)
+            else -> 0.0
+        }
+        val resolvedSaltPer100g = when {
+            food.saltPer100g > 0.0 -> food.saltPer100g
+            food.sodiumMgPer100g > 0.0 -> NutrientCatalog.sodiumMgToSaltGrams(food.sodiumMgPer100g)
+            else -> 0.0
+        }
+        val extraPer100g = NutrientCatalog.decodeNutrientMap(food.extraNutrientsJson)
+        val scaledExtraJson = NutrientCatalog.encodeNutrientMap(
+            NutrientCatalog.scaleNutrientMap(extraPer100g, ratio)
+        )
         dao.insertLog(
             FoodLogEntity(
                 dateIso = dateIso,
@@ -137,6 +152,11 @@ class FoodRepository(
                 carbs = food.carbsPer100g * ratio,
                 fat = food.fatPer100g * ratio,
                 fiber = food.fiberPer100g * ratio,
+                sugars = food.sugarsPer100g * ratio,
+                saturatedFat = food.saturatedFatPer100g * ratio,
+                salt = resolvedSaltPer100g * ratio,
+                sodiumMg = resolvedSodiumMgPer100g * ratio,
+                extraNutrientsJson = scaledExtraJson,
                 loggedAtEpochMs = System.currentTimeMillis(),
                 entryOrigin = origin
             )

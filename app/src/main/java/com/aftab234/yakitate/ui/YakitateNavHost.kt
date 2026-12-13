@@ -1,14 +1,12 @@
 package com.aftab234.yakitate.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Kitchen
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -19,22 +17,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.aftab234.yakitate.R
+import com.aftab234.yakitate.ui.components.AnimeStickerIcon
 import com.aftab234.yakitate.ui.diary.DiaryScreen
 import com.aftab234.yakitate.ui.pantry.PantryRecipesScreen
 import com.aftab234.yakitate.ui.scanner.ScannerScreen
 import com.aftab234.yakitate.ui.settings.SettingsScreen
 
-enum class TopRoute(val route: String, val label: String, val icon: ImageVector) {
-    DIARY("diary", "Diary", Icons.Default.Book),
-    SCAN("scan", "Scan", Icons.Default.QrCodeScanner),
-    PANTRY("pantry", "Pantry", Icons.Default.Kitchen),
-    SETTINGS("settings", "Settings", Icons.Default.Settings)
+enum class TopRoute(val route: String, val label: String, @DrawableRes val iconRes: Int) {
+    DIARY("diary", "Diary", R.drawable.icon_nav_diary),
+    SCAN("scan", "Scan", R.drawable.icon_nav_scan),
+    PANTRY("pantry", "Pantry", R.drawable.icon_nav_pantry),
+    SETTINGS("settings", "Settings", R.drawable.icon_nav_settings)
 }
 
 @Composable
@@ -65,14 +66,38 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            NavigationBar {
-                TopRoute.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentRoute == tab.route,
-                        onClick = { navigateTop(tab) },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
-                    )
+            androidx.compose.foundation.layout.Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 2.dp
+                ) {
+                    TopRoute.entries.forEach { tab ->
+                        val selected = currentRoute == tab.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navigateTop(tab) },
+                            icon = {
+                                AnimeStickerIcon(
+                                    resId = tab.iconRes,
+                                    contentDescription = tab.label,
+                                    size = 30.dp,
+                                    selected = selected
+                                )
+                            },
+                            label = {
+                                Text(
+                                    tab.label,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
                 }
             }
         }

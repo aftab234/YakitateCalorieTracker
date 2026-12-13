@@ -22,6 +22,8 @@ data class ParsedNutritionLabel(
     val sugarsPer100g: Double? = null,
     val saturatedFatPer100g: Double? = null,
     val saltPer100g: Double? = null,
+    val sodiumMgPer100g: Double? = null,
+    val extraNutrientsPer100g: Map<String, Double> = emptyMap(),
     val servingSizeGrams: Double? = null,
     val rawLines: List<String> = emptyList(),
     val usedKjFallback: Boolean = false

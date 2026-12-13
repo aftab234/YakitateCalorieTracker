@@ -81,4 +81,50 @@ class NutritionLabelParserTest {
         assertNotNull(parsed.kcalPer100g)
         assertEquals(400.1, parsed.kcalPer100g ?: 0.0, 0.5)
     }
+
+    @Test
+    fun parsesSodiumVitaminsMineralsWithoutPickingVitaminIndexNumbers() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Valori" to 10f, "per" to 190f, "100g" to 230f))
+            addAll(rowBoxes(40f, "Energia" to 10f, "210" to 230f, "kcal" to 270f))
+            addAll(rowBoxes(70f, "Sale" to 10f, "1,2" to 230f, "g" to 270f))
+            addAll(rowBoxes(100f, "Vitamina" to 10f, "B12" to 95f, "1,5" to 230f, "µg" to 270f, "60%" to 330f))
+            addAll(rowBoxes(130f, "Vitamina" to 10f, "D" to 95f, "2,5" to 230f, "µg" to 270f))
+            addAll(rowBoxes(160f, "Calcio" to 10f, "120" to 230f, "mg" to 270f))
+            addAll(rowBoxes(190f, "Ferro" to 10f, "4,2" to 230f, "mg" to 270f))
+            addAll(rowBoxes(220f, "Potassio" to 10f, "350" to 230f, "mg" to 270f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(1.2, parsed.saltPer100g ?: -1.0, 0.01)
+        assertEquals(480.0, parsed.sodiumMgPer100g ?: -1.0, 0.5)
+        assertEquals(1.5, parsed.extraNutrientsPer100g["vitamin_b12_ug"] ?: -1.0, 0.01)
+        assertEquals(2.5, parsed.extraNutrientsPer100g["vitamin_d_ug"] ?: -1.0, 0.01)
+        assertEquals(120.0, parsed.extraNutrientsPer100g["calcium_mg"] ?: -1.0, 0.01)
+        assertEquals(4.2, parsed.extraNutrientsPer100g["iron_mg"] ?: -1.0, 0.01)
+        assertEquals(350.0, parsed.extraNutrientsPer100g["potassium_mg"] ?: -1.0, 0.01)
+    }
+
+    @Test
+    fun parsesEnglishSodiumInMgAndDerivesSaltPlusHealthNutrients() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Nutrition" to 10f, "per" to 190f, "100g" to 230f))
+            addAll(rowBoxes(40f, "Calories" to 10f, "250" to 230f))
+            addAll(rowBoxes(70f, "Sodium" to 10f, "540" to 230f, "mg" to 270f))
+            addAll(rowBoxes(100f, "Cholesterol" to 10f, "35mg" to 230f))
+            addAll(rowBoxes(130f, "Added" to 10f, "Sugars" to 65f, "8g" to 230f))
+            addAll(rowBoxes(160f, "Vitamin" to 10f, "C" to 80f, "45" to 230f, "mg" to 270f))
+            addAll(rowBoxes(190f, "Omega-3" to 10f, "1.4g" to 230f))
+            addAll(rowBoxes(220f, "Caffeine" to 10f, "80" to 230f, "mg" to 270f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(540.0, parsed.sodiumMgPer100g ?: -1.0, 0.01)
+        assertEquals(1.35, parsed.saltPer100g ?: -1.0, 0.01)
+        assertEquals(35.0, parsed.extraNutrientsPer100g["cholesterol_mg"] ?: -1.0, 0.01)
+        assertEquals(8.0, parsed.extraNutrientsPer100g["added_sugars_g"] ?: -1.0, 0.01)
+        assertEquals(45.0, parsed.extraNutrientsPer100g["vitamin_c_mg"] ?: -1.0, 0.01)
+        assertEquals(1.4, parsed.extraNutrientsPer100g["omega3_g"] ?: -1.0, 0.01)
+        assertEquals(80.0, parsed.extraNutrientsPer100g["caffeine_mg"] ?: -1.0, 0.01)
+    }
 }

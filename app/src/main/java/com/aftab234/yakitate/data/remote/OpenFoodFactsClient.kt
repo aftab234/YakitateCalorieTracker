@@ -1,6 +1,8 @@
 package com.aftab234.yakitate.data.remote
 
 import com.aftab234.yakitate.data.db.FoodItemEntity
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -88,7 +90,19 @@ class OpenFoodFactsClient(
                 val fiber = num("fiber_100g") ?: 0.0
                 val sugars = num("sugars_100g") ?: 0.0
                 val satFat = num("saturated-fat_100g") ?: 0.0
-                val salt = num("salt_100g") ?: 0.0
+                val sodiumMgRaw = num("sodium_100g")?.let { it * 1000.0 }
+                val saltRaw = num("salt_100g")
+                val salt = saltRaw ?: sodiumMgRaw?.let { NutrientCatalog.sodiumMgToSaltGrams(it) } ?: 0.0
+                val sodiumMg = sodiumMgRaw ?: NutrientCatalog.saltGramsToSodiumMg(salt)
+
+                val extraNutrients = linkedMapOf<String, Double>()
+                for (spec in NutrientCatalog.micronutrientSpecs) {
+                    val offKey = spec.offKey ?: continue
+                    val rawG = num("${offKey}_100g") ?: continue
+                    if (rawG > 0.0) {
+                        extraNutrients[spec.key] = NutrientCatalog.convertUnit(rawG, NutrientUnit.G, spec.unit)
+                    }
+                }
 
                 val servingG = product.servingQuantity?.takeIf { it > 0.0 } ?: 100.0
                 val servingLabel = product.servingSize?.takeIf { it.isNotBlank() }
@@ -106,6 +120,8 @@ class OpenFoodFactsClient(
                     sugarsPer100g = sugars,
                     saturatedFatPer100g = satFat,
                     saltPer100g = salt,
+                    sodiumMgPer100g = sodiumMg,
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(extraNutrients),
                     servingSizeGrams = servingG,
                     servingLabel = servingLabel,
                     source = "OFF_LIVE",

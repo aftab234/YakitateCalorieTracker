@@ -118,4 +118,32 @@ class CuratedAssetsTest {
             }
         }
     }
+
+    @Test
+    fun animeUiDrawablesAndMascotMipmapsExistAndAreNonEmpty() {
+        val resRoot = listOf(File("src/main/res"), File("app/src/main/res")).firstOrNull { it.exists() }
+            ?: error("Could not locate res dir from ${File(".").absolutePath}")
+
+        val requiredDrawables = listOf(
+            "drawable-nodpi/ic_launcher_foreground_art.png",
+            "drawable-nodpi/mascot_avatar.webp",
+            "drawable-nodpi/mascot_scanner_plate.webp",
+            "drawable-nodpi/diary_hero_banner.webp",
+            "drawable-nodpi/pantry_recipes_banner.webp",
+            "drawable-nodpi/icon_nav_diary.webp",
+            "drawable-nodpi/icon_nav_scan.webp",
+            "drawable-nodpi/icon_nav_pantry.webp",
+            "drawable-nodpi/icon_nav_settings.webp",
+            "drawable-nodpi/icon_meal_breakfast.webp",
+            "drawable-nodpi/icon_meal_lunch.webp",
+            "drawable-nodpi/icon_meal_dinner.webp",
+            "drawable-nodpi/icon_meal_snack.webp",
+            "mipmap-xxxhdpi/ic_launcher.png",
+            "mipmap-xxxhdpi/ic_launcher_round.png"
+        )
+        requiredDrawables.forEach { rel ->
+            val file = File(resRoot, rel)
+            assertTrue("Missing generated resource: $rel", file.exists() && file.length() > 100L)
+        }
+    }
 }

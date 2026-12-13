@@ -1,3 +1,5 @@
 <resources>
-    <style name="Theme.Yakitate" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Yakitate" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/yakitate_splash_bg</item>
+    </style>
 </resources>

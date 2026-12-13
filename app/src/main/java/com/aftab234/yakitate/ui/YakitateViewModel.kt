@@ -427,9 +427,9 @@ class YakitateViewModel(
                 val parts = mutableListOf("${result.importedLogs} meals")
                 if (result.addedPantryFoods > 0) parts += "${result.addedPantryFoods} pantry items"
                 if (result.skippedDuplicates > 0) parts += "${result.skippedDuplicates} duplicates skipped"
-                _statusBanner.value = "BitePal import: ${parts.joinToString(", ")}"
+                _statusBanner.value = "External import: ${parts.joinToString(", ")}"
             }.onFailure { err ->
-                _statusBanner.value = "BitePal import failed: ${err.message}"
+                _statusBanner.value = "External import failed: ${err.message}"
             }
             _bitePalImportBusy.value = false
         }

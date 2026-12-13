@@ -1,8 +1,10 @@
 package com.aftab234.yakitate.ui.pantry
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -53,11 +57,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
+import com.aftab234.yakitate.ui.components.AnimeHeroHeader
+import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
 import kotlin.math.roundToInt
 
@@ -202,7 +209,18 @@ fun PantryRecipesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            TabRow(selectedTabIndex = selectedTab) {
+            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                AnimeHeroHeader(
+                    bannerRes = R.drawable.pantry_recipes_banner,
+                    title = "Kitchen & Pantry",
+                    subtitle = "Italian, Odia, Bengali, Bihari & fusion foods",
+                    height = 114.dp
+                )
+            }
+            TabRow(
+                selectedTabIndex = selectedTab,
+                containerColor = MaterialTheme.colorScheme.surface
+            ) {
                 Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Foods & Pantry") })
                 Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Recipes (${recipes.size})") })
             }
@@ -249,6 +267,9 @@ fun PantryRecipesScreen(
                     ) {
                         items(displayedFoods, key = { it.id }) { food ->
                             Card(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedFoodForLog = food }
@@ -260,7 +281,10 @@ fun PantryRecipesScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(food.name, fontWeight = FontWeight.SemiBold)
                                             if (food.isVerifiedPantry) {
@@ -272,18 +296,34 @@ fun PantryRecipesScreen(
                                                 )
                                             }
                                         }
-                                        val subtitleParts = buildList {
+                                        val labelParts = buildList {
                                             if (food.brand.isNotBlank()) add(food.brand)
-                                            add("${food.kcalPer100g.roundToInt()} kcal/100g")
-                                            add("P ${food.proteinPer100g.roundToInt()}g C ${food.carbsPer100g.roundToInt()}g F ${food.fatPer100g.roundToInt()}g")
+                                            add("${food.kcalPer100g.roundToInt()} kcal / 100g")
                                         }
                                         Text(
-                                            subtitleParts.joinToString(" • "),
+                                            labelParts.joinToString(" • "),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        MacroChipRow(
+                                            protein = food.proteinPer100g,
+                                            carbs = food.carbsPer100g,
+                                            fat = food.fatPer100g,
+                                            fiber = food.fiberPer100g.takeIf { it > 0.0 }
+                                        )
                                     }
-                                    Badge { Text(food.source) }
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Text(
+                                            food.source,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -344,6 +384,9 @@ fun PantryRecipesScreen(
                                     .joinToString(", ") { "${it.ingredientName} (${it.grams.roundToInt()}g)" }
 
                                 Card(
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { selectedRecipeForLog = recipeWith }
@@ -352,14 +395,17 @@ fun PantryRecipesScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -370,7 +416,18 @@ fun PantryRecipesScreen(
                                                         fontWeight = FontWeight.Bold,
                                                         modifier = Modifier.weight(1f, fill = false)
                                                     )
-                                                    Badge { Text(category) }
+                                                    Surface(
+                                                        shape = RoundedCornerShape(999.dp),
+                                                        color = MaterialTheme.colorScheme.primaryContainer
+                                                    ) {
+                                                        Text(
+                                                            category,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                        )
+                                                    }
                                                 }
                                                 Text(
                                                     "${recipeWith.ingredients.size} ingredients • ${r.servings} serving(s) • " +
@@ -379,11 +436,11 @@ fun PantryRecipesScreen(
                                                     color = MaterialTheme.colorScheme.primary,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
-                                                Text(
-                                                    "Per serving: P ${(recipeWith.totalProtein / srv).roundToInt()}g  " +
-                                                        "C ${(recipeWith.totalCarbs / srv).roundToInt()}g  " +
-                                                        "F ${(recipeWith.totalFat / srv).roundToInt()}g",
-                                                    style = MaterialTheme.typography.bodySmall
+                                                MacroChipRow(
+                                                    protein = recipeWith.totalProtein / srv,
+                                                    carbs = recipeWith.totalCarbs / srv,
+                                                    fat = recipeWith.totalFat / srv,
+                                                    fiber = (recipeWith.totalFiber / srv).takeIf { it > 0.0 }
                                                 )
                                             }
                                             IconButton(onClick = { onDeleteRecipe(r) }) {

@@ -1,6 +1,7 @@
 package com.aftab234.yakitate.data.importer
 
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -27,7 +28,14 @@ data class BitePalIngredientDto(
     @SerialName("carbs_g") val carbsG: Double = 0.0,
     @SerialName("proteins_g") val proteinsG: Double = 0.0,
     @SerialName("fats_g") val fatsG: Double = 0.0,
-    @SerialName("fiber_g") val fiberG: Double? = null
+    @SerialName("fiber_g") val fiberG: Double? = null,
+    @SerialName("sugars_g") val sugarsG: Double? = null,
+    @SerialName("added_sugars_g") val addedSugarsG: Double? = null,
+    @SerialName("saturated_fats_g") val saturatedFatsG: Double? = null,
+    @SerialName("trans_fats_g") val transFatsG: Double? = null,
+    @SerialName("salt_g") val saltG: Double? = null,
+    @SerialName("sodium_mg") val sodiumMg: Double? = null,
+    @SerialName("caffeine_mg") val caffeineMg: Double? = null
 )
 
 data class BitePalDishEntry(
@@ -44,6 +52,11 @@ data class BitePalDishEntry(
     val proteinsG: Double,
     val fatsG: Double,
     val fiberG: Double,
+    val sugarsG: Double,
+    val saturatedFatG: Double,
+    val saltG: Double,
+    val sodiumMg: Double,
+    val extraNutrients: Map<String, Double>,
     val totalGrams: Double,
     val ingredients: List<BitePalIngredientDto>
 )
@@ -54,7 +67,7 @@ data class BitePalParseSummary(
 )
 
 object BitePalCsvParser {
-    const val ORIGIN_PREFIX = "BITEPAL:"
+    const val ORIGIN_PREFIX = "EXTERNAL_CSV:"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -156,6 +169,21 @@ object BitePalCsvParser {
             val ingredientWeight = ingredients.sumOf { it.weightG?.takeIf { w -> w > 0.0 } ?: 0.0 }
             val totalGrams = if (ingredientWeight > 0.0) ingredientWeight else 100.0
 
+            val sugarsG = ingredients.sumOf { it.sugarsG?.coerceAtLeast(0.0) ?: 0.0 }
+            val satFatG = ingredients.sumOf { it.saturatedFatsG?.coerceAtLeast(0.0) ?: 0.0 }
+            val saltRaw = ingredients.sumOf { it.saltG?.coerceAtLeast(0.0) ?: 0.0 }
+            val sodiumRaw = ingredients.sumOf { it.sodiumMg?.coerceAtLeast(0.0) ?: 0.0 }
+            val sodiumMg = if (sodiumRaw > 0.0) sodiumRaw else NutrientCatalog.saltGramsToSodiumMg(saltRaw)
+            val saltG = if (saltRaw > 0.0) saltRaw else NutrientCatalog.sodiumMgToSaltGrams(sodiumMg)
+
+            val extraMap = linkedMapOf<String, Double>()
+            val addedSugars = ingredients.sumOf { it.addedSugarsG?.coerceAtLeast(0.0) ?: 0.0 }
+            val transFats = ingredients.sumOf { it.transFatsG?.coerceAtLeast(0.0) ?: 0.0 }
+            val caffeine = ingredients.sumOf { it.caffeineMg?.coerceAtLeast(0.0) ?: 0.0 }
+            if (addedSugars > 0.0) extraMap["added_sugars_g"] = addedSugars
+            if (transFats > 0.0) extraMap["trans_fat_g"] = transFats
+            if (caffeine > 0.0) extraMap["caffeine_mg"] = caffeine
+
             val mealSlot = inferMealSlot(
                 foodType = foodType,
                 hour = parsedDateTime?.hour ?: 12
@@ -175,6 +203,11 @@ object BitePalCsvParser {
                 proteinsG = proteinsG,
                 fatsG = fatsG,
                 fiberG = fiberG,
+                sugarsG = sugarsG,
+                saturatedFatG = satFatG,
+                saltG = saltG,
+                sodiumMg = sodiumMg,
+                extraNutrients = extraMap,
                 totalGrams = totalGrams,
                 ingredients = ingredients
             )
