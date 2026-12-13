@@ -1,0 +1,287 @@
+package com.aftab234.yakitate.data.importer
+
+import com.aftab234.yakitate.data.db.MealSlot
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.BufferedReader
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.nio.charset.StandardCharsets
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.temporal.ChronoField
+import java.util.Locale
+
+@Serializable
+data class BitePalIngredientDto(
+    val name: String = "",
+    val brand: String? = null,
+    @SerialName("weight_g") val weightG: Double? = null,
+    val servings: Double? = null,
+    @SerialName("is_liquid") val isLiquid: Boolean = false,
+    val calories: Double = 0.0,
+    @SerialName("carbs_g") val carbsG: Double = 0.0,
+    @SerialName("proteins_g") val proteinsG: Double = 0.0,
+    @SerialName("fats_g") val fatsG: Double = 0.0,
+    @SerialName("fiber_g") val fiberG: Double? = null
+)
+
+data class BitePalDishEntry(
+    val dishId: String,
+    val dateIso: String,
+    val loggedAtEpochMs: Long,
+    val mealSlot: MealSlot,
+    val logType: String,
+    val foodType: String,
+    val title: String,
+    val brand: String,
+    val calories: Double,
+    val carbsG: Double,
+    val proteinsG: Double,
+    val fatsG: Double,
+    val fiberG: Double,
+    val totalGrams: Double,
+    val ingredients: List<BitePalIngredientDto>
+)
+
+data class BitePalParseSummary(
+    val entries: List<BitePalDishEntry>,
+    val skippedMalformedRows: Int
+)
+
+object BitePalCsvParser {
+    const val ORIGIN_PREFIX = "BITEPAL:"
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        isLenient = true
+    }
+
+    private val dateTimeFormatter: DateTimeFormatter = DateTimeFormatterBuilder()
+        .appendPattern("yyyy-MM-dd['T'][ ]HH:mm")
+        .optionalStart()
+        .appendPattern(":ss")
+        .optionalStart()
+        .appendFraction(ChronoField.NANO_OF_SECOND, 1, 9, true)
+        .optionalEnd()
+        .optionalEnd()
+        .toFormatter(Locale.US)
+
+    private val genericTitleSet = setOf(
+        "label",
+        "nutrition label",
+        "nutrition information label",
+        "unknown"
+    )
+
+    fun originKey(dishId: String): String = "$ORIGIN_PREFIX${dishId.trim()}"
+
+    fun parse(input: InputStream, zoneId: ZoneId = ZoneId.systemDefault()): BitePalParseSummary {
+        val reader = BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8))
+        return parse(reader, zoneId)
+    }
+
+    fun parse(reader: BufferedReader, zoneId: ZoneId = ZoneId.systemDefault()): BitePalParseSummary {
+        val rows = parseRfc4180Rows(reader)
+        if (rows.isEmpty()) {
+            return BitePalParseSummary(entries = emptyList(), skippedMalformedRows = 0)
+        }
+
+        val headerIndex = mutableMapOf<String, Int>()
+        rows.first().forEachIndexed { idx, col ->
+            val normalized = col.removePrefix("\uFEFF").trim().lowercase(Locale.US)
+            if (normalized.isNotEmpty()) {
+                headerIndex[normalized] = idx
+            }
+        }
+
+        val dishIdIdx = headerIndex["dish_id"] ?: 0
+        val createdIdx = headerIndex["created_date"] ?: 1
+        val logTypeIdx = headerIndex["log_type"] ?: 2
+        val foodTypeIdx = headerIndex["food_type"] ?: 3
+        val titleIdx = headerIndex["title"] ?: 4
+        val caloriesIdx = headerIndex["calories"] ?: 6
+        val carbsIdx = headerIndex["carbs_g"] ?: 10
+        val proteinsIdx = headerIndex["proteins_g"] ?: 11
+        val fatsIdx = headerIndex["fats_g"] ?: 12
+        val fiberIdx = headerIndex["fiber_g"] ?: 13
+        val ingredientsIdx = headerIndex["ingredients"] ?: (rows.first().lastIndex)
+
+        val entries = ArrayList<BitePalDishEntry>(rows.size)
+        var skipped = 0
+
+        for (i in 1 until rows.size) {
+            val row = rows[i]
+            if (row.all { it.isBlank() }) continue
+
+            val dishId = row.getOrNull(dishIdIdx)?.trim().orEmpty()
+            val createdRaw = row.getOrNull(createdIdx)?.trim().orEmpty()
+            if (dishId.isEmpty() || createdRaw.isEmpty()) {
+                skipped++
+                continue
+            }
+
+            val parsedDateTime = parseTimestamp(createdRaw)
+            val dateIso = parsedDateTime?.toLocalDate()?.toString()
+                ?: Regex("""^(\d{4}-\d{2}-\d{2})""").find(createdRaw)?.groupValues?.get(1)
+            if (dateIso == null) {
+                skipped++
+                continue
+            }
+
+            val epochMs = parsedDateTime
+                ?.atZone(zoneId)
+                ?.toInstant()
+                ?.toEpochMilli()
+                ?: LocalDate.parse(dateIso).atStartOfDay(zoneId).toInstant().toEpochMilli()
+
+            val logType = row.getOrNull(logTypeIdx)?.trim()?.uppercase(Locale.US).orEmpty()
+            val foodType = row.getOrNull(foodTypeIdx)?.trim()?.lowercase(Locale.US).orEmpty()
+            val rawTitle = row.getOrNull(titleIdx)?.trim().orEmpty()
+
+            val calories = row.getOrNull(caloriesIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val carbsG = row.getOrNull(carbsIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val proteinsG = row.getOrNull(proteinsIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val fatsG = row.getOrNull(fatsIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val fiberG = row.getOrNull(fiberIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+
+            val ingredients = parseIngredients(row.getOrNull(ingredientsIdx))
+            val title = resolveTitle(rawTitle, ingredients)
+            val brand = ingredients.firstNotNullOfOrNull { it.brand?.trim()?.takeIf(String::isNotEmpty) }.orEmpty()
+            val ingredientWeight = ingredients.sumOf { it.weightG?.takeIf { w -> w > 0.0 } ?: 0.0 }
+            val totalGrams = if (ingredientWeight > 0.0) ingredientWeight else 100.0
+
+            val mealSlot = inferMealSlot(
+                foodType = foodType,
+                hour = parsedDateTime?.hour ?: 12
+            )
+
+            entries += BitePalDishEntry(
+                dishId = dishId,
+                dateIso = dateIso,
+                loggedAtEpochMs = epochMs,
+                mealSlot = mealSlot,
+                logType = logType,
+                foodType = foodType,
+                title = title,
+                brand = brand,
+                calories = calories,
+                carbsG = carbsG,
+                proteinsG = proteinsG,
+                fatsG = fatsG,
+                fiberG = fiberG,
+                totalGrams = totalGrams,
+                ingredients = ingredients
+            )
+        }
+
+        return BitePalParseSummary(entries = entries, skippedMalformedRows = skipped)
+    }
+
+    private fun resolveTitle(rawTitle: String, ingredients: List<BitePalIngredientDto>): String {
+        val cleaned = rawTitle.trim()
+        val isGeneric = cleaned.isEmpty() || cleaned.lowercase(Locale.US) in genericTitleSet
+        if (!isGeneric) return cleaned
+
+        val candidate = ingredients
+            .map { it.name.trim() }
+            .firstOrNull { it.isNotEmpty() && it.lowercase(Locale.US) !in genericTitleSet }
+            ?: return cleaned.ifEmpty { "Imported Meal" }
+
+        return candidate.replaceFirstChar { ch ->
+            if (ch.isLowerCase()) ch.titlecase(Locale.US) else ch.toString()
+        }
+    }
+
+    private fun inferMealSlot(foodType: String, hour: Int): MealSlot = when (foodType) {
+        "snack", "beverage", "drink" -> MealSlot.SNACK
+        else -> when (hour) {
+            in 5..10 -> MealSlot.BREAKFAST
+            in 11..15 -> MealSlot.LUNCH
+            in 16..22 -> MealSlot.DINNER
+            else -> MealSlot.SNACK
+        }
+    }
+
+    private fun parseTimestamp(raw: String): LocalDateTime? {
+        return runCatching { LocalDateTime.parse(raw.trim(), dateTimeFormatter) }.getOrNull()
+    }
+
+    private fun parseIngredients(rawJson: String?): List<BitePalIngredientDto> {
+        val text = rawJson?.trim().orEmpty()
+        if (text.isEmpty() || text == "[]" || text == "null") return emptyList()
+        return runCatching {
+            json.decodeFromString<List<BitePalIngredientDto>>(text)
+        }.getOrDefault(emptyList())
+    }
+
+    internal fun parseRfc4180Rows(reader: BufferedReader): List<List<String>> {
+        val rows = ArrayList<List<String>>()
+        var currentRow = ArrayList<String>()
+        val field = StringBuilder()
+        var inQuotes = false
+        var started = false
+
+        var intCh = reader.read()
+        if (intCh == 0xFEFF) {
+            intCh = reader.read()
+        }
+
+        while (intCh != -1) {
+            val ch = intCh.toChar()
+            started = true
+            if (inQuotes) {
+                if (ch == '"') {
+                    reader.mark(1)
+                    val next = reader.read()
+                    if (next == '"'.code) {
+                        field.append('"')
+                    } else {
+                        inQuotes = false
+                        if (next != -1) reader.reset()
+                    }
+                } else {
+                    field.append(ch)
+                }
+            } else {
+                when (ch) {
+                    '"' -> inQuotes = true
+                    ',' -> {
+                        currentRow.add(field.toString())
+                        field.setLength(0)
+                    }
+                    '\r' -> {
+                        reader.mark(1)
+                        val next = reader.read()
+                        if (next != '\n'.code && next != -1) {
+                            reader.reset()
+                        }
+                        currentRow.add(field.toString())
+                        field.setLength(0)
+                        rows.add(currentRow)
+                        currentRow = ArrayList()
+                    }
+                    '\n' -> {
+                        currentRow.add(field.toString())
+                        field.setLength(0)
+                        rows.add(currentRow)
+                        currentRow = ArrayList()
+                    }
+                    else -> field.append(ch)
+                }
+            }
+            intCh = reader.read()
+        }
+
+        if (started && (field.isNotEmpty() || currentRow.isNotEmpty())) {
+            currentRow.add(field.toString())
+            rows.add(currentRow)
+        }
+        return rows
+    }
+}

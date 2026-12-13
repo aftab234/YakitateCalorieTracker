@@ -51,9 +51,11 @@ fun SettingsScreen(
     providers: List<ProviderConfig>,
     verifiedCount: Int,
     sourceCounts: List<SourceCount>,
+    bitePalImportBusy: Boolean,
     onSaveDailyGoal: (DailyGoalEntity) -> Unit,
     onUpdateProviders: (List<ProviderConfig>) -> Unit,
-    onImportBundleUri: (android.net.Uri) -> Unit
+    onImportBundleUri: (android.net.Uri) -> Unit,
+    onImportBitePalCsvUri: (android.net.Uri) -> Unit
 ) {
     var kcalStr by remember(dailyGoal) { mutableStateOf(dailyGoal.kcalTarget.toString()) }
     var proteinStr by remember(dailyGoal) { mutableStateOf(dailyGoal.proteinTarget.toString()) }
@@ -64,6 +66,12 @@ fun SettingsScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) onImportBundleUri(uri)
+    }
+
+    val bitePalCsvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onImportBitePalCsvUri(uri)
     }
 
     LazyColumn(
@@ -196,6 +204,36 @@ fun SettingsScreen(
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("Import Offline SQLite (.db)")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Import History (BitePal CSV)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Import BitePal dish exports (dishes_*.csv). Diary logs are mapped to Breakfast/Lunch/Dinner/Snack with macros and fiber preserved, and duplicate imports are skipped automatically.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        enabled = !bitePalImportBusy,
+                        onClick = {
+                            bitePalCsvLauncher.launch(
+                                arrayOf(
+                                    "text/csv",
+                                    "text/comma-separated-values",
+                                    "application/csv",
+                                    "*/*"
+                                )
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (bitePalImportBusy) "Importing BitePal CSV…" else "Import BitePal Export (.csv)")
                     }
                 }
             }

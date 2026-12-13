@@ -180,15 +180,18 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                 val providers by viewModel.visionProviders.collectAsState()
                 val verifiedCount by viewModel.verifiedCount.collectAsState()
                 val sourceCounts by viewModel.sourceCounts.collectAsState()
+                val bitePalImportBusy by viewModel.bitePalImportBusy.collectAsState()
 
                 SettingsScreen(
                     dailyGoal = goal,
                     providers = providers,
                     verifiedCount = verifiedCount,
                     sourceCounts = sourceCounts,
+                    bitePalImportBusy = bitePalImportBusy,
                     onSaveDailyGoal = viewModel::saveDailyGoal,
                     onUpdateProviders = viewModel::updateVisionProviders,
-                    onImportBundleUri = viewModel::importOfflineBundle
+                    onImportBundleUri = viewModel::importOfflineBundle,
+                    onImportBitePalCsvUri = viewModel::importBitePalCsv
                 )
             }
         }

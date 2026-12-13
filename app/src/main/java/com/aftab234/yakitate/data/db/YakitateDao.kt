@@ -38,7 +38,7 @@ interface YakitateDao {
         SELECT * FROM food_items
         WHERE (:verifiedOnly = 0 OR isVerifiedPantry = 1)
         ORDER BY isVerifiedPantry DESC, updatedAtEpochMs DESC, name ASC
-        LIMIT 250
+        LIMIT 350
         """
     )
     fun observeFoods(verifiedOnly: Boolean): Flow<List<FoodItemEntity>>
@@ -55,8 +55,14 @@ interface YakitateDao {
     @Query("SELECT name FROM food_items WHERE source = 'CURATED'")
     suspend fun getCuratedFoodNames(): List<String>
 
+    @Query("SELECT name FROM food_items")
+    suspend fun getAllFoodNames(): List<String>
+
     @Query("SELECT COUNT(*) FROM recipes")
     suspend fun countRecipes(): Int
+
+    @Query("SELECT name FROM recipes")
+    suspend fun getAllRecipeNames(): List<String>
 
     @Query("SELECT COUNT(*) FROM food_items WHERE isVerifiedPantry = 1")
     fun observeVerifiedCount(): Flow<Int>
@@ -73,6 +79,12 @@ interface YakitateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLog(log: FoodLogEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLogs(logs: List<FoodLogEntity>)
+
+    @Query("SELECT entryOrigin FROM food_logs WHERE entryOrigin LIKE 'BITEPAL:%'")
+    suspend fun getBitePalEntryOrigins(): List<String>
 
     @Update
     suspend fun updateLog(log: FoodLogEntity)

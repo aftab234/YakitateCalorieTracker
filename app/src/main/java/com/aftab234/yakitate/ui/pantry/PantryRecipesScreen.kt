@@ -61,8 +61,21 @@ import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
 import kotlin.math.roundToInt
 
+private val indianRegionalBrands = setOf(
+    "indian",
+    "odia",
+    "bengali",
+    "bihari",
+    "north indian",
+    "indian-italian"
+)
+
 private enum class FoodCuisineFilter(val label: String) {
     ALL("All"),
+    ODIA("Odia"),
+    BENGALI("Bengali"),
+    BIHARI("Bihari"),
+    NORTH_INDIAN("North Indian"),
     INDIAN("Indian"),
     INDIAN_ITALIAN("Indian-Italian"),
     ITALIAN_WHOLE("Italian / Whole")
@@ -70,19 +83,40 @@ private enum class FoodCuisineFilter(val label: String) {
 
 private enum class RecipeCategoryFilter(val label: String) {
     ALL("All"),
+    ODIA("Odia"),
+    BENGALI("Bengali"),
+    BIHARI("Bihari"),
+    NORTH_INDIAN("North Indian"),
     INDIAN("Indian"),
     INDIAN_ITALIAN("Indian-Italian"),
     CUSTOM("Custom")
 }
 
-private fun recipeCategoryLabel(notes: String): String = when {
-    notes.startsWith("[Indian-Italian]") -> "Indian-Italian"
-    notes.startsWith("[Indian]") -> "Indian"
-    else -> "Custom"
-}
+private val recipeCategoryPrefixes = listOf(
+    "[Indian-Italian]" to "Indian-Italian",
+    "[North Indian]" to "North Indian",
+    "[Odia]" to "Odia",
+    "[Bengali]" to "Bengali",
+    "[Bihari]" to "Bihari",
+    "[Indian]" to "Indian"
+)
 
-private fun cleanRecipeNotes(notes: String): String =
-    notes.removePrefix("[Indian-Italian]").removePrefix("[Indian]").trim()
+private val allIndianRecipeLabels = setOf(
+    "Odia",
+    "Bengali",
+    "Bihari",
+    "North Indian",
+    "Indian",
+    "Indian-Italian"
+)
+
+private fun recipeCategoryLabel(notes: String): String =
+    recipeCategoryPrefixes.firstOrNull { (prefix, _) -> notes.startsWith(prefix) }?.second ?: "Custom"
+
+private fun cleanRecipeNotes(notes: String): String {
+    val matchedPrefix = recipeCategoryPrefixes.firstOrNull { (prefix, _) -> notes.startsWith(prefix) }?.first
+    return if (matchedPrefix != null) notes.removePrefix(matchedPrefix).trim() else notes.trim()
+}
 
 @Composable
 fun PantryRecipesScreen(
@@ -113,15 +147,18 @@ fun PantryRecipesScreen(
     val displayedFoods = remember(foods, foodCuisineFilter) {
         when (foodCuisineFilter) {
             FoodCuisineFilter.ALL -> foods
+            FoodCuisineFilter.ODIA -> foods.filter { it.brand.equals("Odia", ignoreCase = true) }
+            FoodCuisineFilter.BENGALI -> foods.filter { it.brand.equals("Bengali", ignoreCase = true) }
+            FoodCuisineFilter.BIHARI -> foods.filter { it.brand.equals("Bihari", ignoreCase = true) }
+            FoodCuisineFilter.NORTH_INDIAN -> foods.filter { it.brand.equals("North Indian", ignoreCase = true) }
             FoodCuisineFilter.INDIAN -> foods.filter {
-                it.brand.equals("Indian", ignoreCase = true)
+                it.brand.trim().lowercase() in indianRegionalBrands
             }
             FoodCuisineFilter.INDIAN_ITALIAN -> foods.filter {
                 it.brand.equals("Indian-Italian", ignoreCase = true)
             }
             FoodCuisineFilter.ITALIAN_WHOLE -> foods.filter {
-                !it.brand.equals("Indian", ignoreCase = true) &&
-                    !it.brand.equals("Indian-Italian", ignoreCase = true)
+                it.brand.trim().lowercase() !in indianRegionalBrands
             }
         }
     }
@@ -132,7 +169,11 @@ fun PantryRecipesScreen(
             val cat = recipeCategoryLabel(rw.recipe.notes)
             val matchesCat = when (recipeCategoryFilter) {
                 RecipeCategoryFilter.ALL -> true
-                RecipeCategoryFilter.INDIAN -> cat == "Indian"
+                RecipeCategoryFilter.ODIA -> cat == "Odia"
+                RecipeCategoryFilter.BENGALI -> cat == "Bengali"
+                RecipeCategoryFilter.BIHARI -> cat == "Bihari"
+                RecipeCategoryFilter.NORTH_INDIAN -> cat == "North Indian"
+                RecipeCategoryFilter.INDIAN -> cat in allIndianRecipeLabels
                 RecipeCategoryFilter.INDIAN_ITALIAN -> cat == "Indian-Italian"
                 RecipeCategoryFilter.CUSTOM -> cat == "Custom"
             }

@@ -4,6 +4,7 @@ import android.app.Application
 import com.aftab234.yakitate.data.db.CuratedFoodSeeder
 import com.aftab234.yakitate.data.db.OfflineBundleImporter
 import com.aftab234.yakitate.data.db.YakitateDatabase
+import com.aftab234.yakitate.data.importer.BitePalImporter
 import com.aftab234.yakitate.data.remote.OpenFoodFactsClient
 import com.aftab234.yakitate.data.repository.FoodRepository
 import com.aftab234.yakitate.data.security.SecureKeyStore
@@ -21,6 +22,7 @@ class AppContainer(app: Application) {
         dao = dao,
         seeder = CuratedFoodSeeder(app, dao),
         bundleImporter = OfflineBundleImporter(app, dao),
+        bitePalImporter = BitePalImporter(app, dao),
         offClient = OpenFoodFactsClient(),
         keyStore = SecureKeyStore(app),
         plateVision = MultiProviderPlateVisionClient()

@@ -56,7 +56,7 @@ class CuratedAssetsTest {
         val raw = resolveAsset("curated_foods.json").readText(Charsets.UTF_8)
         val foods = json.decodeFromString<List<TestFoodDto>>(raw)
 
-        assertTrue("Expected at least 130 curated foods", foods.size >= 130)
+        assertTrue("Expected at least 200 curated foods", foods.size >= 200)
         val names = foods.map { it.name.trim() }
         assertEquals("Duplicate food names found", names.size, names.toSet().size)
 
@@ -67,9 +67,24 @@ class CuratedAssetsTest {
         }
 
         val indianCount = foods.count { it.brand == "Indian" }
+        val odiaCount = foods.count { it.brand == "Odia" }
+        val bengaliCount = foods.count { it.brand == "Bengali" }
+        val bihariCount = foods.count { it.brand == "Bihari" }
+        val northIndianCount = foods.count { it.brand == "North Indian" }
         val fusionCount = foods.count { it.brand == "Indian-Italian" }
         assertTrue("Expected >= 40 Indian foods, got $indianCount", indianCount >= 40)
+        assertTrue("Expected >= 18 Odia foods, got $odiaCount", odiaCount >= 18)
+        assertTrue("Expected >= 15 Bengali foods, got $bengaliCount", bengaliCount >= 15)
+        assertTrue("Expected >= 14 Bihari foods, got $bihariCount", bihariCount >= 14)
+        assertTrue("Expected >= 15 North Indian foods, got $northIndianCount", northIndianCount >= 15)
         assertTrue("Expected >= 10 Indian-Italian foods, got $fusionCount", fusionCount >= 10)
+
+        val lowerNames = names.map { it.lowercase() }
+        assertTrue("Missing Chitou Pitha", lowerNames.any { it.contains("chitou pitha") })
+        assertTrue("Missing Chakuli Pitha", lowerNames.any { it.contains("chakuli pitha") })
+        assertTrue("Missing Besan Chilla", lowerNames.any { it.contains("besan chilla") })
+        assertTrue("Missing Moong Dal Chilla", lowerNames.any { it.contains("moong dal chilla") })
+        assertTrue("Missing Litti", lowerNames.any { it.contains("litti") })
     }
 
     @Test
@@ -77,13 +92,21 @@ class CuratedAssetsTest {
         val raw = resolveAsset("curated_recipes.json").readText(Charsets.UTF_8)
         val recipes = json.decodeFromString<List<TestRecipeDto>>(raw)
 
-        assertTrue("Expected at least 12 starter recipes", recipes.size >= 12)
+        assertTrue("Expected at least 20 starter recipes", recipes.size >= 20)
         val names = recipes.map { it.name.trim() }
         assertEquals("Duplicate recipe names found", names.size, names.toSet().size)
 
         val indianRecipes = recipes.count { it.notes.startsWith("[Indian]") }
+        val odiaRecipes = recipes.count { it.notes.startsWith("[Odia]") }
+        val bengaliRecipes = recipes.count { it.notes.startsWith("[Bengali]") }
+        val bihariRecipes = recipes.count { it.notes.startsWith("[Bihari]") }
+        val northIndianRecipes = recipes.count { it.notes.startsWith("[North Indian]") }
         val fusionRecipes = recipes.count { it.notes.startsWith("[Indian-Italian]") }
         assertTrue("Expected >= 5 Indian recipes", indianRecipes >= 5)
+        assertTrue("Expected >= 3 Odia recipes", odiaRecipes >= 3)
+        assertTrue("Expected >= 2 Bengali recipes", bengaliRecipes >= 2)
+        assertTrue("Expected >= 2 Bihari recipes", bihariRecipes >= 2)
+        assertTrue("Expected >= 1 North Indian recipe", northIndianRecipes >= 1)
         assertTrue("Expected >= 6 Indian-Italian recipes", fusionRecipes >= 6)
 
         recipes.forEach { r ->

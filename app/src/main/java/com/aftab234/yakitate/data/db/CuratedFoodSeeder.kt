@@ -80,16 +80,18 @@ class CuratedFoodSeeder(
     }
 
     private suspend fun seedCuratedRecipes() {
-        if (prefs.getBoolean(PREF_RECIPES_SEEDED, false)) return
+        if (prefs.getInt(PREF_RECIPES_VERSION, 0) >= CURRENT_RECIPES_VERSION) return
 
         val assetList = context.assets.list("")?.toSet().orEmpty()
         if (!assetList.contains("curated_recipes.json")) return
 
         val raw = context.assets.open("curated_recipes.json").bufferedReader().use { it.readText() }
         val recipes = json.decodeFromString<List<CuratedRecipeDto>>(raw)
+        val existingNames = dao.getAllRecipeNames().toHashSet()
         val now = System.currentTimeMillis()
 
         recipes.forEachIndexed { idx, dto ->
+            if (dto.name in existingNames) return@forEachIndexed
             val totalGrams = dto.ingredients.sumOf { it.grams }
             val entity = RecipeEntity(
                 name = dto.name,
@@ -113,10 +115,11 @@ class CuratedFoodSeeder(
             }
             dao.saveRecipeWithIngredients(entity, ingredients)
         }
-        prefs.edit().putBoolean(PREF_RECIPES_SEEDED, true).apply()
+        prefs.edit().putInt(PREF_RECIPES_VERSION, CURRENT_RECIPES_VERSION).apply()
     }
 
     companion object {
-        private const val PREF_RECIPES_SEEDED = "curated_recipes_v1_seeded"
+        private const val PREF_RECIPES_VERSION = "curated_recipes_seed_version"
+        private const val CURRENT_RECIPES_VERSION = 2
     }
 }

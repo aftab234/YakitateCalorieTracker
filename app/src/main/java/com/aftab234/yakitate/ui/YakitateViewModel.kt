@@ -93,6 +93,9 @@ class YakitateViewModel(
     private val _plateError = MutableStateFlow<String?>(null)
     val plateError: StateFlow<String?> = _plateError.asStateFlow()
 
+    private val _bitePalImportBusy = MutableStateFlow(false)
+    val bitePalImportBusy: StateFlow<Boolean> = _bitePalImportBusy.asStateFlow()
+
     val dailyLogs: StateFlow<List<FoodLogEntity>> = _selectedDate
         .flatMapLatest { date -> repository.observeLogsForDate(date.toString()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -411,6 +414,24 @@ class YakitateViewModel(
             }.onFailure { err ->
                 _statusBanner.value = "Import failed: ${err.message}"
             }
+        }
+    }
+
+    fun importBitePalCsv(uri: Uri) {
+        if (_bitePalImportBusy.value) return
+        viewModelScope.launch {
+            _bitePalImportBusy.value = true
+            runCatching {
+                repository.importBitePalCsv(uri)
+            }.onSuccess { result ->
+                val parts = mutableListOf("${result.importedLogs} meals")
+                if (result.addedPantryFoods > 0) parts += "${result.addedPantryFoods} pantry items"
+                if (result.skippedDuplicates > 0) parts += "${result.skippedDuplicates} duplicates skipped"
+                _statusBanner.value = "BitePal import: ${parts.joinToString(", ")}"
+            }.onFailure { err ->
+                _statusBanner.value = "BitePal import failed: ${err.message}"
+            }
+            _bitePalImportBusy.value = false
         }
     }
 

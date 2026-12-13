@@ -12,6 +12,8 @@ import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.db.YakitateDao
+import com.aftab234.yakitate.data.importer.BitePalImportResult
+import com.aftab234.yakitate.data.importer.BitePalImporter
 import com.aftab234.yakitate.data.remote.OpenFoodFactsClient
 import com.aftab234.yakitate.data.security.SecureKeyStore
 import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
@@ -29,6 +31,7 @@ class FoodRepository(
     private val dao: YakitateDao,
     private val seeder: CuratedFoodSeeder,
     private val bundleImporter: OfflineBundleImporter,
+    private val bitePalImporter: BitePalImporter,
     private val offClient: OpenFoodFactsClient,
     private val keyStore: SecureKeyStore,
     private val plateVision: PlateVisionAnalyzer
@@ -164,6 +167,8 @@ class FoodRepository(
     }
 
     suspend fun importOfflineBundle(uri: Uri): ImportResult = bundleImporter.importFromUri(uri)
+
+    suspend fun importBitePalCsv(uri: Uri): BitePalImportResult = bitePalImporter.importFromUri(uri)
 
     fun loadVisionProviders(): List<ProviderConfig> = keyStore.loadProviderConfigs()
 
