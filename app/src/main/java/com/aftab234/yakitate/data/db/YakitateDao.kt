@@ -38,7 +38,7 @@ interface YakitateDao {
         SELECT * FROM food_items
         WHERE (:verifiedOnly = 0 OR isVerifiedPantry = 1)
         ORDER BY isVerifiedPantry DESC, updatedAtEpochMs DESC, name ASC
-        LIMIT 650
+        LIMIT 800
         """
     )
     fun observeFoods(verifiedOnly: Boolean): Flow<List<FoodItemEntity>>
@@ -48,6 +48,12 @@ interface YakitateDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertFoodsIgnore(items: List<FoodItemEntity>)
+
+    @Query("UPDATE food_items SET name = :newName, servingLabel = :newServingLabel WHERE name = :oldName AND source = 'CURATED'")
+    suspend fun renameCuratedFood(oldName: String, newName: String, newServingLabel: String)
+
+    @Query("UPDATE recipe_ingredients SET ingredientName = :newName WHERE ingredientName = :oldName")
+    suspend fun renameRecipeIngredient(oldName: String, newName: String)
 
     @Query("SELECT COUNT(*) FROM food_items")
     suspend fun countAllFoods(): Int

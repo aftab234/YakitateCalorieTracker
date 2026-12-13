@@ -56,7 +56,7 @@ class CuratedAssetsTest {
         val raw = resolveAsset("curated_foods.json").readText(Charsets.UTF_8)
         val foods = json.decodeFromString<List<TestFoodDto>>(raw)
 
-        assertTrue("Expected at least 390 curated foods", foods.size >= 390)
+        assertTrue("Expected at least 445 curated foods", foods.size >= 445)
         val names = foods.map { it.name.trim() }
         assertEquals("Duplicate food names found", names.size, names.toSet().size)
 
@@ -81,6 +81,9 @@ class CuratedAssetsTest {
         val canteenSecondiCount = foods.count { it.brand == "Bologna Canteens • Secondi Piatti" }
         val canteenContorniCount = foods.count { it.brand == "Bologna Canteens • Contorni" }
         val canteenExtraCount = foods.count { it.brand == "Bologna Canteens • Extra" }
+        val bakeryBreadsCount = foods.count { it.brand == "Bakery • Breads & Rolls" }
+        val bakerySavoryCount = foods.count { it.brand == "Bakery • Savory Forno & Bar" }
+        val bakerySweetCount = foods.count { it.brand == "Bakery • Sweet Pastries & Cafe" }
         assertTrue("Expected >= 40 Indian foods, got $indianCount", indianCount >= 40)
         assertTrue("Expected >= 18 Odia foods, got $odiaCount", odiaCount >= 18)
         assertTrue("Expected >= 15 Bengali foods, got $bengaliCount", bengaliCount >= 15)
@@ -96,8 +99,12 @@ class CuratedAssetsTest {
         assertTrue("Expected >= 30 UniBo Canteen secondi, got $canteenSecondiCount", canteenSecondiCount >= 30)
         assertTrue("Expected >= 26 UniBo Canteen contorni, got $canteenContorniCount", canteenContorniCount >= 26)
         assertTrue("Expected >= 4 UniBo Canteen extra items, got $canteenExtraCount", canteenExtraCount >= 4)
+        assertTrue("Expected >= 14 Bakery breads & rolls, got $bakeryBreadsCount", bakeryBreadsCount >= 14)
+        assertTrue("Expected >= 12 Bakery savory items, got $bakerySavoryCount", bakerySavoryCount >= 12)
+        assertTrue("Expected >= 29 Bakery sweet pastries, got $bakerySweetCount", bakerySweetCount >= 29)
 
         val lowerNames = names.map { it.lowercase() }
+        assertTrue("Unexpected 'in panino' naming in foods", lowerNames.none { it.contains("in panino") })
         assertTrue("Missing Chitou Pitha", lowerNames.any { it.contains("chitou pitha") })
         assertTrue("Missing Chakuli Pitha", lowerNames.any { it.contains("chakuli pitha") })
         assertTrue("Missing Besan Chilla", lowerNames.any { it.contains("besan chilla") })
@@ -116,6 +123,14 @@ class CuratedAssetsTest {
         assertTrue("Missing Misto legumi", lowerNames.any { it.contains("misto legumi") })
         assertTrue("Missing Carote al sesamo", lowerNames.any { it.contains("carote al sesamo") })
         assertTrue("Missing Yogurt Vipiteno", lowerNames.any { it.contains("vipiteno") })
+        assertTrue("Missing Brezel", lowerNames.any { it.contains("brezel") })
+        assertTrue("Missing Pain au chocolat", lowerNames.any { it.contains("pain au chocolat") })
+        assertTrue("Missing Bombolone", lowerNames.any { it.contains("bombolone") })
+        assertTrue("Missing Treccia Noci Pecan", lowerNames.any { it.contains("treccia noci pecan") })
+        assertTrue("Missing Pastel de Nata", lowerNames.any { it.contains("pastel de nata") })
+        assertTrue("Missing Raviola Bolognese", lowerNames.any { it.contains("raviola bolognese") })
+        assertTrue("Missing Pane integrale (Mensa UniBo)", lowerNames.contains("pane integrale (mensa unibo)"))
+        assertTrue("Missing Pane bianco (Mensa UniBo)", lowerNames.contains("pane bianco (mensa unibo)"))
     }
 
     @Test
@@ -148,6 +163,7 @@ class CuratedAssetsTest {
             assertTrue("Recipe ${r.name} must have servings > 0", r.servings > 0)
             assertTrue("Recipe ${r.name} must have ingredients", r.ingredients.isNotEmpty())
             r.ingredients.forEach { ing ->
+                assertTrue("Unexpected 'in panino' in ${ing.name}", !ing.name.lowercase().contains("in panino"))
                 assertTrue("Ingredient ${ing.name} grams must be > 0", ing.grams > 0)
                 assertTrue("Ingredient ${ing.name} macros must be >= 0", ing.kcalPer100g >= 0)
             }

@@ -84,6 +84,12 @@ private val bolognaCanteenBrands = setOf(
     "bologna canteens • extra"
 )
 
+private val bakeryCafeBrands = setOf(
+    "bakery • breads & rolls",
+    "bakery • savory forno & bar",
+    "bakery • sweet pastries & cafe"
+)
+
 private val bolognaStudentBrands = setOf(
     "bologna",
     "bologna drinks",
@@ -96,7 +102,7 @@ private val bolognaStudentBrands = setOf(
     "salumi",
     "latticini",
     "dispensa italia"
-) + bolognaCanteenBrands
+) + bolognaCanteenBrands + bakeryCafeBrands
 
 private val globalStreetBrands = setOf(
     "middle eastern",
@@ -108,6 +114,7 @@ private enum class FoodCuisineFilter(val label: String) {
     ALL("All"),
     BOLOGNA("Bologna"),
     BOLOGNA_CANTEENS("UniBo Canteens"),
+    BAKERY_CAFE("Bakery & Cafe"),
     DRINKS("Drinks"),
     MIDDLE_EASTERN("Kebab / Lebanese"),
     GREEK("Greek"),
@@ -127,6 +134,13 @@ private enum class CanteenCourseFilter(val label: String) {
     SECONDI("Secondi Piatti"),
     CONTORNI("Contorni"),
     EXTRA("Pane & Extra")
+}
+
+private enum class BakerySubFilter(val label: String) {
+    ALL("All Bakery"),
+    BREADS("Breads & Rolls"),
+    SAVORY("Savory Forno & Bar"),
+    SWEET("Sweet Pastries & Cafe")
 }
 
 private enum class RecipeCategoryFilter(val label: String) {
@@ -190,6 +204,7 @@ fun PantryRecipesScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var foodCuisineFilter by remember { mutableStateOf(FoodCuisineFilter.ALL) }
     var canteenCourseFilter by remember { mutableStateOf(CanteenCourseFilter.ALL) }
+    var bakerySubFilter by remember { mutableStateOf(BakerySubFilter.ALL) }
     var recipeQuery by remember { mutableStateOf("") }
     var recipeCategoryFilter by remember { mutableStateOf(RecipeCategoryFilter.ALL) }
     var selectedFoodForLog by remember { mutableStateOf<FoodItemEntity?>(null) }
@@ -197,7 +212,7 @@ fun PantryRecipesScreen(
     var showCreateRecipeDialog by remember { mutableStateOf(false) }
     var selectedRecipeForLog by remember { mutableStateOf<RecipeWithIngredients?>(null) }
 
-    val displayedFoods = remember(foods, foodCuisineFilter, canteenCourseFilter) {
+    val displayedFoods = remember(foods, foodCuisineFilter, canteenCourseFilter, bakerySubFilter) {
         when (foodCuisineFilter) {
             FoodCuisineFilter.ALL -> foods
             FoodCuisineFilter.BOLOGNA -> foods.filter {
@@ -211,6 +226,21 @@ fun PantryRecipesScreen(
                     CanteenCourseFilter.SECONDI -> b == "bologna canteens • secondi piatti"
                     CanteenCourseFilter.CONTORNI -> b == "bologna canteens • contorni"
                     CanteenCourseFilter.EXTRA -> b == "bologna canteens • extra"
+                }
+            }
+            FoodCuisineFilter.BAKERY_CAFE -> foods.filter { food ->
+                val b = food.brand.trim().lowercase()
+                val n = food.name.lowercase()
+                val isBread = b == "bakery • breads & rolls" || (b == "forno" && "pane" in n)
+                val isSavory = b == "bakery • savory forno & bar" ||
+                    (b == "forno" && "focaccia" in n) ||
+                    (b == "bologna" && ("pizza al taglio" in n || "focaccia" in n || "tramezzino" in n || "panino con mortadella" in n))
+                val isSweet = b == "bakery • sweet pastries & cafe" || "cornetto" in n || "torta di riso" in n
+                when (bakerySubFilter) {
+                    BakerySubFilter.ALL -> isBread || isSavory || isSweet
+                    BakerySubFilter.BREADS -> isBread
+                    BakerySubFilter.SAVORY -> isSavory
+                    BakerySubFilter.SWEET -> isSweet
                 }
             }
             FoodCuisineFilter.DRINKS -> foods.filter { food ->
@@ -346,6 +376,21 @@ fun PantryRecipesScreen(
                                     selected = canteenCourseFilter == courseFilter,
                                     onClick = { canteenCourseFilter = courseFilter },
                                     label = { Text(courseFilter.label) }
+                                )
+                            }
+                        }
+                    } else if (foodCuisineFilter == FoodCuisineFilter.BAKERY_CAFE) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BakerySubFilter.entries.forEach { subFilter ->
+                                FilterChip(
+                                    selected = bakerySubFilter == subFilter,
+                                    onClick = { bakerySubFilter = subFilter },
+                                    label = { Text(subFilter.label) }
                                 )
                             }
                         }

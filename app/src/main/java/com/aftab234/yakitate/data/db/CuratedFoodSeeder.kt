@@ -51,6 +51,25 @@ class CuratedFoodSeeder(
     }
 
     private suspend fun seedCuratedFoods() {
+        dao.renameCuratedFood(
+            oldName = "Pane integrale in panino (Mensa UniBo)",
+            newName = "Pane integrale (Mensa UniBo)",
+            newServingLabel = "1 porzione (60 g)"
+        )
+        dao.renameCuratedFood(
+            oldName = "Pane bianco in panino (Mensa UniBo)",
+            newName = "Pane bianco (Mensa UniBo)",
+            newServingLabel = "1 porzione (60 g)"
+        )
+        dao.renameRecipeIngredient(
+            oldName = "Pane integrale in panino (Mensa UniBo)",
+            newName = "Pane integrale (Mensa UniBo)"
+        )
+        dao.renameRecipeIngredient(
+            oldName = "Pane bianco in panino (Mensa UniBo)",
+            newName = "Pane bianco (Mensa UniBo)"
+        )
+
         val raw = context.assets.open("curated_foods.json").bufferedReader().use { it.readText() }
         val items = json.decodeFromString<List<CuratedFoodDto>>(raw)
         val existingNames = dao.getCuratedFoodNames().toHashSet()
