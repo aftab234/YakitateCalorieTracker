@@ -276,10 +276,11 @@ APK outputs:
 
 ---
 
-## 📦 GitHub Releases, Obtainium & Repo Polish (`aftab234`)
+## 📦 Installation & Updates
 
-1. Add `https://github.com/aftab234/YakitateCalorieTracker` in **Obtainium** on your phone for one-tap signed APK updates whenever a `v*` tag ships via [`.github/workflows/release.yml`](.github/workflows/release.yml).
-2. *(Optional Repo Settings)* Upload [`docs/assets/yakitate_anime_christmas_banner.png`](docs/assets/yakitate_anime_christmas_banner.png) (`1280×640`) under **GitHub Settings → General → Social preview** for a matching festive link card on Discord, Telegram, and WhatsApp.
+1. **Direct APK:** Download and install the latest signed `Yakitate-v*.apk` from [GitHub Releases](https://github.com/aftab234/YakitateCalorieTracker/releases/latest).
+2. **In-App Updates:** Yakitate automatically checks for new releases on startup (and manually under **Settings → App Version & Updates**).
+3. **Obtainium (Optional):** Add `https://github.com/aftab234/YakitateCalorieTracker` in **Obtainium** for one-tap APK updates.
 
 ---
 
