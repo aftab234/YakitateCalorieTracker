@@ -133,6 +133,10 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                 val monthSummaries by viewModel.monthSummaries.collectAsState()
                 val last30DaysSummaries by viewModel.last30DaysSummaries.collectAsState()
                 val weightEntries by viewModel.weightEntries.collectAsState()
+                val describeMealBusy by viewModel.describeMealBusy.collectAsState()
+                val describeMealResult by viewModel.describeMealResult.collectAsState()
+                val describeMealError by viewModel.describeMealError.collectAsState()
+                val providers by viewModel.visionProviders.collectAsState()
 
                 DiaryScreen(
                     selectedDate = selectedDate,
@@ -147,6 +151,10 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     monthSummaries = monthSummaries,
                     last30DaysSummaries = last30DaysSummaries,
                     weightEntries = weightEntries,
+                    describeMealBusy = describeMealBusy,
+                    describeMealResult = describeMealResult,
+                    describeMealError = describeMealError,
+                    hasReadyVisionProvider = providers.any { it.isReady() },
                     onShiftDate = viewModel::shiftDate,
                     onPickDate = viewModel::setDate,
                     onShiftCalendarMonth = viewModel::shiftCalendarMonth,
@@ -155,9 +163,14 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         viewModel.setScanMode(mode)
                         navigateTop(TopRoute.SCAN)
                     },
+                    onOpenPantrySearch = { navigateTop(TopRoute.PANTRY) },
+                    onOpenAiSettings = { navigateTop(TopRoute.SETTINGS) },
                     onQuickAdd = viewModel::quickAddDirect,
                     onParseNaturalMeal = viewModel::parseNaturalMeal,
                     onLogParsedMealClauses = viewModel::logParsedMealClauses,
+                    onAnalyzeMealDescription = viewModel::analyzeMealDescription,
+                    onDismissDescribeMealDialogs = viewModel::dismissDescribeMealDialogs,
+                    onLogDescribedMealItems = viewModel::logDescribedMealItems,
                     onAddWater = viewModel::addWater,
                     onStartFast = viewModel::startFast,
                     onEndFast = viewModel::endActiveFast,

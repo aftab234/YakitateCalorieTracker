@@ -215,6 +215,11 @@ class FoodRepository(
         return plateVision.analyzePlateJpeg(jpegBytes, configs)
     }
 
+    suspend fun analyzeMealDescription(description: String): Result<PlateVisionResult> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.analyzeMealDescription(description, configs)
+    }
+
     // Calendar, Insights, Hydration, Fasting, Weight & Companion
     fun observeDailySummaries(startDateIso: String, endDateIso: String): Flow<List<DailySummaryRow>> =
         dao.observeDailySummaries(startDateIso, endDateIso)

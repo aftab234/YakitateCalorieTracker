@@ -67,4 +67,24 @@ class BakeryCompanionEngineTest {
         assertEquals("2026-12-11", insights.bestDayIso)
         assertTrue(insights.tips.isNotEmpty())
     }
+
+    @Test
+    fun evaluateDailyCompanionShowsHydrationStartedWhenOnlyWaterLogged() {
+        val goal = DailyGoalEntity(kcalTarget = 2000, proteinTarget = 140, fiberTarget = 28, waterTargetMl = 2000)
+        val streak = StreakStats(currentStreak = 0, bestStreak = 189, totalLoggedDays = 189)
+
+        val status = BakeryCompanionEngine.evaluateDailyCompanion(
+            totalKcal = 0.0,
+            totalProtein = 0.0,
+            totalFiber = 0.0,
+            totalSodiumMg = 0.0,
+            waterMl = 250,
+            goal = goal,
+            streak = streak
+        )
+        assertEquals(0, status.balanceScore)
+        assertEquals("Hydration Started!", status.moodTitle)
+        assertTrue(status.badgeLabel.contains("Hydrating"))
+        assertTrue(status.message.contains("250 ml"))
+    }
 }

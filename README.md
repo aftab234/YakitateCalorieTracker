@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.4.1-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.4.2-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -85,8 +85,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
       Interactive <strong>Monthly Calendar Heatmap</strong> with streak tracking, Daily Balance Score (<code>0–100</code>), unlockable baker outfits, <strong>Hydration</strong> &amp; <strong>Fasting</strong> timers, and a Canvas <strong>Weight Trend Graph</strong>.
     </td>
     <td width="50%" valign="top">
-      <h3>📤 Export, Voice Log &amp; Update Checker</h3>
-      One-tap <strong>CSV &amp; JSON Export</strong>, offline <strong>Voice / Sentence Meal Logging</strong>, <strong>Recipe URL Importer</strong>, <strong>External Import</strong>, plus an <strong>automatic startup Update Checker</strong> via <code>anunfatediteration.me</code>.
+      <h3>📤 Export, Describe AI &amp; Update Checker</h3>
+      One-tap <strong>CSV &amp; JSON Export</strong>, <strong>Search Foods</strong> shortcut, BYOK <strong>Describe Meal to AI</strong> (text or voice), offline sentence logging, <strong>Recipe URL Importer</strong>, <strong>External Import</strong>, and automatic <strong>Update Checker</strong> via <code>anunfatediteration.me</code>.
     </td>
   </tr>
 </table>
@@ -260,7 +260,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (30/30)
+# Run all JUnit unit tests (32/32)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

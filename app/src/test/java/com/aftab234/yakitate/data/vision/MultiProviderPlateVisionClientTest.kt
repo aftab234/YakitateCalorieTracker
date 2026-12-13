@@ -146,4 +146,54 @@ class MultiProviderPlateVisionClientTest {
             )
         }
     }
+
+    @Test
+    fun analyzeMealDescriptionParsesItemsAndFallsBackOn429() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":"rate_limited"}"""))
+        val completionBody = """
+            {
+              "model": "@cf/meta/llama-4-scout-17b-16e-instruct",
+              "choices": [
+                {
+                  "message": {
+                    "content": "{\"items\":[{\"name\":\"Chitou Pitha\",\"estimated_grams\":140,\"kcal_per_100g\":180,\"protein_per_100g\":4.2,\"carbs_per_100g\":36,\"fat_per_100g\":1.8},{\"name\":\"Chicken Curry\",\"estimated_grams\":220,\"kcal_per_100g\":145,\"protein_per_100g\":14,\"carbs_per_100g\":4.5,\"fat_per_100g\":7.8}]}"
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completionBody))
+
+        val client = MultiProviderPlateVisionClient(
+            httpClient = OkHttpClient(),
+            endpointOverride = { cfg -> server.url("/${cfg.type.name}").toString() },
+            base64Encoder = { "" }
+        )
+
+        val configs = listOf(
+            ProviderConfig(
+                type = VisionProviderType.OPENROUTER,
+                enabled = true,
+                apiKey = "test-key-1",
+                priority = 0
+            ),
+            ProviderConfig(
+                type = VisionProviderType.CLOUDFLARE_WORKERS_AI,
+                enabled = true,
+                apiKey = "test-key-2",
+                accountId = "acct-123",
+                priority = 1
+            )
+        )
+
+        val result = client.analyzeMealDescription("2 chitou pitha and 1 bowl chicken curry", configs)
+        assertTrue(result.isSuccess)
+        val parsed = result.getOrThrow()
+        assertEquals(VisionProviderType.CLOUDFLARE_WORKERS_AI, parsed.providerUsed)
+        assertEquals("@cf/meta/llama-4-scout-17b-16e-instruct", parsed.modelUsed)
+        assertEquals(2, parsed.items.size)
+        assertEquals("Chitou Pitha", parsed.items[0].name)
+        assertEquals(1, parsed.fallbackNotes.size)
+        assertTrue(parsed.fallbackNotes.first().contains("429"))
+    }
 }

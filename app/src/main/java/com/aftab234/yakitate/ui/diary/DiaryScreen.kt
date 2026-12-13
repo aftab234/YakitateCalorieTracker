@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -43,12 +44,14 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -89,6 +92,8 @@ import com.aftab234.yakitate.data.db.FastingSessionEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.WeightEntryEntity
+import com.aftab234.yakitate.data.vision.PlateEstimateItem
+import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientCategory
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
@@ -103,6 +108,7 @@ import com.aftab234.yakitate.ui.components.CalorieArcGauge
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MacroProgressTile
 import com.aftab234.yakitate.ui.components.ProgressInsightsDialog
+import com.aftab234.yakitate.ui.scanner.PlateResultDialog
 import com.aftab234.yakitate.ui.theme.AmberBorder
 import com.aftab234.yakitate.ui.theme.AmberText
 import com.aftab234.yakitate.ui.theme.AmberWarning
@@ -140,14 +146,23 @@ fun DiaryScreen(
     monthSummaries: Map<String, DailySummaryRow>,
     last30DaysSummaries: List<DailySummaryRow>,
     weightEntries: List<WeightEntryEntity>,
+    describeMealBusy: Boolean,
+    describeMealResult: PlateVisionResult?,
+    describeMealError: String?,
+    hasReadyVisionProvider: Boolean,
     onShiftDate: (Long) -> Unit,
     onPickDate: (LocalDate) -> Unit,
     onShiftCalendarMonth: (Long) -> Unit,
     onSetCalendarMonth: (YearMonth) -> Unit,
     onOpenScanner: (ScanMode) -> Unit,
+    onOpenPantrySearch: () -> Unit,
+    onOpenAiSettings: () -> Unit,
     onQuickAdd: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot) -> Unit,
     onParseNaturalMeal: suspend (String) -> List<ParsedMealClause>,
     onLogParsedMealClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
+    onAnalyzeMealDescription: (String) -> Unit,
+    onDismissDescribeMealDialogs: () -> Unit,
+    onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot) -> Unit,
     onAddWater: (Int) -> Unit,
     onStartFast: (Int) -> Unit,
     onEndFast: () -> Unit,
@@ -162,7 +177,15 @@ fun DiaryScreen(
     var showInsightsDialog by remember { mutableStateOf(false) }
     var insightsInitialTab by remember { mutableIntStateOf(0) }
     var showQuickAddDialog by remember { mutableStateOf(false) }
+    var showDescribeAiDialog by remember { mutableStateOf(false) }
+    var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
+
+    LaunchedEffect(describeMealResult) {
+        if (describeMealResult != null) {
+            showDescribeAiDialog = false
+        }
+    }
 
     val exportCsvLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
@@ -375,29 +398,28 @@ fun DiaryScreen(
                     )
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Text(
+                            "${selectedOutfit.emoji} ${companionStatus.moodTitle}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = outfitAccent.copy(alpha = 0.14f)
                         ) {
                             Text(
-                                "${selectedOutfit.emoji} ${companionStatus.moodTitle}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                companionStatus.badgeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = outfitAccent,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = outfitAccent.copy(alpha = 0.14f)
-                            ) {
-                                Text(
-                                    companionStatus.badgeLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = outfitAccent,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                )
-                            }
                         }
                         Text(
                             companionStatus.message,
@@ -407,14 +429,11 @@ fun DiaryScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    TextButton(
-                        onClick = {
-                            insightsInitialTab = 0
-                            showInsightsDialog = true
-                        }
-                    ) {
-                        Text("Insights")
-                    }
+                    Icon(
+                        Icons.Default.ChevronRight,
+                        contentDescription = "Open Insights",
+                        tint = outfitAccent
+                    )
                 }
             }
         }
@@ -442,21 +461,35 @@ fun DiaryScreen(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DiaryActionTile("Barcode", Icons.Default.QrCodeScanner, Modifier.weight(1f)) {
-                    onOpenScanner(ScanMode.BARCODE)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    DiaryActionTile("Barcode", Icons.Default.QrCodeScanner, Modifier.weight(1f)) {
+                        onOpenScanner(ScanMode.BARCODE)
+                    }
+                    DiaryActionTile("Label OCR", Icons.Default.DocumentScanner, Modifier.weight(1f)) {
+                        onOpenScanner(ScanMode.LABEL_OCR)
+                    }
+                    DiaryActionTile("Plate AI", Icons.Default.CameraAlt, Modifier.weight(1f)) {
+                        onOpenScanner(ScanMode.PLATE_AI)
+                    }
                 }
-                DiaryActionTile("Label OCR", Icons.Default.DocumentScanner, Modifier.weight(1f)) {
-                    onOpenScanner(ScanMode.LABEL_OCR)
-                }
-                DiaryActionTile("Plate AI", Icons.Default.CameraAlt, Modifier.weight(1f)) {
-                    onOpenScanner(ScanMode.PLATE_AI)
-                }
-                DiaryActionTile("Quick Add", Icons.Default.Add, Modifier.weight(1f)) {
-                    showQuickAddDialog = true
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    DiaryActionTile("Search Foods", Icons.Default.Search, Modifier.weight(1f)) {
+                        onOpenPantrySearch()
+                    }
+                    DiaryActionTile("Describe AI", Icons.Default.AutoAwesome, Modifier.weight(1f)) {
+                        describeAiPrefill = ""
+                        showDescribeAiDialog = true
+                    }
+                    DiaryActionTile("Quick Add", Icons.Default.Add, Modifier.weight(1f)) {
+                        showQuickAddDialog = true
+                    }
                 }
             }
         }
@@ -627,9 +660,69 @@ fun DiaryScreen(
                 onLogParsedMealClauses(clauses, slot)
                 showQuickAddDialog = false
             },
+            onBrowsePantry = {
+                showQuickAddDialog = false
+                onOpenPantrySearch()
+            },
+            onAskAi = { text ->
+                showQuickAddDialog = false
+                describeAiPrefill = text
+                showDescribeAiDialog = true
+                onAnalyzeMealDescription(text)
+            },
             onSave = { name, kcal, p, c, f, grams, slot ->
                 onQuickAdd(name, kcal, p, c, f, grams, slot)
                 showQuickAddDialog = false
+            }
+        )
+    }
+
+    if (showDescribeAiDialog) {
+        DescribeMealAiDialog(
+            initialText = describeAiPrefill,
+            busy = describeMealBusy,
+            hasReadyVisionProvider = hasReadyVisionProvider,
+            onDismiss = { if (!describeMealBusy) showDescribeAiDialog = false },
+            onOpenAiSettings = {
+                showDescribeAiDialog = false
+                onOpenAiSettings()
+            },
+            onEstimate = { promptText ->
+                describeAiPrefill = promptText
+                onAnalyzeMealDescription(promptText)
+            }
+        )
+    }
+
+    describeMealResult?.let { result ->
+        PlateResultDialog(
+            result = result,
+            defaultMealSlot = defaultMealSlot,
+            dialogTitle = "AI Meal Estimate",
+            onDismiss = onDismissDescribeMealDialogs,
+            onConfirmLog = onLogDescribedMealItems
+        )
+    }
+
+    describeMealError?.let { err ->
+        AlertDialog(
+            onDismissRequest = onDismissDescribeMealDialogs,
+            title = { Text("AI Meal Estimate Error") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(err, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onDismissDescribeMealDialogs()
+                    onOpenAiSettings()
+                }) {
+                    Text("Open AI Settings")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDescribeMealDialogs) { Text("Close") }
             }
         )
     }
@@ -690,6 +783,8 @@ private fun QuickAddDialog(
     onDismiss: () -> Unit,
     onParseSentence: suspend (String) -> List<ParsedMealClause>,
     onLogParsedClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
+    onBrowsePantry: () -> Unit,
+    onAskAi: (String) -> Unit,
     onSave: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot) -> Unit
 ) {
     var modeTab by remember { mutableIntStateOf(0) } // 0 = Sentence / Voice, 1 = Manual Macros
@@ -799,6 +894,29 @@ private fun QuickAddDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onBrowsePantry,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Search Pantry")
+                        }
+                        if (sentence.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = { onAskAi(sentence.trim()) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Ask AI Instead")
+                            }
+                        }
+                    }
                 } else {
                     OutlinedTextField(
                         value = name,
@@ -889,6 +1007,124 @@ private fun QuickAddDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+private fun DescribeMealAiDialog(
+    initialText: String,
+    busy: Boolean,
+    hasReadyVisionProvider: Boolean,
+    onDismiss: () -> Unit,
+    onOpenAiSettings: () -> Unit,
+    onEstimate: (String) -> Unit
+) {
+    var description by remember(initialText) { mutableStateOf(initialText) }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+            if (spoken.isNotBlank()) {
+                description = if (description.isBlank()) spoken else "${description.trim()}, $spoken"
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Describe Meal to AI", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "Describe homemade dishes, restaurant meals, or mixed plates in your own words. Uses your configured BYOK AI provider.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    enabled = !busy,
+                    minLines = 3,
+                    label = { Text("What did you eat?") },
+                    placeholder = { Text("e.g. 2 homemade chitou pitha, 1 bowl chicken curry, and 1 oat cappuccino") },
+                    trailingIcon = {
+                        IconButton(
+                            enabled = !busy,
+                            onClick = {
+                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(
+                                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                                    )
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Describe your meal…")
+                                }
+                                runCatching { voiceLauncher.launch(intent) }
+                            }
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = "Voice describe")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (!hasReadyVisionProvider) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "No BYOK AI provider is enabled yet. Add an OpenRouter, Cloudflare, or Groq key in Settings first.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            TextButton(onClick = onOpenAiSettings) {
+                                Text("Configure AI Key")
+                            }
+                        }
+                    }
+                }
+
+                if (busy) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(
+                            "Estimating meal nutrition via BYOK AI...",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !busy && description.isNotBlank() && hasReadyVisionProvider,
+                onClick = { onEstimate(description.trim()) }
+            ) {
+                Text("Estimate Meal")
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

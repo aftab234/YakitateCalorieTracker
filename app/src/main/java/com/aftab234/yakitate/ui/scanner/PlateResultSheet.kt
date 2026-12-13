@@ -49,6 +49,7 @@ fun PlateResultDialog(
     result: PlateVisionResult,
     defaultMealSlot: MealSlot,
     capturedPreview: ImageBitmap? = null,
+    dialogTitle: String = "Plate Estimate",
     onDismiss: () -> Unit,
     onConfirmLog: (List<PlateEstimateItem>, MealSlot) -> Unit
 ) {
@@ -64,7 +65,7 @@ fun PlateResultDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text("Plate Estimate", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(dialogTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
                     "${result.providerUsed.displayName} • ${result.modelUsed}",
                     style = MaterialTheme.typography.bodySmall,

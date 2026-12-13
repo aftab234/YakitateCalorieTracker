@@ -144,14 +144,23 @@ object BakeryCompanionEngine {
         goal: DailyGoalEntity,
         streak: StreakStats
     ): CompanionStatus {
-        if (totalKcal <= 0.0 && waterMl <= 0) {
-            val streakPart = if (streak.currentStreak > 0) " • ${streak.currentStreak}d streak active" else ""
-            return CompanionStatus(
-                balanceScore = 0,
-                moodTitle = "Oven warming up",
-                message = "Scan a barcode, snap a Mensa tray, or tap Quick Add to start today's bake.",
-                badgeLabel = "Ready$streakPart"
-            )
+        if (totalKcal <= 0.0) {
+            val streakPart = if (streak.currentStreak > 0) " • 🔥 ${streak.currentStreak}d" else ""
+            return if (waterMl > 0) {
+                CompanionStatus(
+                    balanceScore = 0,
+                    moodTitle = "Hydration Started!",
+                    message = "$waterMl ml logged so far — scan, search, or describe your first meal to start today's bake.",
+                    badgeLabel = "Hydrating$streakPart"
+                )
+            } else {
+                CompanionStatus(
+                    balanceScore = 0,
+                    moodTitle = "Oven warming up",
+                    message = "Scan a barcode, search foods, or describe a meal to start today's bake.",
+                    badgeLabel = "Ready$streakPart"
+                )
+            }
         }
 
         val kcalRatio = if (goal.kcalTarget > 0) totalKcal / goal.kcalTarget else 1.0

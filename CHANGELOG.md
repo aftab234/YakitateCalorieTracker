@@ -4,6 +4,13 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.4.2` — Companion & Calendar UI Fix + Describe Meal to AI + Search Foods Shortcut
+- **Companion Card & Calendar Pill Layout Fix:** Put the Companion badge pill on its own crisp horizontal row (no more vertical `Score 5` / `0d` text wrapping), replaced `"Insights"` button bloat with a compact chevron, shortened `"Monthly Diary Calendar"` → `"Monthly Calendar"` with single-line streak badge, and added a helpful **`"Hydration Started!"`** state when water is logged before the day's first meal.
+- **Describe Meal to AI (`DescribeMealAiDialog` + `MultiProviderPlateVisionClient.analyzeMealDescription`):** Describe homemade dishes, restaurant meals, or mixed plates via text or voice (`RecognizerIntent`), estimate grams & macros using your configured BYOK AI providers (with automatic `429` fallback), and adjust sliders before logging (`entryOrigin = "AI_DESCRIBE"`).
+- **2×3 Diary Action Grid & Pantry Search Shortcut:** Reorganized Diary quick actions into **Barcode / Label OCR / Plate AI** and **Search Foods / Describe AI / Quick Add**, plus added **"Search Pantry"** and **"Ask AI Instead"** shortcuts directly inside `QuickAddDialog`.
+
+---
+
 ## `v1.4.1` — Plate Vision Model Dropdowns, Capture Preview & Flexible Parser
 - **Provider Model Dropdowns in BYOK Settings (`SettingsScreen` + `PlateVisionModels`):** Added a selectable **Recommended Vision Models** dropdown menu alongside custom model entry for every provider (**OpenRouter**, **Cloudflare Workers AI**, **Groq**, and **Google Gemini**) and switched OpenRouter's default to `google/gemma-4-31b-it:free`.
 - **Plate Scan Capture Feedback & Photo Preview (`ScannerScreen` + `PlateResultDialog`):** Added immediate *"Capturing plate photo..."* feedback, shows the captured photo thumbnail + KB size while uploading, and renders the captured photo thumbnail in both the result sheet and error dialog so you can confirm the exact frame sent.

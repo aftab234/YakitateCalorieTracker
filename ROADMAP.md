@@ -4,6 +4,12 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 
 ---
 
+## ✅ Shipped in `v1.4.2`
+- **✨ Companion Card & Calendar Pill Polish:** Horizontal non-wrapping `Score` / streak pills, compact chevron on Companion Card, and friendly `"Hydration Started!"` state before the first meal.
+- **🗣️ Describe Meal to AI & Quick Pantry Search:** Dedicated **Describe AI** text + voice estimator backed by your BYOK AI stack, **Search Foods** shortcut on Diary, and **Search Pantry / Ask AI Instead** inside **Quick Log**.
+
+---
+
 ## ✅ Shipped in `v1.4.1`
 - **🎛️ Plate Vision Model Dropdown per Provider (BYOK Settings):** Selectable dropdown list of recommended vision models (plus custom model entry) for **OpenRouter**, **Cloudflare Workers AI**, **Groq**, and **Google Gemini**.
 - **📸 Plate Vision Capture Preview, Flexible JSON Parser & Scan Diagnostics:** Immediate *"Capturing plate photo..."* feedback + captured photo thumbnail on upload, result sheet, and error dialog, flexible JSON parsing for bare arrays and alternate keys (`foods`, `dishes`, `ingredients`), and routed-model / response-snippet diagnostics when `0` items are returned.

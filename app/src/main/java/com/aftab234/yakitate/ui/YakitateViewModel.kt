@@ -112,6 +112,15 @@ class YakitateViewModel(
     private val _lastPlateJpeg = MutableStateFlow<ByteArray?>(null)
     val lastPlateJpeg: StateFlow<ByteArray?> = _lastPlateJpeg.asStateFlow()
 
+    private val _describeMealBusy = MutableStateFlow(false)
+    val describeMealBusy: StateFlow<Boolean> = _describeMealBusy.asStateFlow()
+
+    private val _describeMealResult = MutableStateFlow<PlateVisionResult?>(null)
+    val describeMealResult: StateFlow<PlateVisionResult?> = _describeMealResult.asStateFlow()
+
+    private val _describeMealError = MutableStateFlow<String?>(null)
+    val describeMealError: StateFlow<String?> = _describeMealError.asStateFlow()
+
     private val _bitePalImportBusy = MutableStateFlow(false)
     val bitePalImportBusy: StateFlow<Boolean> = _bitePalImportBusy.asStateFlow()
 
@@ -361,6 +370,52 @@ class YakitateViewModel(
             _plateResult.value = null
             _lastPlateJpeg.value = null
             _statusBanner.value = "Logged ${items.size} plate item(s) to ${mealSlot.label}"
+        }
+    }
+
+    fun analyzeMealDescription(description: String) {
+        _describeMealBusy.value = true
+        _describeMealError.value = null
+        viewModelScope.launch {
+            val res = repository.analyzeMealDescription(description)
+            res.onSuccess { result ->
+                _describeMealResult.value = result
+            }.onFailure { err ->
+                _describeMealError.value = err.message ?: "AI meal analysis failed"
+            }
+            _describeMealBusy.value = false
+        }
+    }
+
+    fun dismissDescribeMealDialogs() {
+        _describeMealResult.value = null
+        _describeMealError.value = null
+    }
+
+    fun logDescribedMealItems(
+        items: List<com.aftab234.yakitate.data.vision.PlateEstimateItem>,
+        mealSlot: MealSlot
+    ) {
+        viewModelScope.launch {
+            val dateIso = _selectedDate.value.toString()
+            items.filter { it.estimatedGrams > 0.0 }.forEach { item ->
+                repository.insertDirectLog(
+                    FoodLogEntity(
+                        dateIso = dateIso,
+                        mealSlot = mealSlot.name,
+                        foodItemId = null,
+                        name = item.name,
+                        grams = item.estimatedGrams,
+                        kcal = item.totalKcal,
+                        protein = item.totalProtein,
+                        carbs = item.totalCarbs,
+                        fat = item.totalFat,
+                        entryOrigin = "AI_DESCRIBE"
+                    )
+                )
+            }
+            _describeMealResult.value = null
+            _statusBanner.value = "Logged ${items.size} AI-estimated item(s) to ${mealSlot.label}"
         }
     }
 

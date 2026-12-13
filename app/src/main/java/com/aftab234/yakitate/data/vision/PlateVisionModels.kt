@@ -113,4 +113,9 @@ interface PlateVisionAnalyzer {
         jpegBytes: ByteArray,
         configs: List<ProviderConfig>
     ): Result<PlateVisionResult>
+
+    suspend fun analyzeMealDescription(
+        description: String,
+        configs: List<ProviderConfig>
+    ): Result<PlateVisionResult>
 }

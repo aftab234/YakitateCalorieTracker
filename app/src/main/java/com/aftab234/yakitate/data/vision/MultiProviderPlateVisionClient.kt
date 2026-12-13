@@ -61,28 +61,65 @@ class MultiProviderPlateVisionClient(
         jpegBytes: ByteArray,
         configs: List<ProviderConfig>
     ): Result<PlateVisionResult> = withContext(Dispatchers.IO) {
+        val dataUri = "data:image/jpeg;base64,${base64Encoder(jpegBytes)}"
+        val prompt = """
+            Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g.
+            Return ONLY valid JSON matching this exact schema without any prose:
+            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6}]}
+        """.trimIndent()
+        return@withContext runWithFallback(configs) { model ->
+            buildRequestJson(model, prompt, dataUri)
+        }
+    }
+
+    override suspend fun analyzeMealDescription(
+        description: String,
+        configs: List<ProviderConfig>
+    ): Result<PlateVisionResult> = withContext(Dispatchers.IO) {
+        val trimmed = description.trim()
+        if (trimmed.isEmpty()) {
+            return@withContext Result.failure(
+                IllegalArgumentException("Please enter a meal description first.")
+            )
+        }
+        val escapedDesc = trimmed.replace("\"", "'")
+        val prompt = """
+            Break down the following meal description into individual food items and estimate realistic gram weights and nutrition per 100g.
+            Meal description: "$escapedDesc"
+            Return ONLY valid JSON matching this exact schema without any prose:
+            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6}]}
+        """.trimIndent()
+        return@withContext runWithFallback(configs) { model ->
+            buildTextRequestJson(model, prompt)
+        }
+    }
+
+    private fun runWithFallback(
+        configs: List<ProviderConfig>,
+        buildPayload: (model: String) -> String
+    ): Result<PlateVisionResult> {
         val ready = configs.filter { it.isReady() }.sortedBy { it.priority }
         if (ready.isEmpty()) {
-            return@withContext Result.failure(
+            return Result.failure(
                 IllegalStateException("No BYOK Vision API provider is enabled and configured in Settings.")
             )
         }
 
-        val dataUri = "data:image/jpeg;base64,${base64Encoder(jpegBytes)}"
         val fallbackNotes = mutableListOf<String>()
 
         for (config in ready) {
             val endpoint = endpointOverride?.invoke(config)
                 ?: config.type.resolveEndpoint(config.accountId)
             val model = config.model.ifBlank { config.type.defaultModel }
+            val payload = buildPayload(model)
 
             val attempt = runCatching {
-                callProvider(endpoint, config, model, dataUri)
+                executeCompletionCall(endpoint, config, model, payload)
             }
 
             attempt.onSuccess { outcome ->
                 if (outcome.items.isNotEmpty()) {
-                    return@withContext Result.success(
+                    return Result.success(
                         PlateVisionResult(
                             providerUsed = config.type,
                             modelUsed = outcome.actualModel,
@@ -100,26 +137,19 @@ class MultiProviderPlateVisionClient(
             }
         }
 
-        Result.failure(
+        return Result.failure(
             IllegalStateException(
                 "All configured vision providers failed:\n" + fallbackNotes.joinToString("\n")
             )
         )
     }
 
-    private fun callProvider(
+    private fun executeCompletionCall(
         endpoint: String,
         config: ProviderConfig,
         model: String,
-        dataUri: String
+        payload: String
     ): ProviderCallOutcome {
-        val prompt = """
-            Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g.
-            Return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6}]}
-        """.trimIndent()
-
-        val payload = buildRequestJson(model, prompt, dataUri)
         val reqBuilder = Request.Builder()
             .url(endpoint)
             .header("Authorization", "Bearer ${config.apiKey.trim()}")
@@ -294,6 +324,24 @@ class MultiProviderPlateVisionClient(
                     {"type": "text", "text": $escapedPrompt},
                     {"type": "image_url", "image_url": {"url": $escapedUrl}}
                   ]
+                }
+              ]
+            }
+        """.trimIndent()
+    }
+
+    private fun buildTextRequestJson(model: String, prompt: String): String {
+        val escapedModel = jsonString(model)
+        val escapedPrompt = jsonString(prompt)
+        return """
+            {
+              "model": $escapedModel,
+              "temperature": 0.2,
+              "max_tokens": 700,
+              "messages": [
+                {
+                  "role": "user",
+                  "content": $escapedPrompt
                 }
               ]
             }
