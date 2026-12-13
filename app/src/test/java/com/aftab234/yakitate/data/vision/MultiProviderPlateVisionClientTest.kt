@@ -75,4 +75,75 @@ class MultiProviderPlateVisionClientTest {
         assertEquals(1, plate.fallbackNotes.size)
         assertTrue(plate.fallbackNotes.first().contains("429"))
     }
+
+    @Test
+    fun parsesBareArrayAndFoodsWrapperWithTotalMacros() {
+        val client = MultiProviderPlateVisionClient(base64Encoder = { "" })
+
+        val bareArray = client.parseItemsJson(
+            """[{"food": "Paneer Tikka", "grams": "160g", "calories": 320, "protein": 24, "carbs": 12, "fat": 20}]"""
+        )
+        assertEquals(1, bareArray.size)
+        assertEquals("Paneer Tikka", bareArray[0].name)
+        assertEquals(160.0, bareArray[0].estimatedGrams, 0.01)
+        assertEquals(200.0, bareArray[0].kcalPer100g, 0.01)
+        assertEquals(15.0, bareArray[0].proteinPer100g, 0.01)
+
+        val foodsWrapper = client.parseItemsJson(
+            """{"foods":[{"dish":"Masala Chai","weight_g":200,"kcal_per_100g":55,"protein_per_100g":2,"carbs_per_100g":7,"fat_per_100g":2}]}"""
+        )
+        assertEquals(1, foodsWrapper.size)
+        assertEquals("Masala Chai", foodsWrapper[0].name)
+        assertEquals(200.0, foodsWrapper[0].estimatedGrams, 0.01)
+    }
+
+    @Test
+    fun surfacesRoutedModelAndRawReplyPreviewOnEmptyItems() = runBlocking {
+        val completionBody = """
+            {
+              "model": "qwen/qwen3-vl-8b-instruct",
+              "choices": [
+                {
+                  "message": {
+                    "content": "{\"items\":[]}"
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completionBody))
+
+        val client = MultiProviderPlateVisionClient(
+            httpClient = OkHttpClient(),
+            endpointOverride = { cfg -> server.url("/${cfg.type.name}").toString() },
+            base64Encoder = { bytes -> Base64.getEncoder().encodeToString(bytes) }
+        )
+
+        val configs = listOf(
+            ProviderConfig(
+                type = VisionProviderType.OPENROUTER,
+                enabled = true,
+                apiKey = "test-key",
+                model = "openrouter/free",
+                priority = 0
+            )
+        )
+
+        val result = client.analyzePlateJpeg(byteArrayOf(1, 2, 3), configs)
+        assertTrue(result.isFailure)
+        val msg = result.exceptionOrNull()?.message.orEmpty()
+        assertTrue(msg.contains("qwen/qwen3-vl-8b-instruct"))
+        assertTrue(msg.contains("{\"items\":[]}"))
+    }
+
+    @Test
+    fun everyProviderHasPresetsContainingItsDefaultModel() {
+        VisionProviderType.entries.forEach { provider ->
+            assertTrue("Missing presets for ${provider.name}", provider.presetModels.isNotEmpty())
+            assertTrue(
+                "${provider.name} defaultModel ${provider.defaultModel} missing from presetModels",
+                provider.presetModels.any { it.id == provider.defaultModel }
+            )
+        }
+    }
 }

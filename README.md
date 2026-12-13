@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.4.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.4.1-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -62,7 +62,7 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   <tr>
     <td width="50%" valign="top">
       <h3>📸 3-Tier Food &amp; Label Scanner</h3>
-      Offline ML Kit Barcode + live Open Food Facts v2 caching, Offline Bounding-Box Label OCR + Atwater energy verification (`4P + 4C + 9F`), and optional encrypted BYOK Plate Vision AI (`OpenRouter`, `Cloudflare`, `Groq`, `Gemini`).
+      Offline ML Kit Barcode + live Open Food Facts v2 caching, Offline Bounding-Box Label OCR + Atwater energy verification (`4P + 4C + 9F`), and optional encrypted BYOK Plate Vision AI (`OpenRouter`, `Cloudflare`, `Groq`, `Gemini`) with per-provider model dropdowns &amp; capture preview.
     </td>
     <td width="50%" valign="top">
       <h3>🧂 Full Health, Sodium &amp; Vitamins</h3>
@@ -260,7 +260,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (27/27)
+# Run all JUnit unit tests (30/30)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

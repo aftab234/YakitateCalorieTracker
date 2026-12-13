@@ -27,6 +27,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Edit
@@ -75,6 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -113,6 +117,7 @@ fun ScannerScreen(
     plateBusy: Boolean,
     plateResult: PlateVisionResult?,
     plateError: String?,
+    lastPlateJpeg: ByteArray?,
     hasReadyVisionProvider: Boolean,
     defaultMealSlot: MealSlot,
     onSelectScanMode: (ScanMode) -> Unit,
@@ -155,9 +160,16 @@ fun ScannerScreen(
     var cameraRef by remember { mutableStateOf<Camera?>(null) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var ocrBusy by remember { mutableStateOf(false) }
+    var plateCapturing by remember { mutableStateOf(false) }
     var localOcrMessage by remember { mutableStateOf<String?>(null) }
     var manualBarcodeInput by remember { mutableStateOf("") }
     var showManualBarcodeDialog by remember { mutableStateOf(false) }
+
+    val platePreviewBitmap = remember(lastPlateJpeg) {
+        lastPlateJpeg?.let { bytes ->
+            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+        }
+    }
 
     val textRecognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
     val barcodeScanner = remember {
@@ -384,19 +396,37 @@ fun ScannerScreen(
                 }
             }
 
-            if (barcodeBusy || ocrBusy || plateBusy) {
+            if (barcodeBusy || ocrBusy || plateCapturing || plateBusy) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.5f)),
+                        .background(Color.Black.copy(alpha = 0.55f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(20.dp)
+                    ) {
+                        if (plateBusy && platePreviewBitmap != null) {
+                            Image(
+                                bitmap = platePreviewBitmap,
+                                contentDescription = "Captured plate photo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(136.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .border(2.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(16.dp))
+                            )
+                        }
                         CircularProgressIndicator(color = Color.White)
-                        Spacer(Modifier.height(8.dp))
                         Text(
                             when {
-                                plateBusy -> "Analyzing plate via BYOK Vision..."
+                                plateCapturing -> "Capturing plate photo..."
+                                plateBusy -> {
+                                    val kb = ((lastPlateJpeg?.size ?: 0) / 1024).coerceAtLeast(1)
+                                    "Sending captured photo ($kb KB) to Vision AI..."
+                                }
                                 ocrBusy -> "Reading nutrition table offline..."
                                 else -> "Looking up barcode..."
                             },
@@ -523,23 +553,28 @@ fun ScannerScreen(
 
                     ScanMode.PLATE_AI -> {
                         Button(
-                            enabled = !plateBusy,
+                            enabled = !plateBusy && !plateCapturing,
                             onClick = {
                                 val cap = imageCapture ?: return@Button
+                                plateCapturing = true
                                 cap.takePicture(
                                     ContextCompat.getMainExecutor(context),
                                     object : ImageCapture.OnImageCapturedCallback() {
                                         override fun onCaptureSuccess(image: ImageProxy) {
                                             val bmp = imageProxyToRotatedBitmap(image)
                                             image.close()
+                                            plateCapturing = false
                                             if (bmp != null) {
                                                 val bytes = MultiProviderPlateVisionClient.compressBitmapForVision(bmp)
                                                 onAnalyzePlateBytes(bytes)
+                                            } else {
+                                                localOcrMessage = "Could not capture plate photo. Please try again."
                                             }
                                         }
 
                                         override fun onError(exception: ImageCaptureException) {
-                                            localOcrMessage = exception.message
+                                            plateCapturing = false
+                                            localOcrMessage = exception.message ?: "Plate capture failed."
                                         }
                                     }
                                 )
@@ -608,6 +643,7 @@ fun ScannerScreen(
         PlateResultDialog(
             result = result,
             defaultMealSlot = defaultMealSlot,
+            capturedPreview = platePreviewBitmap,
             onDismiss = onDismissPlateDialogs,
             onConfirmLog = onLogPlateItems
         )
@@ -617,7 +653,32 @@ fun ScannerScreen(
         AlertDialog(
             onDismissRequest = onDismissPlateDialogs,
             title = { Text("Plate Vision Error") },
-            text = { Text(err) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    platePreviewBitmap?.let { bmp ->
+                        Image(
+                            bitmap = bmp,
+                            contentDescription = "Captured plate photo",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(110.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                        Text(
+                            "Captured photo sent to provider",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(err, style = MaterialTheme.typography.bodySmall)
+                }
+            },
             confirmButton = {
                 Button(onClick = {
                     onDismissPlateDialogs()

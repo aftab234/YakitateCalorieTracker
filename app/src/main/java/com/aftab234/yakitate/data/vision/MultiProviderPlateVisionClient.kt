@@ -4,9 +4,13 @@ import android.graphics.Bitmap
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,6 +20,7 @@ import java.util.concurrent.TimeUnit
 
 @Serializable
 private data class ChatCompletionsResponse(
+    val model: String? = null,
     val choices: List<ChatChoice> = emptyList()
 )
 
@@ -26,27 +31,13 @@ private data class ChatChoice(
 
 @Serializable
 private data class ChatMessage(
-    val content: String? = null
+    val content: JsonElement? = null
 )
 
-@Serializable
-private data class PlateJsonPayload(
-    val items: List<PlateJsonItem> = emptyList()
-)
-
-@Serializable
-private data class PlateJsonItem(
-    val name: String = "",
-    @SerialName("estimated_grams") val estimatedGrams: Double = 100.0,
-    @SerialName("kcal_per_100g") val kcalPer100g: Double = 0.0,
-    @SerialName("protein_per_100g") val proteinPer100g: Double = 0.0,
-    @SerialName("carbs_per_100g") val carbsPer100g: Double = 0.0,
-    @SerialName("fat_per_100g") val fatPer100g: Double = 0.0,
-    // Optional fallback keys if model outputs total plate macros instead of per-100g
-    val kcal: Double? = null,
-    val protein: Double? = null,
-    val carbs: Double? = null,
-    val fat: Double? = null
+private data class ProviderCallOutcome(
+    val actualModel: String,
+    val items: List<PlateEstimateItem>,
+    val rawPreview: String
 )
 
 /**
@@ -89,21 +80,23 @@ class MultiProviderPlateVisionClient(
                 callProvider(endpoint, config, model, dataUri)
             }
 
-            attempt.onSuccess { items ->
-                if (items.isNotEmpty()) {
+            attempt.onSuccess { outcome ->
+                if (outcome.items.isNotEmpty()) {
                     return@withContext Result.success(
                         PlateVisionResult(
                             providerUsed = config.type,
-                            modelUsed = model,
-                            items = items,
+                            modelUsed = outcome.actualModel,
+                            items = outcome.items,
                             fallbackNotes = fallbackNotes
                         )
                     )
                 } else {
-                    fallbackNotes.add("${config.type.displayName}: returned empty item list")
+                    fallbackNotes.add(
+                        "${config.type.displayName} (${outcome.actualModel}): returned 0 food items. Reply: \"${outcome.rawPreview}\""
+                    )
                 }
             }.onFailure { err ->
-                fallbackNotes.add("${config.type.displayName}: ${err.message ?: "error"}")
+                fallbackNotes.add("${config.type.displayName} ($model): ${err.message ?: "error"}")
             }
         }
 
@@ -119,7 +112,7 @@ class MultiProviderPlateVisionClient(
         config: ProviderConfig,
         model: String,
         dataUri: String
-    ): List<PlateEstimateItem> {
+    ): ProviderCallOutcome {
         val prompt = """
             Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g.
             Return ONLY valid JSON matching this exact schema without any prose:
@@ -148,41 +141,98 @@ class MultiProviderPlateVisionClient(
             }
 
             val parsed = json.decodeFromString<ChatCompletionsResponse>(bodyStr)
-            val content = parsed.choices.firstOrNull()?.message?.content
-                ?.takeIf { it.isNotBlank() }
-                ?: error("Empty model response")
+            val actualModel = parsed.model?.takeIf { it.isNotBlank() } ?: model
+            val content = extractMessageText(parsed.choices.firstOrNull()?.message?.content)
+                .takeIf { it.isNotBlank() }
+                ?: error("Empty model response (model=$actualModel)")
 
-            return parseItemsJson(content)
+            val items = runCatching { parseItemsJson(content) }.getOrElse { parseErr ->
+                error("Invalid JSON from $actualModel: ${parseErr.message} | Reply: \"${content.replace(Regex("\\s+"), " ").trim().take(120)}\"")
+            }
+            val rawPreview = content.replace(Regex("\\s+"), " ").trim().take(160)
+            return ProviderCallOutcome(
+                actualModel = actualModel,
+                items = items,
+                rawPreview = rawPreview
+            )
+        }
+    }
+
+    private fun extractMessageText(content: JsonElement?): String {
+        return when (content) {
+            null -> ""
+            is JsonPrimitive -> content.contentOrNull.orEmpty()
+            is JsonArray -> content.mapNotNull { elem ->
+                when (elem) {
+                    is JsonPrimitive -> elem.contentOrNull
+                    is JsonObject -> (elem["text"] as? JsonPrimitive)?.contentOrNull
+                    else -> null
+                }
+            }.joinToString("\n")
+            is JsonObject -> (content["text"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         }
     }
 
     internal fun parseItemsJson(rawContent: String): List<PlateEstimateItem> {
-        val cleaned = extractJsonObject(rawContent)
-        val payload = json.decodeFromString<PlateJsonPayload>(cleaned)
-        return payload.items.mapNotNull { item ->
-            val name = item.name.trim()
+        val cleaned = extractJsonPayload(rawContent)
+        val root = json.parseToJsonElement(cleaned)
+        val rawObjects: List<JsonObject> = when (root) {
+            is JsonArray -> root.mapNotNull { it as? JsonObject }
+            is JsonObject -> {
+                val arrayKeys = listOf("items", "foods", "dishes", "ingredients", "meal", "plate", "results", "food_items")
+                val lowerMap = root.entries.associate { it.key.lowercase() to it.value }
+                val matchedArray = arrayKeys.firstNotNullOfOrNull { key -> lowerMap[key] as? JsonArray }
+                when {
+                    matchedArray != null -> matchedArray.mapNotNull { it as? JsonObject }
+                    listOf("name", "food", "item", "dish", "label").any { k ->
+                        (lowerMap[k] as? JsonPrimitive)?.contentOrNull?.isNotBlank() == true
+                    } -> listOf(root)
+                    else -> emptyList()
+                }
+            }
+            else -> emptyList()
+        }
+
+        return rawObjects.mapNotNull { obj ->
+            val fields = obj.entries.associate { it.key.lowercase() to it.value }
+            val name = fields.firstString("name", "food", "item", "dish", "label")?.trim().orEmpty()
             if (name.isEmpty()) return@mapNotNull null
-            val grams = item.estimatedGrams.coerceAtLeast(1.0)
-            val kcal100 = if (item.kcalPer100g > 0.0 || item.kcal == null) {
-                item.kcalPer100g
-            } else {
-                item.kcal * 100.0 / grams
+
+            val grams = (fields.firstDouble("estimated_grams", "grams", "weight_g", "portion_g", "serving_grams", "weight") ?: 100.0)
+                .coerceAtLeast(1.0)
+
+            val kcal100Raw = fields.firstDouble("kcal_per_100g", "calories_per_100g")
+            val kcalTotal = fields.firstDouble("kcal", "calories")
+            val kcal100 = when {
+                kcal100Raw != null && (kcal100Raw > 0.0 || kcalTotal == null) -> kcal100Raw
+                kcalTotal != null -> kcalTotal * 100.0 / grams
+                else -> 0.0
             }
-            val protein100 = if (item.proteinPer100g > 0.0 || item.protein == null) {
-                item.proteinPer100g
-            } else {
-                item.protein * 100.0 / grams
+
+            val protein100Raw = fields.firstDouble("protein_per_100g")
+            val proteinTotal = fields.firstDouble("protein")
+            val protein100 = when {
+                protein100Raw != null && (protein100Raw > 0.0 || proteinTotal == null) -> protein100Raw
+                proteinTotal != null -> proteinTotal * 100.0 / grams
+                else -> 0.0
             }
-            val carbs100 = if (item.carbsPer100g > 0.0 || item.carbs == null) {
-                item.carbsPer100g
-            } else {
-                item.carbs * 100.0 / grams
+
+            val carbs100Raw = fields.firstDouble("carbs_per_100g", "carbohydrates_per_100g")
+            val carbsTotal = fields.firstDouble("carbs", "carbohydrates")
+            val carbs100 = when {
+                carbs100Raw != null && (carbs100Raw > 0.0 || carbsTotal == null) -> carbs100Raw
+                carbsTotal != null -> carbsTotal * 100.0 / grams
+                else -> 0.0
             }
-            val fat100 = if (item.fatPer100g > 0.0 || item.fat == null) {
-                item.fatPer100g
-            } else {
-                item.fat * 100.0 / grams
+
+            val fat100Raw = fields.firstDouble("fat_per_100g")
+            val fatTotal = fields.firstDouble("fat")
+            val fat100 = when {
+                fat100Raw != null && (fat100Raw > 0.0 || fatTotal == null) -> fat100Raw
+                fatTotal != null -> fatTotal * 100.0 / grams
+                else -> 0.0
             }
+
             PlateEstimateItem(
                 name = name,
                 estimatedGrams = grams,
@@ -194,18 +244,38 @@ class MultiProviderPlateVisionClient(
         }
     }
 
-    private fun extractJsonObject(raw: String): String {
-        val trimmed = raw.trim()
-        val fenceMatch = Regex("""```(?:json)?\s*(\{[\s\S]*?\})\s*```""", RegexOption.IGNORE_CASE)
-            .find(trimmed)
-        if (fenceMatch != null) return fenceMatch.groupValues[1]
+    private fun Map<String, JsonElement>.firstString(vararg keys: String): String? =
+        keys.firstNotNullOfOrNull { key -> (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } }
 
-        val start = trimmed.indexOf('{')
-        val end = trimmed.lastIndexOf('}')
-        if (start >= 0 && end > start) {
-            return trimmed.substring(start, end + 1)
+    private fun Map<String, JsonElement>.firstDouble(vararg keys: String): Double? =
+        keys.firstNotNullOfOrNull { key -> (this[key] as? JsonPrimitive)?.toDoubleLenient() }
+
+    private fun JsonPrimitive.toDoubleLenient(): Double? {
+        val raw = contentOrNull?.trim() ?: return null
+        raw.toDoubleOrNull()?.let { return it }
+        val match = Regex("""-?\d+(?:[.,]\d+)?""").find(raw) ?: return null
+        return match.value.replace(',', '.').toDoubleOrNull()
+    }
+
+    private fun extractJsonPayload(raw: String): String {
+        val trimmed = raw.trim()
+        val fenceMatch = Regex("""```(?:json)?\s*([\[{][\s\S]*[\]}])\s*```""", RegexOption.IGNORE_CASE)
+            .find(trimmed)
+        if (fenceMatch != null) return fenceMatch.groupValues[1].trim()
+
+        val objStart = trimmed.indexOf('{')
+        val arrStart = trimmed.indexOf('[')
+        return when {
+            arrStart >= 0 && (objStart < 0 || arrStart < objStart) -> {
+                val arrEnd = trimmed.lastIndexOf(']')
+                if (arrEnd > arrStart) trimmed.substring(arrStart, arrEnd + 1) else trimmed
+            }
+            objStart >= 0 -> {
+                val objEnd = trimmed.lastIndexOf('}')
+                if (objEnd > objStart) trimmed.substring(objStart, objEnd + 1) else trimmed
+            }
+            else -> trimmed
         }
-        return trimmed
     }
 
     private fun buildRequestJson(model: String, prompt: String, dataUri: String): String {

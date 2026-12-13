@@ -1,34 +1,67 @@
 package com.aftab234.yakitate.data.vision
 
+data class VisionModelPreset(
+    val id: String,
+    val label: String
+)
+
 enum class VisionProviderType(
     val displayName: String,
     val defaultModel: String,
     val requiresAccountId: Boolean,
-    val helperHint: String
+    val helperHint: String,
+    val presetModels: List<VisionModelPreset>
 ) {
     OPENROUTER(
         displayName = "OpenRouter (:free)",
-        defaultModel = "openrouter/free",
+        defaultModel = "google/gemma-4-31b-it:free",
         requiresAccountId = false,
-        helperHint = "20 req/min, 50/day free (1,000/day after 10-credit purchase). Can 429 at peak."
+        helperHint = "20 req/min, 50/day free (1,000/day after 10-credit purchase). Can 429 at peak.",
+        presetModels = listOf(
+            VisionModelPreset("google/gemma-4-31b-it:free", "Gemma 4 31B (:free • Vision)"),
+            VisionModelPreset("google/gemma-4-26b-a4b-it:free", "Gemma 4 26B MoE (:free • Fast Vision)"),
+            VisionModelPreset("nvidia/nemotron-3.5-super-vl:free", "Nemotron 3.5 Super VL (:free • Less 429)"),
+            VisionModelPreset("meta/muse-ember-1.1:free", "Muse Ember 1.1 (:free • Multimodal)"),
+            VisionModelPreset("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "Nemotron 3 Nano Omni (:free)"),
+            VisionModelPreset("openrouter/free", "Auto Free Router (may route non-vision)"),
+            VisionModelPreset("qwen/qwen3-vl-8b-instruct", "Qwen 3 VL 8B (Paid • Low-cost)"),
+            VisionModelPreset("qwen/qwen3-vl-30b-a3b-instruct", "Qwen 3 VL 30B MoE (Paid)"),
+            VisionModelPreset("qwen/qwen3.8-flash", "Qwen 3.8 Flash (Paid • Multimodal)")
+        )
     ),
     CLOUDFLARE_WORKERS_AI(
         displayName = "Cloudflare Workers AI",
         defaultModel = "@cf/meta/llama-4-scout-17b-16e-instruct",
         requiresAccountId = true,
-        helperHint = "10,000 Neurons/day free (no card). Needs Account ID + API Token."
+        helperHint = "10,000 Neurons/day free (no card). Needs Account ID + API Token.",
+        presetModels = listOf(
+            VisionModelPreset("@cf/meta/llama-4-scout-17b-16e-instruct", "Llama 4 Scout 17B (Recommended Vision)"),
+            VisionModelPreset("@cf/meta/llama-3.2-11b-vision-instruct", "Llama 3.2 11B Vision"),
+            VisionModelPreset("@cf/google/gemma-3-12b-it", "Gemma 3 12B (Multimodal)"),
+            VisionModelPreset("@cf/llava-hf/llava-1.5-7b-hf", "LLaVA 1.5 7B (Lightweight)")
+        )
     ),
     GROQ(
         displayName = "Groq",
         defaultModel = "meta-llama/llama-4-scout-17b-16e-instruct",
         requiresAccountId = false,
-        helperHint = "Standing free tier (no card). Fast LPU; check live model catalog if rotated."
+        helperHint = "Standing free tier (no card). Fast LPU; check live model catalog if rotated.",
+        presetModels = listOf(
+            VisionModelPreset("meta-llama/llama-4-scout-17b-16e-instruct", "Llama 4 Scout 17B (Recommended Vision)"),
+            VisionModelPreset("meta-llama/llama-4-maverick-17b-128e-instruct", "Llama 4 Maverick 17B (Higher Accuracy)")
+        )
     ),
     GEMINI(
         displayName = "Google Gemini API",
         defaultModel = "gemini-2.5-flash-lite",
         requiresAccountId = false,
-        helperHint = "OpenAI-compatible endpoint. Note: EEA/Italy apps require paid tier on Gemini."
+        helperHint = "OpenAI-compatible endpoint. Note: EEA/Italy apps require paid tier on Gemini.",
+        presetModels = listOf(
+            VisionModelPreset("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite (Fastest)"),
+            VisionModelPreset("gemini-2.5-flash", "Gemini 2.5 Flash (Balanced Vision)"),
+            VisionModelPreset("gemini-2.5-pro", "Gemini 2.5 Pro (Highest Accuracy)"),
+            VisionModelPreset("gemini-2.0-flash", "Gemini 2.0 Flash (Legacy)")
+        )
     );
 
     fun resolveEndpoint(accountId: String = ""): String = when (this) {

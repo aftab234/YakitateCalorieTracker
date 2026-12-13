@@ -4,6 +4,13 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.4.1` — Plate Vision Model Dropdowns, Capture Preview & Flexible Parser
+- **Provider Model Dropdowns in BYOK Settings (`SettingsScreen` + `PlateVisionModels`):** Added a selectable **Recommended Vision Models** dropdown menu alongside custom model entry for every provider (**OpenRouter**, **Cloudflare Workers AI**, **Groq**, and **Google Gemini**) and switched OpenRouter's default to `google/gemma-4-31b-it:free`.
+- **Plate Scan Capture Feedback & Photo Preview (`ScannerScreen` + `PlateResultDialog`):** Added immediate *"Capturing plate photo..."* feedback, shows the captured photo thumbnail + KB size while uploading, and renders the captured photo thumbnail in both the result sheet and error dialog so you can confirm the exact frame sent.
+- **Flexible Plate JSON Parser & Routed-Model Diagnostics (`MultiProviderPlateVisionClient`):** Now parses bare JSON arrays, alternate wrapper keys (`foods`, `dishes`, `ingredients`, `meal`, `plate`, `results`), unit-suffixed numbers (like `"160g"`), and multi-part message content arrays, while surfacing the actual routed model ID and a short reply preview when `0` items are returned.
+
+---
+
 ## `v1.4.0` — Calendar, Export, Baker Companion, Habits & Update Checker
 - **Monthly Calendar View & Streak Heatmap:** Interactive calendar dialog in **Diary** with On-Target / Logged / Over-Goal adherence indicators, current & best streak tracking, monthly calorie averages, selected-day macro preview, and 1-tap date jumping.
 - **Data Portability & Backup (`CSV` + `JSON`):**

@@ -180,6 +180,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                 val plateBusy by viewModel.plateBusy.collectAsState()
                 val plateResult by viewModel.plateResult.collectAsState()
                 val plateError by viewModel.plateError.collectAsState()
+                val lastPlateJpeg by viewModel.lastPlateJpeg.collectAsState()
                 val mealSlot by viewModel.selectedMealSlot.collectAsState()
                 val providers by viewModel.visionProviders.collectAsState()
 
@@ -193,6 +194,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     plateBusy = plateBusy,
                     plateResult = plateResult,
                     plateError = plateError,
+                    lastPlateJpeg = lastPlateJpeg,
                     hasReadyVisionProvider = providers.any { it.isReady() },
                     defaultMealSlot = mealSlot,
                     onSelectScanMode = viewModel::setScanMode,

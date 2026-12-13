@@ -29,9 +29,14 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -478,6 +483,7 @@ fun SettingsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProviderConfigRow(
     config: ProviderConfig,
@@ -489,6 +495,7 @@ private fun ProviderConfigRow(
 ) {
     var expanded by remember { mutableStateOf(config.enabled || config.apiKey.isNotBlank()) }
     var showSecret by remember { mutableStateOf(false) }
+    var modelMenuExpanded by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -548,10 +555,52 @@ private fun ProviderConfigRow(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+                val selectedPreset = config.type.presetModels.firstOrNull { it.id == config.model.trim() }
+                ExposedDropdownMenuBox(
+                    expanded = modelMenuExpanded,
+                    onExpandedChange = { modelMenuExpanded = it },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = selectedPreset?.label ?: "Custom model ID",
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Recommended Vision Models") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelMenuExpanded)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = modelMenuExpanded,
+                        onDismissRequest = { modelMenuExpanded = false }
+                    ) {
+                        config.type.presetModels.forEach { preset ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(preset.label, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            preset.id,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    onChange(config.copy(model = preset.id))
+                                    modelMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = config.model,
                     onValueChange = { onChange(config.copy(model = it)) },
-                    label = { Text("Model ID") },
+                    label = { Text("Model ID (or custom tag)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

@@ -109,6 +109,9 @@ class YakitateViewModel(
     private val _plateError = MutableStateFlow<String?>(null)
     val plateError: StateFlow<String?> = _plateError.asStateFlow()
 
+    private val _lastPlateJpeg = MutableStateFlow<ByteArray?>(null)
+    val lastPlateJpeg: StateFlow<ByteArray?> = _lastPlateJpeg.asStateFlow()
+
     private val _bitePalImportBusy = MutableStateFlow(false)
     val bitePalImportBusy: StateFlow<Boolean> = _bitePalImportBusy.asStateFlow()
 
@@ -313,6 +316,7 @@ class YakitateViewModel(
     }
 
     fun analyzePlatePhoto(jpegBytes: ByteArray) {
+        _lastPlateJpeg.value = jpegBytes
         _plateBusy.value = true
         _plateError.value = null
         viewModelScope.launch {
@@ -329,6 +333,7 @@ class YakitateViewModel(
     fun dismissPlateDialogs() {
         _plateResult.value = null
         _plateError.value = null
+        _lastPlateJpeg.value = null
     }
 
     fun logPlateItems(
@@ -354,6 +359,7 @@ class YakitateViewModel(
                 )
             }
             _plateResult.value = null
+            _lastPlateJpeg.value = null
             _statusBanner.value = "Logged ${items.size} plate item(s) to ${mealSlot.label}"
         }
     }
