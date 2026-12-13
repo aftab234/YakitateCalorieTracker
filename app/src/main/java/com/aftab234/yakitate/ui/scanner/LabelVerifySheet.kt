@@ -1,0 +1,369 @@
+package com.aftab234.yakitate.ui.scanner
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.aftab234.yakitate.data.db.FoodItemEntity
+import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.domain.ocr.AtwaterValidator
+import com.aftab234.yakitate.domain.ocr.NutritionDiff
+import com.aftab234.yakitate.domain.ocr.NutritionField
+import com.aftab234.yakitate.ui.LabelVerificationContext
+import com.aftab234.yakitate.ui.theme.AmberBorder
+import com.aftab234.yakitate.ui.theme.AmberText
+import com.aftab234.yakitate.ui.theme.AmberWarning
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LabelVerifyDialog(
+    context: LabelVerificationContext,
+    defaultMealSlot: MealSlot,
+    onDismiss: () -> Unit,
+    onSave: (FoodItemEntity, gramsToLog: Double?, mealSlot: MealSlot) -> Unit
+) {
+    val parsed = context.parsed
+    val existing = context.existingFood
+
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var brand by remember { mutableStateOf(existing?.brand ?: "") }
+    var barcode by remember { mutableStateOf(context.prefilledBarcode ?: existing?.barcode.orEmpty()) }
+    var kcalStr by remember { mutableStateOf(fmt(parsed.kcalPer100g ?: existing?.kcalPer100g)) }
+    var proteinStr by remember { mutableStateOf(fmt(parsed.proteinPer100g ?: existing?.proteinPer100g)) }
+    var carbsStr by remember { mutableStateOf(fmt(parsed.carbsPer100g ?: existing?.carbsPer100g)) }
+    var fatStr by remember { mutableStateOf(fmt(parsed.fatPer100g ?: existing?.fatPer100g)) }
+    var fiberStr by remember { mutableStateOf(fmt(parsed.fiberPer100g ?: existing?.fiberPer100g ?: 0.0)) }
+    var servingStr by remember {
+        mutableStateOf(fmt(parsed.servingSizeGrams ?: existing?.servingSizeGrams ?: 100.0))
+    }
+    var logGramsStr by remember {
+        mutableStateOf(fmt(parsed.servingSizeGrams ?: existing?.servingSizeGrams ?: 100.0))
+    }
+    var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+
+    val kcal = kcalStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val protein = proteinStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val carbs = carbsStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val fat = fatStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val fiber = fiberStr.replace(',', '.').toDoubleOrNull() ?: 0.0
+
+    val atwater = AtwaterValidator.validate(kcal, protein, carbs, fat, fiber)
+    val warnedFields = atwater.warnings.map { it.field }.toSet()
+
+    val diffs = remember(existing, parsed) {
+        if (existing != null) NutritionDiff.compute(existing, parsed) else emptyList()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                if (existing != null) "Verify & Override Label" else "Nutrition Label (per 100g)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (parsed.usedKjFallback) {
+                    Text(
+                        "Converted from kJ to kcal automatically (÷ 4.184).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                // Atwater guardrail banner
+                if (atwater.isValid) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text(
+                                "Atwater check OK (expected ~${atwater.expectedKcal.roundToInt()} kcal)",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                } else {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = AmberWarning),
+                        border = BorderStroke(1.dp, AmberBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            atwater.warnings.forEach { warning ->
+                                Row(
+                                    verticalAlignment = Alignment.Top,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.Warning, contentDescription = null, tint = AmberBorder)
+                                    Text(
+                                        warning.message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AmberText
+                                    )
+                                }
+                                warning.suggestedValue?.let { suggested ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            when (warning.field) {
+                                                NutritionField.KCAL -> kcalStr = fmt(suggested)
+                                                NutritionField.PROTEIN -> proteinStr = fmt(suggested)
+                                                NutritionField.CARBS -> carbsStr = fmt(suggested)
+                                                NutritionField.FAT -> fatStr = fmt(suggested)
+                                            }
+                                        }
+                                    ) {
+                                        Text("One-tap fix ${warning.field.name.lowercase()}: ${fmt(suggested)}")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Side-by-side Diff Card when comparing against an existing barcode DB record
+                if (diffs.isNotEmpty()) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "Diff vs. Database Record",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            diffs.forEach { d ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(d.label, style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        "DB: ${fmt(d.dbValue)}${d.unit}  →  Scan: ${fmt(d.scannedValue)}${d.unit}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Product Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = brand,
+                        onValueChange = { brand = it },
+                        label = { Text("Brand") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = barcode,
+                        onValueChange = { barcode = it },
+                        label = { Text("Barcode") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HighlightedNumberField(
+                        value = kcalStr,
+                        onValueChange = { kcalStr = it },
+                        label = "kcal / 100g",
+                        isWarning = NutritionField.KCAL in warnedFields,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HighlightedNumberField(
+                        value = proteinStr,
+                        onValueChange = { proteinStr = it },
+                        label = "Protein (g)",
+                        isWarning = NutritionField.PROTEIN in warnedFields,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HighlightedNumberField(
+                        value = carbsStr,
+                        onValueChange = { carbsStr = it },
+                        label = "Carbs (g)",
+                        isWarning = NutritionField.CARBS in warnedFields,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HighlightedNumberField(
+                        value = fatStr,
+                        onValueChange = { fatStr = it },
+                        label = "Fat (g)",
+                        isWarning = NutritionField.FAT in warnedFields,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HighlightedNumberField(
+                        value = fiberStr,
+                        onValueChange = { fiberStr = it },
+                        label = "Fiber (g)",
+                        isWarning = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HighlightedNumberField(
+                        value = servingStr,
+                        onValueChange = { servingStr = it },
+                        label = "Serving (g)",
+                        isWarning = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(Modifier.height(2.dp))
+                HighlightedNumberField(
+                    value = logGramsStr,
+                    onValueChange = { logGramsStr = it },
+                    label = "Log Portion Now (g, blank to save only)",
+                    isWarning = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MealSlot.entries.forEach { slot ->
+                        FilterChip(
+                            selected = mealSlot == slot,
+                            onClick = { mealSlot = slot },
+                            label = { Text(slot.label) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val servingG = servingStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
+                val logG = logGramsStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+                val cleanName = name.trim().ifBlank {
+                    if (barcode.isNotBlank()) "Verified Item ($barcode)" else "Verified Label Food"
+                }
+                val item = (existing ?: FoodItemEntity(
+                    name = cleanName,
+                    kcalPer100g = kcal,
+                    proteinPer100g = protein,
+                    carbsPer100g = carbs,
+                    fatPer100g = fat
+                )).copy(
+                    barcode = barcode.trim().takeIf { it.isNotEmpty() },
+                    name = cleanName,
+                    brand = brand.trim(),
+                    kcalPer100g = kcal,
+                    proteinPer100g = protein,
+                    carbsPer100g = carbs,
+                    fatPer100g = fat,
+                    fiberPer100g = fiber,
+                    servingSizeGrams = servingG,
+                    servingLabel = "${servingG.roundToInt()} g",
+                    isVerifiedPantry = true,
+                    source = "LABEL_OCR"
+                )
+                onSave(item, logG, mealSlot)
+            }) {
+                Text("Verify & Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+private fun HighlightedNumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    isWarning: Boolean,
+    modifier: Modifier = Modifier
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        colors = if (isWarning) {
+            OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = AmberWarning,
+                unfocusedContainerColor = AmberWarning,
+                focusedBorderColor = AmberBorder,
+                unfocusedBorderColor = AmberBorder
+            )
+        } else {
+            OutlinedTextFieldDefaults.colors()
+        },
+        modifier = modifier
+    )
+}
+
+private fun fmt(v: Double?): String {
+    if (v == null) return ""
+    return if (v % 1.0 == 0.0) v.toInt().toString() else String.format("%.1f", v)
+}

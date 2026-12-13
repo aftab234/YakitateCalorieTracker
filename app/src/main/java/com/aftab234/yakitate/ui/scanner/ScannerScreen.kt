@@ -1,0 +1,714 @@
+package com.aftab234.yakitate.ui.scanner
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aftab234.yakitate.data.db.FoodItemEntity
+import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
+import com.aftab234.yakitate.data.vision.PlateEstimateItem
+import com.aftab234.yakitate.data.vision.PlateVisionResult
+import com.aftab234.yakitate.domain.ocr.TextElementBox
+import com.aftab234.yakitate.ui.LabelVerificationContext
+import com.aftab234.yakitate.ui.ScanMode
+import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.concurrent.Executors
+
+@Composable
+fun ScannerScreen(
+    scanMode: ScanMode,
+    pendingBarcodeForOcr: String?,
+    barcodeBusy: Boolean,
+    scannedFoodForLog: Pair<FoodItemEntity, Boolean>?,
+    missingBarcodePrompt: String?,
+    labelVerification: LabelVerificationContext?,
+    plateBusy: Boolean,
+    plateResult: PlateVisionResult?,
+    plateError: String?,
+    hasReadyVisionProvider: Boolean,
+    defaultMealSlot: MealSlot,
+    onSelectScanMode: (ScanMode) -> Unit,
+    onBarcodeDetected: (String) -> Unit,
+    onDismissBarcodeDialogs: () -> Unit,
+    onLogScannedFood: (FoodItemEntity, Double, MealSlot, String) -> Unit,
+    onStartLabelVerifyForExisting: (FoodItemEntity) -> Unit,
+    onSwitchToOcrForMissingBarcode: (String) -> Unit,
+    onOpenBlankLabelVerify: (String?) -> Unit,
+    onProcessOcrBoxes: (List<TextElementBox>) -> Unit,
+    onDismissLabelVerification: () -> Unit,
+    onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot) -> Unit,
+    onAnalyzePlateBytes: (ByteArray) -> Unit,
+    onDismissPlateDialogs: () -> Unit,
+    onLogPlateItems: (List<PlateEstimateItem>, MealSlot) -> Unit,
+    onOpenVisionSettings: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasCameraPermission = granted
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    var torchEnabled by remember { mutableStateOf(false) }
+    var cameraRef by remember { mutableStateOf<Camera?>(null) }
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    var ocrBusy by remember { mutableStateOf(false) }
+    var localOcrMessage by remember { mutableStateOf<String?>(null) }
+    var manualBarcodeInput by remember { mutableStateOf("") }
+    var showManualBarcodeDialog by remember { mutableStateOf(false) }
+
+    val textRecognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    val barcodeScanner = remember {
+        BarcodeScanning.getClient(
+            BarcodeScannerOptions.Builder()
+                .setBarcodeFormats(
+                    Barcode.FORMAT_EAN_13,
+                    Barcode.FORMAT_EAN_8,
+                    Barcode.FORMAT_UPC_A,
+                    Barcode.FORMAT_UPC_E
+                )
+                .build()
+        )
+    }
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            analysisExecutor.shutdown()
+            textRecognizer.close()
+            barcodeScanner.close()
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val bitmap = decodeBitmapFromUri(context, uri)
+        if (bitmap == null) {
+            localOcrMessage = "Could not load selected image."
+            return@rememberLauncherForActivityResult
+        }
+        when (scanMode) {
+            ScanMode.BARCODE -> {
+                val inputImage = InputImage.fromBitmap(bitmap, 0)
+                barcodeScanner.process(inputImage)
+                    .addOnSuccessListener { barcodes ->
+                        val code = barcodes.firstOrNull()?.rawValue
+                        if (!code.isNullOrBlank()) onBarcodeDetected(code)
+                        else localOcrMessage = "No barcode found in selected photo."
+                    }
+            }
+            ScanMode.LABEL_OCR -> {
+                ocrBusy = true
+                runMlKitOcrOnBitmap(
+                    bitmap = bitmap,
+                    recognizer = textRecognizer,
+                    onResult = { boxes ->
+                        ocrBusy = false
+                        if (boxes.isEmpty()) localOcrMessage = "No nutrition text detected."
+                        else onProcessOcrBoxes(boxes)
+                    },
+                    onError = { err ->
+                        ocrBusy = false
+                        localOcrMessage = err
+                    }
+                )
+            }
+            ScanMode.PLATE_AI -> {
+                val jpegBytes = MultiProviderPlateVisionClient.compressBitmapForVision(bitmap)
+                onAnalyzePlateBytes(jpegBytes)
+            }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Top mode selector
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ScanMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = scanMode == mode,
+                    onClick = { onSelectScanMode(mode) },
+                    label = { Text(mode.label) }
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = {
+                    val next = !torchEnabled
+                    torchEnabled = next
+                    cameraRef?.cameraControl?.enableTorch(next)
+                }
+            ) {
+                Icon(
+                    if (torchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                    contentDescription = "Toggle flash"
+                )
+            }
+        }
+
+        if (pendingBarcodeForOcr != null && scanMode == ScanMode.LABEL_OCR) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    "Scanning label for barcode: $pendingBarcodeForOcr",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+        }
+
+        // Camera preview or permission prompt
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(Color.Black)
+        ) {
+            if (hasCameraPermission) {
+                val lastDetectedMs = remember { mutableLongStateOf(0L) }
+
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        PreviewView(ctx).apply {
+                            scaleType = PreviewView.ScaleType.FILL_CENTER
+                        }
+                    },
+                    update = { previewView ->
+                        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+                        cameraProviderFuture.addListener({
+                            val cameraProvider = cameraProviderFuture.get()
+                            val preview = Preview.Builder().build().also {
+                                it.surfaceProvider = previewView.surfaceProvider
+                            }
+                            val capture = ImageCapture.Builder()
+                                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                                .build()
+                            imageCapture = capture
+
+                            val analysis = ImageAnalysis.Builder()
+                                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                                .build()
+
+                            if (scanMode == ScanMode.BARCODE) {
+                                analysis.setAnalyzer(analysisExecutor) { imageProxy ->
+                                    processBarcodeFrame(
+                                        imageProxy = imageProxy,
+                                        scanner = barcodeScanner,
+                                        lastDetectedMs = lastDetectedMs,
+                                        onDetected = { code ->
+                                            ContextCompat.getMainExecutor(context).execute {
+                                                onBarcodeDetected(code)
+                                            }
+                                        }
+                                    )
+                                }
+                            } else {
+                                analysis.clearAnalyzer()
+                            }
+
+                            runCatching {
+                                cameraProvider.unbindAll()
+                                val cam = cameraProvider.bindToLifecycle(
+                                    lifecycleOwner,
+                                    CameraSelector.DEFAULT_BACK_CAMERA,
+                                    preview,
+                                    capture,
+                                    analysis
+                                )
+                                cameraRef = cam
+                                cam.cameraControl.enableTorch(torchEnabled)
+                            }
+                        }, ContextCompat.getMainExecutor(context))
+                    }
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Camera permission is needed for live scanning. You can also pick a photo from your gallery.",
+                        color = Color.White
+                    )
+                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+                        Text("Grant Camera Permission")
+                    }
+                }
+            }
+
+            if (barcodeBusy || ocrBusy || plateBusy) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.5f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = Color.White)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            when {
+                                plateBusy -> "Analyzing plate via BYOK Vision..."
+                                ocrBusy -> "Reading nutrition table offline..."
+                                else -> "Looking up barcode..."
+                            },
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+
+        // Bottom controls bar
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (scanMode == ScanMode.PLATE_AI && !hasReadyVisionProvider) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Add a free BYOK API key (OpenRouter, Cloudflare, or Groq) in Settings to scan restaurant plates.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(onClick = onOpenVisionSettings) {
+                            Icon(Icons.Default.Settings, contentDescription = null)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Keys")
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(onClick = { galleryLauncher.launch("image/*") }) {
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Gallery")
+                }
+
+                when (scanMode) {
+                    ScanMode.BARCODE -> {
+                        FilledTonalButton(
+                            onClick = { showManualBarcodeDialog = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Enter Barcode")
+                        }
+                    }
+
+                    ScanMode.LABEL_OCR -> {
+                        Button(
+                            enabled = !ocrBusy,
+                            onClick = {
+                                val cap = imageCapture ?: return@Button
+                                ocrBusy = true
+                                cap.takePicture(
+                                    ContextCompat.getMainExecutor(context),
+                                    object : ImageCapture.OnImageCapturedCallback() {
+                                        override fun onCaptureSuccess(image: ImageProxy) {
+                                            val bmp = imageProxyToRotatedBitmap(image)
+                                            image.close()
+                                            if (bmp == null) {
+                                                ocrBusy = false
+                                                localOcrMessage = "Capture failed."
+                                                return
+                                            }
+                                            runMlKitOcrOnBitmap(
+                                                bitmap = bmp,
+                                                recognizer = textRecognizer,
+                                                onResult = { boxes ->
+                                                    ocrBusy = false
+                                                    if (boxes.isEmpty()) localOcrMessage = "No text found. Try closer."
+                                                    else onProcessOcrBoxes(boxes)
+                                                },
+                                                onError = { err ->
+                                                    ocrBusy = false
+                                                    localOcrMessage = err
+                                                }
+                                            )
+                                        }
+
+                                        override fun onError(exception: ImageCaptureException) {
+                                            ocrBusy = false
+                                            localOcrMessage = exception.message
+                                        }
+                                    }
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Capture Label")
+                        }
+                        OutlinedButton(onClick = { onOpenBlankLabelVerify(pendingBarcodeForOcr) }) {
+                            Text("Manual")
+                        }
+                    }
+
+                    ScanMode.PLATE_AI -> {
+                        Button(
+                            enabled = !plateBusy,
+                            onClick = {
+                                val cap = imageCapture ?: return@Button
+                                cap.takePicture(
+                                    ContextCompat.getMainExecutor(context),
+                                    object : ImageCapture.OnImageCapturedCallback() {
+                                        override fun onCaptureSuccess(image: ImageProxy) {
+                                            val bmp = imageProxyToRotatedBitmap(image)
+                                            image.close()
+                                            if (bmp != null) {
+                                                val bytes = MultiProviderPlateVisionClient.compressBitmapForVision(bmp)
+                                                onAnalyzePlateBytes(bytes)
+                                            }
+                                        }
+
+                                        override fun onError(exception: ImageCaptureException) {
+                                            localOcrMessage = exception.message
+                                        }
+                                    }
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Scan Plate")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Dialogs & Sheets
+    scannedFoodForLog?.let { (food, fromCache) ->
+        val badge = when {
+            food.isVerifiedPantry -> "Verified Pantry"
+            fromCache -> "Local Cache (${food.source})"
+            else -> "Open Food Facts Live"
+        }
+        QuickLogFoodDialog(
+            food = food,
+            initialMealSlot = defaultMealSlot,
+            badgeLabel = badge,
+            onDismiss = onDismissBarcodeDialogs,
+            onVerifyLabel = { onStartLabelVerifyForExisting(food) },
+            onConfirmLog = { grams, slot ->
+                onLogScannedFood(food, grams, slot, "BARCODE")
+            }
+        )
+    }
+
+    missingBarcodePrompt?.let { missingCode ->
+        AlertDialog(
+            onDismissRequest = onDismissBarcodeDialogs,
+            title = { Text("Barcode Not Found") },
+            text = {
+                Text("Barcode $missingCode wasn't in your local DB or Open Food Facts. Scan the nutrition label with offline OCR to add it permanently to your Verified Pantry!")
+            },
+            confirmButton = {
+                Button(onClick = { onSwitchToOcrForMissingBarcode(missingCode) }) {
+                    Text("Scan Nutrition Label")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onOpenBlankLabelVerify(missingCode) }) {
+                    Text("Enter Manually")
+                }
+            }
+        )
+    }
+
+    labelVerification?.let { ctx ->
+        LabelVerifyDialog(
+            context = ctx,
+            defaultMealSlot = defaultMealSlot,
+            onDismiss = onDismissLabelVerification,
+            onSave = onSaveVerifiedLabel
+        )
+    }
+
+    plateResult?.let { result ->
+        PlateResultDialog(
+            result = result,
+            defaultMealSlot = defaultMealSlot,
+            onDismiss = onDismissPlateDialogs,
+            onConfirmLog = onLogPlateItems
+        )
+    }
+
+    plateError?.let { err ->
+        AlertDialog(
+            onDismissRequest = onDismissPlateDialogs,
+            title = { Text("Plate Vision Error") },
+            text = { Text(err) },
+            confirmButton = {
+                Button(onClick = {
+                    onDismissPlateDialogs()
+                    onOpenVisionSettings()
+                }) {
+                    Text("Open Vision Settings")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissPlateDialogs) { Text("Close") }
+            }
+        )
+    }
+
+    localOcrMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { localOcrMessage = null },
+            title = { Text("Scanner Notice") },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { localOcrMessage = null }) { Text("OK") }
+            }
+        )
+    }
+
+    if (showManualBarcodeDialog) {
+        AlertDialog(
+            onDismissRequest = { showManualBarcodeDialog = false },
+            title = { Text("Enter Barcode") },
+            text = {
+                OutlinedTextField(
+                    value = manualBarcodeInput,
+                    onValueChange = { manualBarcodeInput = it },
+                    label = { Text("EAN-13 / UPC-A") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val code = manualBarcodeInput.trim()
+                    showManualBarcodeDialog = false
+                    if (code.isNotEmpty()) onBarcodeDetected(code)
+                }) {
+                    Text("Lookup")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showManualBarcodeDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalGetImage::class)
+private fun processBarcodeFrame(
+    imageProxy: ImageProxy,
+    scanner: com.google.mlkit.vision.barcode.BarcodeScanner,
+    lastDetectedMs: androidx.compose.runtime.MutableLongState,
+    onDetected: (String) -> Unit
+) {
+    val mediaImage = imageProxy.image
+    if (mediaImage == null) {
+        imageProxy.close()
+        return
+    }
+    val now = System.currentTimeMillis()
+    if (now - lastDetectedMs.longValue < 1200L) {
+        imageProxy.close()
+        return
+    }
+    val inputImage = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+    scanner.process(inputImage)
+        .addOnSuccessListener { barcodes ->
+            val raw = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
+            if (raw != null) {
+                lastDetectedMs.longValue = System.currentTimeMillis()
+                onDetected(raw)
+            }
+        }
+        .addOnCompleteListener {
+            imageProxy.close()
+        }
+}
+
+private fun runMlKitOcrOnBitmap(
+    bitmap: Bitmap,
+    recognizer: com.google.mlkit.vision.text.TextRecognizer,
+    onResult: (List<TextElementBox>) -> Unit,
+    onError: (String) -> Unit
+) {
+    val inputImage = InputImage.fromBitmap(bitmap, 0)
+    recognizer.process(inputImage)
+        .addOnSuccessListener { visionText ->
+            val boxes = mutableListOf<TextElementBox>()
+            for (block in visionText.textBlocks) {
+                for (line in block.lines) {
+                    for (element in line.elements) {
+                        val rect = element.boundingBox ?: continue
+                        boxes.add(
+                            TextElementBox(
+                                text = element.text,
+                                left = rect.left.toFloat(),
+                                top = rect.top.toFloat(),
+                                right = rect.right.toFloat(),
+                                bottom = rect.bottom.toFloat()
+                            )
+                        )
+                    }
+                }
+            }
+            onResult(boxes)
+        }
+        .addOnFailureListener { exc ->
+            onError(exc.message ?: "OCR failed")
+        }
+}
+
+private fun imageProxyToRotatedBitmap(imageProxy: ImageProxy): Bitmap? {
+    val buffer = imageProxy.planes.firstOrNull()?.buffer ?: return null
+    val bytes = ByteArray(buffer.remaining())
+    buffer.get(bytes)
+    val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+    val rotation = imageProxy.imageInfo.rotationDegrees
+    if (rotation == 0) return raw
+    val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+    return Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true).also {
+        if (it !== raw) raw.recycle()
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? {
+    return runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                decoder.isMutableRequired = true
+            }
+        } else {
+            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+        }
+    }.getOrNull()
+}

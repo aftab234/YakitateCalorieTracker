@@ -1,0 +1,178 @@
+package com.aftab234.yakitate.data.repository
+
+import android.net.Uri
+import com.aftab234.yakitate.data.db.CuratedFoodSeeder
+import com.aftab234.yakitate.data.db.DailyGoalEntity
+import com.aftab234.yakitate.data.db.FoodItemEntity
+import com.aftab234.yakitate.data.db.FoodLogEntity
+import com.aftab234.yakitate.data.db.ImportResult
+import com.aftab234.yakitate.data.db.OfflineBundleImporter
+import com.aftab234.yakitate.data.db.RecipeEntity
+import com.aftab234.yakitate.data.db.RecipeIngredientEntity
+import com.aftab234.yakitate.data.db.RecipeWithIngredients
+import com.aftab234.yakitate.data.db.SourceCount
+import com.aftab234.yakitate.data.db.YakitateDao
+import com.aftab234.yakitate.data.remote.OpenFoodFactsClient
+import com.aftab234.yakitate.data.security.SecureKeyStore
+import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
+import com.aftab234.yakitate.data.vision.PlateVisionResult
+import com.aftab234.yakitate.data.vision.ProviderConfig
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+sealed interface BarcodeLookupResult {
+    data class Hit(val food: FoodItemEntity, val fromLocalCache: Boolean) : BarcodeLookupResult
+    data class NotFound(val barcode: String, val errorMessage: String? = null) : BarcodeLookupResult
+}
+
+class FoodRepository(
+    private val dao: YakitateDao,
+    private val seeder: CuratedFoodSeeder,
+    private val bundleImporter: OfflineBundleImporter,
+    private val offClient: OpenFoodFactsClient,
+    private val keyStore: SecureKeyStore,
+    private val plateVision: PlateVisionAnalyzer
+) {
+    suspend fun initializeDatabase() {
+        seeder.seedIfEmpty()
+        bundleImporter.importFromAssetIfPresent()
+    }
+
+    fun observeLogsForDate(dateIso: String): Flow<List<FoodLogEntity>> =
+        dao.observeLogsForDate(dateIso)
+
+    fun observeDailyGoal(): Flow<DailyGoalEntity> =
+        dao.observeDailyGoal().map { it ?: DailyGoalEntity() }
+
+    suspend fun saveDailyGoal(goal: DailyGoalEntity) {
+        dao.upsertDailyGoal(goal.copy(id = 1))
+    }
+
+    fun searchFoods(query: String, verifiedOnly: Boolean): Flow<List<FoodItemEntity>> {
+        val cleaned = query.trim()
+        if (cleaned.isEmpty()) {
+            return dao.observeFoods(verifiedOnly)
+        }
+        val tokens = cleaned
+            .replace(Regex("""[^\p{L}\p{N}\s]"""), " ")
+            .trim()
+            .split(Regex("""\s+"""))
+            .filter { it.isNotEmpty() }
+
+        if (tokens.isEmpty()) return dao.observeFoods(verifiedOnly)
+        val ftsQuery = tokens.joinToString(" ") { "$it*" }
+        return dao.searchFoodsFts(ftsQuery).map { list ->
+            if (verifiedOnly) list.filter { it.isVerifiedPantry } else list
+        }
+    }
+
+    fun observeRecipes(): Flow<List<RecipeWithIngredients>> = dao.observeRecipesWithIngredients()
+
+    fun observeVerifiedCount(): Flow<Int> = dao.observeVerifiedCount()
+
+    fun observeSourceCounts(): Flow<List<SourceCount>> = dao.observeSourceCounts()
+
+    suspend fun lookupBarcode(barcode: String): BarcodeLookupResult {
+        val clean = barcode.trim()
+        val local = dao.findByBarcode(clean)
+        if (local != null) {
+            return BarcodeLookupResult.Hit(local, fromLocalCache = true)
+        }
+
+        val remote = offClient.fetchProduct(clean)
+        remote.onSuccess { fetched ->
+            if (fetched != null) {
+                val id = dao.upsertFood(fetched)
+                val saved = dao.findFoodById(id) ?: fetched.copy(id = id)
+                return BarcodeLookupResult.Hit(saved, fromLocalCache = false)
+            }
+        }
+        return BarcodeLookupResult.NotFound(
+            barcode = clean,
+            errorMessage = remote.exceptionOrNull()?.message
+        )
+    }
+
+    suspend fun saveFoodToPantry(item: FoodItemEntity): FoodItemEntity {
+        val cleanBarcode = item.barcode?.trim()?.takeIf { it.isNotEmpty() }
+        val existingByBarcode = if (cleanBarcode != null) dao.findByBarcode(cleanBarcode) else null
+        val targetId = when {
+            item.id > 0L -> item.id
+            existingByBarcode != null -> existingByBarcode.id
+            else -> 0L
+        }
+        val entity = item.copy(
+            id = targetId,
+            barcode = cleanBarcode,
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        val savedId = dao.upsertFood(entity)
+        return entity.copy(id = savedId)
+    }
+
+    suspend fun deleteFood(item: FoodItemEntity) {
+        dao.deleteFood(item)
+    }
+
+    suspend fun logFood(
+        dateIso: String,
+        mealSlot: String,
+        food: FoodItemEntity,
+        grams: Double,
+        origin: String
+    ) {
+        val ratio = grams.coerceAtLeast(0.0) / 100.0
+        dao.insertLog(
+            FoodLogEntity(
+                dateIso = dateIso,
+                mealSlot = mealSlot,
+                foodItemId = food.id.takeIf { it > 0L },
+                name = if (food.brand.isNotBlank()) "${food.name} (${food.brand})" else food.name,
+                grams = grams,
+                kcal = food.kcalPer100g * ratio,
+                protein = food.proteinPer100g * ratio,
+                carbs = food.carbsPer100g * ratio,
+                fat = food.fatPer100g * ratio,
+                fiber = food.fiberPer100g * ratio,
+                loggedAtEpochMs = System.currentTimeMillis(),
+                entryOrigin = origin
+            )
+        )
+    }
+
+    suspend fun insertDirectLog(log: FoodLogEntity) {
+        dao.insertLog(log)
+    }
+
+    suspend fun updateLog(log: FoodLogEntity) {
+        dao.updateLog(log)
+    }
+
+    suspend fun deleteLog(log: FoodLogEntity) {
+        dao.deleteLog(log)
+    }
+
+    suspend fun saveRecipe(recipe: RecipeEntity, ingredients: List<RecipeIngredientEntity>): Long {
+        return dao.saveRecipeWithIngredients(
+            recipe.copy(updatedAtEpochMs = System.currentTimeMillis()),
+            ingredients
+        )
+    }
+
+    suspend fun deleteRecipe(recipe: RecipeEntity) {
+        dao.deleteRecipe(recipe)
+    }
+
+    suspend fun importOfflineBundle(uri: Uri): ImportResult = bundleImporter.importFromUri(uri)
+
+    fun loadVisionProviders(): List<ProviderConfig> = keyStore.loadProviderConfigs()
+
+    fun saveVisionProviders(configs: List<ProviderConfig>) {
+        keyStore.saveProviderConfigs(configs)
+    }
+
+    suspend fun analyzePlateJpeg(jpegBytes: ByteArray): Result<PlateVisionResult> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.analyzePlateJpeg(jpegBytes, configs)
+    }
+}

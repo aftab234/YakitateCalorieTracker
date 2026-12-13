@@ -1,0 +1,310 @@
+package com.aftab234.yakitate.ui.settings
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.aftab234.yakitate.data.db.DailyGoalEntity
+import com.aftab234.yakitate.data.db.SourceCount
+import com.aftab234.yakitate.data.vision.ProviderConfig
+
+@Composable
+fun SettingsScreen(
+    dailyGoal: DailyGoalEntity,
+    providers: List<ProviderConfig>,
+    verifiedCount: Int,
+    sourceCounts: List<SourceCount>,
+    onSaveDailyGoal: (DailyGoalEntity) -> Unit,
+    onUpdateProviders: (List<ProviderConfig>) -> Unit,
+    onImportBundleUri: (android.net.Uri) -> Unit
+) {
+    var kcalStr by remember(dailyGoal) { mutableStateOf(dailyGoal.kcalTarget.toString()) }
+    var proteinStr by remember(dailyGoal) { mutableStateOf(dailyGoal.proteinTarget.toString()) }
+    var carbsStr by remember(dailyGoal) { mutableStateOf(dailyGoal.carbsTarget.toString()) }
+    var fatStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fatTarget.toString()) }
+
+    val dbPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onImportBundleUri(uri)
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Daily Macro Goals", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = kcalStr,
+                            onValueChange = { kcalStr = it },
+                            label = { Text("kcal") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = proteinStr,
+                            onValueChange = { proteinStr = it },
+                            label = { Text("Protein (g)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = carbsStr,
+                            onValueChange = { carbsStr = it },
+                            label = { Text("Carbs (g)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = fatStr,
+                            onValueChange = { fatStr = it },
+                            label = { Text("Fat (g)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            onSaveDailyGoal(
+                                DailyGoalEntity(
+                                    id = 1,
+                                    kcalTarget = kcalStr.toIntOrNull() ?: dailyGoal.kcalTarget,
+                                    proteinTarget = proteinStr.toIntOrNull() ?: dailyGoal.proteinTarget,
+                                    carbsTarget = carbsStr.toIntOrNull() ?: dailyGoal.carbsTarget,
+                                    fatTarget = fatStr.toIntOrNull() ?: dailyGoal.fatTarget
+                                )
+                            )
+                        }
+                    ) {
+                        Text("Save Goals")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Vision API (BYOK) — Plate AI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Keys are encrypted locally with Android Keystore (AES-256-GCM) and never stored in GitHub. Enabled providers are tried in top-to-bottom priority order with automatic fallback on HTTP 429.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    providers.forEachIndexed { index, config ->
+                        ProviderConfigRow(
+                            config = config,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < providers.lastIndex,
+                            onMoveUp = {
+                                val mutable = providers.toMutableList()
+                                val prev = mutable[index - 1]
+                                mutable[index - 1] = config
+                                mutable[index] = prev
+                                onUpdateProviders(mutable)
+                            },
+                            onMoveDown = {
+                                val mutable = providers.toMutableList()
+                                val next = mutable[index + 1]
+                                mutable[index + 1] = config
+                                mutable[index] = next
+                                onUpdateProviders(mutable)
+                            },
+                            onChange = { updated ->
+                                val mutable = providers.toMutableList()
+                                mutable[index] = updated
+                                onUpdateProviders(mutable)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Offline Food Database", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    val totalFoods = sourceCounts.sumOf { it.total }
+                    Text(
+                        "Total foods: $totalFoods  •  Verified Pantry: $verifiedCount",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (sourceCounts.isNotEmpty()) {
+                        Text(
+                            sourceCounts.joinToString(" • ") { "${it.source}: ${it.total}" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        "Generate a slim Italy Open Food Facts + USDA SQLite file using scripts/build_offline_food_db.py and import it here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(onClick = { dbPickerLauncher.launch(arrayOf("*/*")) }) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Import Offline SQLite (.db)")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Yakitate Calorie Tracker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Local-first Android tracker • Built for Redmi Note 15 Pro 5G", style = MaterialTheme.typography.bodySmall)
+                    Text("GitHub: github.com/aftab234/YakitateCalorieTracker", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderConfigRow(
+    config: ProviderConfig,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onChange: (ProviderConfig) -> Unit
+) {
+    var expanded by remember { mutableStateOf(config.enabled || config.apiKey.isNotBlank()) }
+    var showSecret by remember { mutableStateOf(false) }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(config.type.displayName, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        config.type.helperHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = config.enabled,
+                    onCheckedChange = { checked ->
+                        expanded = true
+                        onChange(config.copy(enabled = checked))
+                    }
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Hide Config" else "Configure Key & Model")
+                }
+                Spacer(Modifier.weight(1f))
+                if (canMoveUp) {
+                    IconButton(onClick = onMoveUp) {
+                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move priority up")
+                    }
+                }
+                if (canMoveDown) {
+                    IconButton(onClick = onMoveDown) {
+                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move priority down")
+                    }
+                }
+            }
+
+            if (expanded) {
+                OutlinedTextField(
+                    value = config.apiKey,
+                    onValueChange = { onChange(config.copy(apiKey = it)) },
+                    label = { Text("API Key / Token") },
+                    singleLine = true,
+                    visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showSecret = !showSecret }) {
+                            Icon(
+                                if (showSecret) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = "Toggle key visibility"
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = config.model,
+                    onValueChange = { onChange(config.copy(model = it)) },
+                    label = { Text("Model ID") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (config.type.requiresAccountId) {
+                    OutlinedTextField(
+                        value = config.accountId,
+                        onValueChange = { onChange(config.copy(accountId = it)) },
+                        label = { Text("Cloudflare Account ID") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (config.apiKey.isNotBlank()) {
+                    TextButton(onClick = { onChange(config.copy(apiKey = "", enabled = false)) }) {
+                        Text("Clear Saved Key")
+                    }
+                }
+            }
+        }
+    }
+}
