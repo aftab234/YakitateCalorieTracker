@@ -1,7 +1,7 @@
 <div align="center">
   <img src="app/src/main/res/drawable-nodpi/mascot_avatar.webp" alt="Yakitate Mascot" width="128" />
   <h1>Yakitate (焼きたて) Calorie Tracker</h1>
-  <p><strong>Freshly Baked (<em>appena sfornato</em>) local-first Android calorie, macro & micronutrient tracker — built for speed, offline privacy, and everyday Indian + Italian cooking.</strong></p>
+  <p><strong>Freshly Baked (<em>appena sfornato</em>) local-first Android calorie, macro & micronutrient tracker — built for Bologna locals &amp; UniBo students, Italian home cooking, and regional Indian kitchens.</strong></p>
   <p>
     <code>com.aftab234.yakitate</code> • Kotlin • Jetpack Compose Material 3 • Room SQLite + FTS4 • CameraX + ML Kit • BYOK Vision AI
   </p>
@@ -14,7 +14,7 @@
 ---
 
 ## Why *Yakitate*?
-In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the equivalent of Italian ***appena sfornato***. Tailored for daily life in Italy (targeted on **Redmi Note 15 Pro 5G / Dimensity 7400-Ultra**) and everyday Indian home cooking across **Odia, Bengali, Bihari, and North Indian** kitchens, Yakitate tracks everything offline on-device without accounts, subscriptions, or cloud lock-in.
+In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the equivalent of Italian ***appena sfornato***. Designed around life in **Bologna** (targeted on **Redmi Note 15 Pro 5G / Dimensity 7400-Ultra**), it pairs local *trattorie*, bar breakfasts, aperitivo drinks, and University of Bologna (*Via Zamboni / Piazza Verdi / Via Petroni*) student eats (Chinese tea-shop matcha & boba, Turkish kebab, Lebanese shawarma, Greek gyros, bao, ramen, poke) with **Odia, Bengali, Bihari, North Indian**, and **Indian-Italian** home cooking — 100% offline on-device with zero accounts or subscriptions.
 
 ---
 
@@ -42,12 +42,24 @@ Every label scan, barcode lookup, pantry log, and portion edit tracks macros **a
 - View everything cleanly in the expandable **Sodium, Vitamins & Health** card on the **Diary** tab with `% Daily Reference` progress bars, or add/edit any vitamin or mineral manually inside the verification dialog.
 
 ### 3. Curated Offline Foods (`309`) & Starter Recipes (`29`)
-Filterable right inside the **Pantry & Recipes** tab by cuisine:
-- **Bologna Traditional & Bars:** *Tortellini in Brodo*, *Tortellini alla Panna*, *Tagliatelle al Ragù Bolognese*, *Lasagne Verdi*, *Gramigna alla Salsiccia*, *Tortelloni Burro e Salvia*, *Passatelli in Brodo*, *Cotoletta alla Bolognese*, *Tigella / Crescentina* (plain & *Mortadella e Squacquerone*), *Crescentina Fritta / Gnocco Fritto*, *Piadina*, *Pizza al Taglio*, *Tramezzino*, *Torta di Riso Bolognese*, *Gelato Artigianale*, *Cornetto* (crema, cioccolato, pistacchio), *Cappuccino*, *Caffè Macchiato*, *Marocchino*, *Aperol / Campari / Hugo Spritz*, *Pignoletto / Lambrusco*, and *Birra Media*.
-- **Bologna Student World Street Food & Drinks:**
-  - **Chinese / Tea Shops & Asian Street Food:** *Matcha Latte* (whole or oat/soy), *Brown Sugar / Taro / Oolong / Fruit / Matcha Cheese-Foam Bubble Tea*, *Yakult Green Tea*, *Bao Buns*, *Rogamo (Roujiamo)*, *Jiaozi / Dim Sum Dumplings*, *Wontons in Peanut Chili Sauce*, *Jianbing*, *Chow Mein*, *Riso alla Cantonese*, *Mapo Tofu*, *Ramen*, *Poke Bowls* (*Salmon Avocado*, *Spicy Tuna*, *Tofu Edamame*), *Sushi*, *Onigiri*, and *Kimbap*.
-  - **Turkish & Lebanese:** *Döner Kebab Panino / Dürüm / Box*, *Adana & Iskender Kebab*, *Lebanese Chicken & Beef/Lamb Shawarma*, *Falafel Wraps*, *Hummus*, *Baba Ghanoush*, *Tabbouleh*, *Fattoush*, *Kibbeh*, *Lahmacun*, *Baklava*, *Ayran*, and *Lebanese Mint Tea*.
-  - **Greek:** *Pita Gyros*, *Chicken & Pork Souvlaki*, *Gyros Plate*, *Tzatziki*, *Moussaka*, *Spanakopita*, *Horiatiki Salad*, *Feta DOP*, and *Grilled Halloumi*.
+
+#### Bologna Local & Student Food/Drink Expansion (`94` Items + `6` Starter Recipes)
+Built specifically for **Bolognese residents and University of Bologna (UniBo) students**, offline-searchable via FTS4 and filterable with dedicated chips (`Bologna`, `Drinks`, `Kebab / Lebanese`, `Greek`, `Chinese / Asian`):
+- **Traditional Bolognese & Italian Bars (`26` items):** *Tortellini in Brodo*, *Tortellini alla Panna*, *Tagliatelle al Ragù Bolognese*, *Lasagne Verdi alla Bolognese*, *Gramigna alla Salsiccia*, *Tortelloni Ricotta e Spinaci (Burro e Salvia)*, *Passatelli in Brodo*, *Cotoletta alla Bolognese (Petroniana)*, *Tigella / Crescentina* (plain & *Mortadella e Squacquerone*), *Crescentina Fritta / Gnocco Fritto*, *Mortadella Bologna IGP*, *Squacquerone di Romagna DOP*, *Piadina* (*Squacquerone, Prosciutto Crudo & Rucola*, *Vegetariana*), *Pizza al Taglio* (*Margherita*, *Diavola*, *Patate e Rosmarino*), *Panino con Mortadella*, *Tramezzino Tonno e Maionese*, *Focaccia Farcita*, *Cornetto* (*Crema / Cioccolato*, *Pistacchio*), *Torta di Riso Bolognese*, and *Gelato Artigianale* (*Crema / Pistacchio*, *Frutta / Sorbetto*).
+- **Drinks — Chinese Tea Shops, Bar Coffee & Aperitivo (`20` items):** *Matcha Latte* (whole milk or unsweetened oat/soy), *Brown Sugar / Taro / Oolong / Fruit / Matcha Cheese-Foam Bubble Tea*, *Yakult Green Tea*, *Caffè Macchiato*, *Caffè Americano*, *Latte Macchiato*, *Oat Cappuccino*, *Marocchino / Caffè al Ginseng*, *Spremuta d'Arancia Fresca*, *Aperol / Campari / Hugo Spritz*, *Pignoletto / Lambrusco Emilia*, *Birra Media*, and *Ayran*.
+- **Turkish & Lebanese Street Food (`18` items):** *Turkish Döner Kebab Panino*, *Dürüm / Piadina Kebab*, *Kebab Box / Vaschetta*, *Adana Kebab Plate*, *Iskender Kebab*, *Lebanese Chicken Shawarma Wrap*, *Lebanese Beef / Lamb Shawarma Wrap*, *Falafel Wrap* & *Crispy Falafel*, *Hummus*, *Baba Ghanoush / Moutabal*, *Tabbouleh*, *Fattoush*, *Kibbeh*, *Lahmacun*, *Arabic Pita*, *Baklava*, and *Lebanese Mint Tea*.
+- **Greek Tavernas & Street Food (`10` items):** *Greek Pita Gyros*, *Chicken & Pork Souvlaki Skewers*, *Greek Gyros Plate*, *Tzatziki*, *Moussaka*, *Spanakopita*, *Horiatiki / Greek Village Salad*, *Feta Cheese DOP*, and *Grilled Halloumi*.
+- **Chinese Shops, Street Food, Ramen, Sushi & Poke (`20` items):** *Steamed Pork / Char Siu Bao*, *Steamed Veggie Bao*, *Rogamo / Roujiamo*, *Jiaozi*, *Crystal Dim Sum Dumplings*, *Wontons in Peanut & Chili Sauce*, *Jianbing*, *Chow Mein*, *Riso alla Cantonese*, *Mapo Tofu*, *Pollo alle Mandorle*, *Tonkotsu Ramen*, *Shoyu / Miso Ramen*, *Poke Bowls* (*Salmon Avocado*, *Spicy Tuna / Salmon*, *Tofu & Edamame*), *Salmon Nigiri*, *Uramaki*, *Onigiri*, and *Kimbap*.
+- **`6` Bologna Starter Meal Recipes (`[Bologna]` filter):**
+  - *Bologna Aperitivo & Tigelle Plate*
+  - *UniBo Student Salmon Poke Bowl*
+  - *Lebanese Falafel, Hummus & Tabbouleh Plate*
+  - *Greek Chicken Souvlaki, Pita & Tzatziki Meal*
+  - *Bologna Bar Breakfast (Cappuccino & Cornetto)*
+  - *Chinese Shop Matcha Latte & Bao Snack*
+
+#### Indian Regional, Italian-Indian Fusion & Whole Foods (`215` Items + `23` Starter Recipes)
+Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-Italian`, and `Italian / Whole` chips:
 - **Odia:** *Chitou Pitha*, *Saru Chakuli Pitha*, *Budha Chakuli Pitha*, *Enduri Pitha*, *Manda Pitha*, *Arisa Pitha*, *Kakara Pitha*, *Poda Pitha*, *Odia Dalma*, *Pakhala Bhata*, *Dahi Pakhala*, *Saga Bhaja*, *Santula*, *Aloo Bharta*, *Badi Chura*, *Besara*, *Macha Besara*, *Chingudi Tarkari*, *Mudhi Mansa*, *Chhena Poda*, *Rasabali*.
 - **Bengali:** *Luchi*, *Aloor Torkari*, *Beguni*, *Aloo Posto*, *Shukto*, *Cholar Dal*, *Mochar Ghonto*, *Dhokar Dalna*, *Macher Jhol*, *Shorshe Ilish*, *Chingri Malai Curry*, *Kosha Mangsho*, *Dim Kosha*, *Bhuna Khichuri*, *Kolkata Egg Roll*, *Jhal Muri*, *Mishti Doi*, *Rosogolla / Sandesh*.
 - **Bihari:** *Litti*, *Aloo Baingan Chokha*, *Sattu Paratha*, *Sattu Sharbat*, *Ghugni*, *Dal Pitha*, *Chura Dahi*, *Kadhi Bari*, *Chana Dal Tadka*, *Kala Chana Ghugni*, *Champaran Mutton Handi*, *Bihari Chicken Bhuna*, *Aloo Bhujia Sabzi*, *Tisi / Alsi Chutney*, *Dhuska*, *Thekua*.
