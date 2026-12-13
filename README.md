@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/releases/latest">
-      <img src="https://img.shields.io/github/v/release/aftab234/YakitateCalorieTracker?style=for-the-badge&logo=android&logoColor=white&label=Latest%20APK&color=C41E3A" alt="Latest Release" />
+      <img src="https://img.shields.io/github/v/release/aftab234/YakitateCalorieTracker?style=for-the-badge&logo=android&logoColor=white&label=Latest%20APK&color=C41E3A&cacheSeconds=300" alt="Latest Release" />
     </a>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/releases">
       <img src="https://img.shields.io/github/downloads/aftab234/YakitateCalorieTracker/total?style=for-the-badge&logo=github&logoColor=white&label=Downloads&color=1B6B3A" alt="Total Downloads" />
@@ -135,7 +135,7 @@ flowchart LR
     Cam --> T2["Tier 2: ML Kit Text OCR\n(Row/Col 100g vs Portion)"]
     Cam --> T3["Tier 3: Optional BYOK Vision AI\n(AES-256-GCM Multi-Provider)"]
 
-    T1 -->|"Local Hit"| DB[("🗄️ Room v2 + FTS4\nyakitate.db")]
+    T1 -->|"Local Hit"| DB[("🗄️ Room v3 + FTS4\nyakitate.db")]
     T1 -->|"Online Miss"| OFF["🌐 Open Food Facts v2\n(Cache Forever)"] --> DB
 
     T2 --> Atwater["⚖️ Atwater Validator\n+ NutrientCatalog Diff"]
@@ -146,7 +146,7 @@ flowchart LR
 ```
 
 ### Detailed Health & Micronutrient Tracking
-Every barcode lookup, OCR label scan, pantry item, and portion edit scales both macros **and** micronutrients in Room `v2` (`MIGRATION_1_2`):
+Every barcode lookup, OCR label scan, pantry item, and portion edit scales both macros **and** micronutrients in Room `v3` (`MIGRATION_1_2` & `MIGRATION_2_3`):
 - **Sodium & Salt Focus:** Bidirectional `Sodium (mg)` &harr; `Salt (g)` sync (`salt_g × 400 = sodium_mg`) + visual alert near the `2,300 mg` daily threshold.
 - **Heart & Fats:** Sugars, Added Sugars, Saturated Fat, Trans Fat, Monounsaturated Fat, Polyunsaturated Fat, Omega-3, Cholesterol.
 - **Electrolytes & Minerals:** Sodium, Salt, Potassium, Calcium, Iron, Magnesium, Zinc, Phosphorus, Iodine, Selenium, Copper, Manganese.
@@ -260,7 +260,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (15/15)
+# Run all JUnit unit tests (27/27)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs
@@ -285,5 +285,5 @@ APK outputs:
 
 ## 🔒 Privacy & Credentials
 - All food logs, custom pantry items, recipes, and cached barcodes stay **100% locally on-device** in Room SQLite (`yakitate.db`).
-- No telemetry, ads, or backend servers.
+- No telemetry, ads, or user-data servers (only a read-only release check against `https://anunfatediteration.me/yakitate_version.json`).
 - Optional Plate AI BYOK keys are encrypted on-device with **AndroidKeyStore (`AES-256-GCM`)** and never stored in GitHub.
