@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
@@ -12,6 +13,9 @@ import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.SourceCount
+import com.aftab234.yakitate.data.remote.AppUpdateChecker
+import com.aftab234.yakitate.data.remote.AppUpdateInfo
+import com.aftab234.yakitate.data.remote.UpdateCheckResult
 import com.aftab234.yakitate.data.repository.BarcodeLookupResult
 import com.aftab234.yakitate.data.repository.FoodRepository
 import com.aftab234.yakitate.data.vision.PlateVisionResult
@@ -44,7 +48,8 @@ data class LabelVerificationContext(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class YakitateViewModel(
-    private val repository: FoodRepository
+    private val repository: FoodRepository,
+    private val updateChecker: AppUpdateChecker = AppUpdateChecker()
 ) : ViewModel() {
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
@@ -95,6 +100,22 @@ class YakitateViewModel(
 
     private val _bitePalImportBusy = MutableStateFlow(false)
     val bitePalImportBusy: StateFlow<Boolean> = _bitePalImportBusy.asStateFlow()
+
+    private val _updateCheckBusy = MutableStateFlow(false)
+    val updateCheckBusy: StateFlow<Boolean> = _updateCheckBusy.asStateFlow()
+
+    private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
+    val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
+
+    private val _showUpdateDialog = MutableStateFlow(false)
+    val showUpdateDialog: StateFlow<Boolean> = _showUpdateDialog.asStateFlow()
+
+    private val _updateStatusText = MutableStateFlow("Installed: v${BuildConfig.VERSION_NAME}")
+    val updateStatusText: StateFlow<String> = _updateStatusText.asStateFlow()
+
+    init {
+        checkForUpdates(manual = false)
+    }
 
     val dailyLogs: StateFlow<List<FoodLogEntity>> = _selectedDate
         .flatMapLatest { date -> repository.observeLogsForDate(date.toString()) }
@@ -437,6 +458,57 @@ class YakitateViewModel(
 
     fun hasReadyVisionProvider(): Boolean = _visionProviders.value.any { it.isReady() }
 
+    fun checkForUpdates(manual: Boolean = true) {
+        if (_updateCheckBusy.value) return
+        viewModelScope.launch {
+            _updateCheckBusy.value = true
+            if (manual) {
+                _updateStatusText.value = "Checking for updates…"
+            }
+            when (val res = updateChecker.checkForUpdate()) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    _availableUpdate.value = res.info
+                    _updateStatusText.value = "Update available: v${res.info.version}"
+                    val skipped = updateChecker.getSkippedVersion()
+                    if (manual || res.info.version != skipped) {
+                        _showUpdateDialog.value = true
+                    }
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    _availableUpdate.value = null
+                    _updateStatusText.value = "Up to date (v${res.currentVersion})"
+                    if (manual) {
+                        _statusBanner.value = "You're on the latest version (v${res.currentVersion})"
+                    }
+                }
+                is UpdateCheckResult.Failed -> {
+                    _updateStatusText.value = if (manual) {
+                        "Update check unavailable (offline or unreachable)"
+                    } else {
+                        "Installed: v${BuildConfig.VERSION_NAME}"
+                    }
+                    if (manual) {
+                        _statusBanner.value = "Could not check for updates (${res.message})"
+                    }
+                }
+            }
+            _updateCheckBusy.value = false
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _showUpdateDialog.value = false
+    }
+
+    fun skipAvailableUpdate() {
+        val version = _availableUpdate.value?.version
+        if (!version.isNullOrBlank()) {
+            updateChecker.setSkippedVersion(version)
+        }
+        _showUpdateDialog.value = false
+        _statusBanner.value = if (version != null) "Skipped v$version update prompt" else null
+    }
+
     private fun defaultMealSlot(): MealSlot {
         val hour = java.time.LocalTime.now().hour
         return when {
@@ -447,10 +519,13 @@ class YakitateViewModel(
         }
     }
 
-    class Factory(private val repository: FoodRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: FoodRepository,
+        private val updateChecker: AppUpdateChecker = AppUpdateChecker()
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return YakitateViewModel(repository) as T
+            return YakitateViewModel(repository, updateChecker) as T
         }
     }
 }

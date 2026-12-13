@@ -5,6 +5,7 @@ import com.aftab234.yakitate.data.db.CuratedFoodSeeder
 import com.aftab234.yakitate.data.db.OfflineBundleImporter
 import com.aftab234.yakitate.data.db.YakitateDatabase
 import com.aftab234.yakitate.data.importer.BitePalImporter
+import com.aftab234.yakitate.data.remote.AppUpdateChecker
 import com.aftab234.yakitate.data.remote.OpenFoodFactsClient
 import com.aftab234.yakitate.data.repository.FoodRepository
 import com.aftab234.yakitate.data.security.SecureKeyStore
@@ -27,6 +28,8 @@ class AppContainer(app: Application) {
         keyStore = SecureKeyStore(app),
         plateVision = MultiProviderPlateVisionClient()
     )
+
+    val updateChecker = AppUpdateChecker(context = app)
 }
 
 class YakitateApp : Application() {

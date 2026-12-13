@@ -34,7 +34,10 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.3.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.4.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+    </a>
+    <a href="ROADMAP.md">
+      <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
     </a>
     <a href=".github/ISSUE_TEMPLATE/food_request.md">
       <img src="https://img.shields.io/badge/%F0%9F%A5%90%20Request%20a%20Food-Bologna%20%2F%20Indian-7A3E2D?style=for-the-badge" alt="Request a Food" />
@@ -82,8 +85,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
       SAF-based <strong>External Import (<code>.csv</code>)</strong> with date/meal mapping &amp; duplicate protection, plus slim offline Italy Open Food Facts / USDA <code>.db</code> bundles via <a href="scripts/build_offline_food_db.py">scripts/build_offline_food_db.py</a>.
     </td>
     <td width="50%" valign="top">
-      <h3>🔒 Strict On-Device Privacy</h3>
-      All logs, pantry entries, recipes, and cached barcodes live locally in Room SQLite (`yakitate.db`). Optional Vision API keys are encrypted locally using <strong>AndroidKeyStore (<code>AES-256-GCM</code>)</strong>.
+      <h3>🔒 Strict On-Device Privacy &amp; Updates</h3>
+      All logs, pantry entries, recipes, and cached barcodes live locally in Room SQLite (`yakitate.db`). Vision keys use <strong>AndroidKeyStore (<code>AES-256-GCM</code>)</strong>, and a silent non-blocking <strong>Update Checker</strong> fetches <code>anunfatediteration.me/yakitate_version.json</code>.
     </td>
   </tr>
 </table>
@@ -202,6 +205,19 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
+## 🗺️ Future Features Roadmap
+
+Planned releases stay **100% local-first, ad-free, and zero-account** — see the full milestone breakdown in [**`ROADMAP.md`**](ROADMAP.md):
+
+| Phase | Planned Capabilities |
+|---|---|
+| **Phase 1 — Portability & Calendar** | One-tap **CSV / JSON Export** button (diary, recipes & Verified Pantry) • **Monthly Calendar View** with streak & goal-adherence heatmap |
+| **Phase 2 — Companion & Habits** | Interactive **Anime Baker Mascot Companion** with seasonal bakery outfits • **Hydration / Water Tracker** • **Intermittent Fasting Timer** (`16:8` / custom) |
+| **Phase 3 — Insights & Smart Log** | **Weight Progress Trend Graph** • **Weekly Pattern Insights & Meal Balance Score** • **Voice / Sentence Logging** • **Recipe URL Importer & Weekly Pantry Planner** |
+| **Phase 4 — Android Integration** | Local **Meal / Water / Fasting Reminders** (`WorkManager`) • **Home-Screen Glance Widgets** |
+
+---
+
 ## 🛠️ Tech Stack & Project Structure
 
 ```text
@@ -213,7 +229,7 @@ YakitateCalorieTracker/
 │   ├── java/com/aftab234/yakitate/
 │   │   ├── data/db/                        # Room v2 (MIGRATION_1_2), FTS4 search, seeders & bundle importer
 │   │   ├── data/importer/                  # RFC-4180 External CSV parser & deduplicating importer
-│   │   ├── data/remote/                    # Open Food Facts v2 client (full macro + vitamin extraction)
+│   │   ├── data/remote/                    # Open Food Facts v2 client + anunfatediteration.me Update Checker
 │   │   ├── data/security/                  # AndroidKeyStore AES-256-GCM encrypted BYOK store
 │   │   ├── data/vision/                    # Multi-provider Vision AI client (OpenRouter/Cloudflare/Groq/Gemini)
 │   │   ├── domain/nutrition/               # Canonical NutrientCatalog (sodium/salt, minerals, vitamins A–B12)
@@ -223,6 +239,7 @@ YakitateCalorieTracker/
 ├── docs/assets/
 │   ├── yakitate_anime_christmas_banner.png # 1280×640 anime Christmas hero & GitHub Social Preview banner
 │   └── mascot_christmas_avatar.png         # 512×512 Christmas baker-girl sticker badge
+├── ROADMAP.md                              # Upcoming features roadmap (Calendar, Export, Companion, Habits)
 ├── scripts/
 │   ├── build_offline_food_db.py            # Slim Italy OFF + USDA SQLite bundle builder
 │   └── generate_yakitate_anime_assets.py   # Custom anime asset utilities

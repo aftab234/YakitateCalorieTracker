@@ -1,7 +1,14 @@
 package com.aftab234.yakitate.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -11,12 +18,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -24,6 +33,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
 import com.aftab234.yakitate.ui.diary.DiaryScreen
@@ -41,8 +51,11 @@ enum class TopRoute(val route: String, val label: String, @DrawableRes val iconR
 @Composable
 fun YakitateNavHost(viewModel: YakitateViewModel) {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val statusBanner by viewModel.statusBanner.collectAsState()
+    val availableUpdate by viewModel.availableUpdate.collectAsState()
+    val showUpdateDialog by viewModel.showUpdateDialog.collectAsState()
 
     LaunchedEffect(statusBanner) {
         val msg = statusBanner ?: return@LaunchedEffect
@@ -206,6 +219,8 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                 val verifiedCount by viewModel.verifiedCount.collectAsState()
                 val sourceCounts by viewModel.sourceCounts.collectAsState()
                 val bitePalImportBusy by viewModel.bitePalImportBusy.collectAsState()
+                val updateCheckBusy by viewModel.updateCheckBusy.collectAsState()
+                val updateStatusText by viewModel.updateStatusText.collectAsState()
 
                 SettingsScreen(
                     dailyGoal = goal,
@@ -213,12 +228,71 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     verifiedCount = verifiedCount,
                     sourceCounts = sourceCounts,
                     bitePalImportBusy = bitePalImportBusy,
+                    updateCheckBusy = updateCheckBusy,
+                    updateStatusText = updateStatusText,
+                    availableUpdate = availableUpdate,
                     onSaveDailyGoal = viewModel::saveDailyGoal,
                     onUpdateProviders = viewModel::updateVisionProviders,
                     onImportBundleUri = viewModel::importOfflineBundle,
-                    onImportBitePalCsvUri = viewModel::importBitePalCsv
+                    onImportBitePalCsvUri = viewModel::importBitePalCsv,
+                    onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+                    onDownloadUpdate = { info ->
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl))
+                            )
+                        }
+                    }
                 )
             }
         }
+    }
+
+    val pendingUpdate = availableUpdate
+    if (showUpdateDialog && pendingUpdate != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissUpdateDialog,
+            title = { Text("Update Available: v${pendingUpdate.version}", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Installed: v${BuildConfig.VERSION_NAME} → Latest: v${pendingUpdate.version}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (pendingUpdate.notes.isNotBlank()) {
+                        Text(
+                            pendingUpdate.notes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.dismissUpdateDialog()
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(pendingUpdate.apkUrl))
+                            )
+                        }
+                    }
+                ) {
+                    Text("Download APK")
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = viewModel::skipAvailableUpdate) {
+                        Text("Skip v${pendingUpdate.version}")
+                    }
+                    TextButton(onClick = viewModel::dismissUpdateDialog) {
+                        Text("Later")
+                    }
+                }
+            }
+        )
     }
 }

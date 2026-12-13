@@ -52,9 +52,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.SourceCount
+import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
 
 @Composable
@@ -64,10 +66,15 @@ fun SettingsScreen(
     verifiedCount: Int,
     sourceCounts: List<SourceCount>,
     bitePalImportBusy: Boolean,
+    updateCheckBusy: Boolean,
+    updateStatusText: String,
+    availableUpdate: AppUpdateInfo?,
     onSaveDailyGoal: (DailyGoalEntity) -> Unit,
     onUpdateProviders: (List<ProviderConfig>) -> Unit,
     onImportBundleUri: (android.net.Uri) -> Unit,
-    onImportBitePalCsvUri: (android.net.Uri) -> Unit
+    onImportBitePalCsvUri: (android.net.Uri) -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDownloadUpdate: (AppUpdateInfo) -> Unit
 ) {
     var kcalStr by remember(dailyGoal) { mutableStateOf(dailyGoal.kcalTarget.toString()) }
     var proteinStr by remember(dailyGoal) { mutableStateOf(dailyGoal.proteinTarget.toString()) }
@@ -332,11 +339,42 @@ fun SettingsScreen(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Yakitate Calorie Tracker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Local-first Android tracker • Built for Redmi Note 15 Pro 5G", style = MaterialTheme.typography.bodySmall)
-                    Text("GitHub: github.com/aftab234/YakitateCalorieTracker", style = MaterialTheme.typography.bodySmall)
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("App Version & Updates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Yakitate v${BuildConfig.VERSION_NAME} • $updateStatusText",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Update endpoint: anunfatediteration.me/yakitate_version.json (cached from GitHub Releases). Built for Redmi Note 15 Pro 5G.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            enabled = !updateCheckBusy,
+                            onClick = onCheckForUpdates
+                        ) {
+                            Text(if (updateCheckBusy) "Checking…" else "Check for Updates")
+                        }
+                        if (availableUpdate != null) {
+                            Button(onClick = { onDownloadUpdate(availableUpdate) }) {
+                                Text("Download v${availableUpdate.version}")
+                            }
+                        }
+                    }
+                    Text(
+                        "GitHub: github.com/aftab234/YakitateCalorieTracker",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

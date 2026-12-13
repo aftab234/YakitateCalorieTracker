@@ -16,7 +16,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             YakitateTheme {
                 val vm: YakitateViewModel = viewModel(
-                    factory = YakitateViewModel.Factory(container.repository)
+                    factory = YakitateViewModel.Factory(
+                        repository = container.repository,
+                        updateChecker = container.updateChecker
+                    )
                 )
                 YakitateNavHost(viewModel = vm)
             }

@@ -4,6 +4,15 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.4.0` — In-App Update Checker & Future Features Roadmap
+- **In-App Update Checker (`anunfatediteration.me` Cloudflare Worker Backend):**
+  - Added `AppUpdateChecker` polling `https://anunfatediteration.me/yakitate_version.json` silently on launch (5s timeout, zero offline popups) and manually from **Settings → App Version & Updates**, with direct signed APK download, changelog preview, and *"Skip vX"* persistence.
+  - Backed by a Cloudflare Worker edge proxy that caches GitHub's latest release metadata (`yakitate_version.json` static fallback + live GitHub Releases sync).
+- **Future Features Roadmap ([ROADMAP.md](ROADMAP.md)):**
+  - Documented upcoming local-first milestones: **CSV/JSON Export**, **Monthly Calendar View & Streak Heatmap**, **Interactive Anime Baker Companion & Outfits**, **Hydration Tracker**, **Intermittent Fasting Timer**, **Weight Progress Trend Graph**, **Pattern Insights & Meal Balance Score**, **Voice Logging**, **Recipe URL Importer**, **Local Reminders**, and **Glance Widgets**.
+
+---
+
 ## `v1.3.0` — Bakery & Cafe Expansion + Mensa Bread Fix
 - **Bakery & Cafe Catalog (`+55` items → `447` curated foods total):**
   - Added everyday **Lidl (*Il Forno*), Coop, In's Mercato, and Italian cafe / pasticceria** items split into `Bakery • Breads & Rolls` (`14`), `Bakery • Savory Forno & Bar` (`12`), and `Bakery • Sweet Pastries & Cafe` (`29`) — including *Brezel*, *Laugenstange*, *Treccia Noci Pecan e Acero*, *Pastel de Nata*, *Pain au Chocolat*, *Bombolone / Krapfen*, *Sfogliatella*, *Cannolo Siciliano*, and *Raviola Bolognese*.
