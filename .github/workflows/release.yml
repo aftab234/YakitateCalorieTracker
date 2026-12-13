@@ -40,7 +40,7 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "has_signing=true" >> "$GITHUB_OUTPUT"
-            echo "$KEYSTORE_B64" | base64 --decode > "${{ runner.temp }}/release.jks"
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \t\r\n' | base64 --decode > "${{ runner.temp }}/release.jks"
           else
             echo "has_signing=false" >> "$GITHUB_OUTPUT"
             echo "No KEYSTORE_BASE64 secret found; building debug APK instead."

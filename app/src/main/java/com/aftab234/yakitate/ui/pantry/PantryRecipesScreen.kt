@@ -77,6 +77,13 @@ private val indianRegionalBrands = setOf(
     "indian-italian"
 )
 
+private val bolognaCanteenBrands = setOf(
+    "bologna canteens • primi piatti",
+    "bologna canteens • secondi piatti",
+    "bologna canteens • contorni",
+    "bologna canteens • extra"
+)
+
 private val bolognaStudentBrands = setOf(
     "bologna",
     "bologna drinks",
@@ -89,7 +96,7 @@ private val bolognaStudentBrands = setOf(
     "salumi",
     "latticini",
     "dispensa italia"
-)
+) + bolognaCanteenBrands
 
 private val globalStreetBrands = setOf(
     "middle eastern",
@@ -100,6 +107,7 @@ private val globalStreetBrands = setOf(
 private enum class FoodCuisineFilter(val label: String) {
     ALL("All"),
     BOLOGNA("Bologna"),
+    BOLOGNA_CANTEENS("UniBo Canteens"),
     DRINKS("Drinks"),
     MIDDLE_EASTERN("Kebab / Lebanese"),
     GREEK("Greek"),
@@ -113,9 +121,18 @@ private enum class FoodCuisineFilter(val label: String) {
     ITALIAN_WHOLE("Italian / Whole")
 }
 
+private enum class CanteenCourseFilter(val label: String) {
+    ALL("All Mensa"),
+    PRIMI("Primi Piatti"),
+    SECONDI("Secondi Piatti"),
+    CONTORNI("Contorni"),
+    EXTRA("Pane & Extra")
+}
+
 private enum class RecipeCategoryFilter(val label: String) {
     ALL("All"),
     BOLOGNA("Bologna"),
+    BOLOGNA_CANTEENS("UniBo Canteens"),
     ODIA("Odia"),
     BENGALI("Bengali"),
     BIHARI("Bihari"),
@@ -128,6 +145,7 @@ private enum class RecipeCategoryFilter(val label: String) {
 private val recipeCategoryPrefixes = listOf(
     "[Indian-Italian]" to "Indian-Italian",
     "[North Indian]" to "North Indian",
+    "[Bologna Canteens]" to "UniBo Canteens",
     "[Bologna]" to "Bologna",
     "[Odia]" to "Odia",
     "[Bengali]" to "Bengali",
@@ -171,6 +189,7 @@ fun PantryRecipesScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var foodCuisineFilter by remember { mutableStateOf(FoodCuisineFilter.ALL) }
+    var canteenCourseFilter by remember { mutableStateOf(CanteenCourseFilter.ALL) }
     var recipeQuery by remember { mutableStateOf("") }
     var recipeCategoryFilter by remember { mutableStateOf(RecipeCategoryFilter.ALL) }
     var selectedFoodForLog by remember { mutableStateOf<FoodItemEntity?>(null) }
@@ -178,11 +197,21 @@ fun PantryRecipesScreen(
     var showCreateRecipeDialog by remember { mutableStateOf(false) }
     var selectedRecipeForLog by remember { mutableStateOf<RecipeWithIngredients?>(null) }
 
-    val displayedFoods = remember(foods, foodCuisineFilter) {
+    val displayedFoods = remember(foods, foodCuisineFilter, canteenCourseFilter) {
         when (foodCuisineFilter) {
             FoodCuisineFilter.ALL -> foods
             FoodCuisineFilter.BOLOGNA -> foods.filter {
                 it.brand.trim().lowercase() in bolognaStudentBrands
+            }
+            FoodCuisineFilter.BOLOGNA_CANTEENS -> foods.filter { food ->
+                val b = food.brand.trim().lowercase()
+                when (canteenCourseFilter) {
+                    CanteenCourseFilter.ALL -> b in bolognaCanteenBrands
+                    CanteenCourseFilter.PRIMI -> b == "bologna canteens • primi piatti"
+                    CanteenCourseFilter.SECONDI -> b == "bologna canteens • secondi piatti"
+                    CanteenCourseFilter.CONTORNI -> b == "bologna canteens • contorni"
+                    CanteenCourseFilter.EXTRA -> b == "bologna canteens • extra"
+                }
             }
             FoodCuisineFilter.DRINKS -> foods.filter { food ->
                 val b = food.brand.trim().lowercase()
@@ -218,7 +247,8 @@ fun PantryRecipesScreen(
             val cat = recipeCategoryLabel(rw.recipe.notes)
             val matchesCat = when (recipeCategoryFilter) {
                 RecipeCategoryFilter.ALL -> true
-                RecipeCategoryFilter.BOLOGNA -> cat == "Bologna"
+                RecipeCategoryFilter.BOLOGNA -> cat == "Bologna" || cat == "UniBo Canteens"
+                RecipeCategoryFilter.BOLOGNA_CANTEENS -> cat == "UniBo Canteens"
                 RecipeCategoryFilter.ODIA -> cat == "Odia"
                 RecipeCategoryFilter.BENGALI -> cat == "Bengali"
                 RecipeCategoryFilter.BIHARI -> cat == "Bihari"
@@ -256,7 +286,7 @@ fun PantryRecipesScreen(
                 AnimeHeroHeader(
                     bannerRes = R.drawable.pantry_recipes_banner,
                     title = "Kitchen & Pantry",
-                    subtitle = "Bologna local & student eats, Indian & fusion",
+                    subtitle = "Bologna, UniBo Canteens, Indian & fusion",
                     height = 114.dp
                 )
             }
@@ -279,7 +309,7 @@ fun PantryRecipesScreen(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        label = { Text("Search tortellini, kebab, matcha, dal, paneer…") },
+                        label = { Text("Search mensa, tortellini, kebab, matcha, dal…") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -301,6 +331,23 @@ fun PantryRecipesScreen(
                                 onClick = { foodCuisineFilter = filter },
                                 label = { Text(filter.label) }
                             )
+                        }
+                    }
+
+                    if (foodCuisineFilter == FoodCuisineFilter.BOLOGNA_CANTEENS) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CanteenCourseFilter.entries.forEach { courseFilter ->
+                                FilterChip(
+                                    selected = canteenCourseFilter == courseFilter,
+                                    onClick = { canteenCourseFilter = courseFilter },
+                                    label = { Text(courseFilter.label) }
+                                )
+                            }
                         }
                     }
 

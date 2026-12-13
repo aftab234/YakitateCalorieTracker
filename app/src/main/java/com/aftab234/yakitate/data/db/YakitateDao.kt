@@ -38,7 +38,7 @@ interface YakitateDao {
         SELECT * FROM food_items
         WHERE (:verifiedOnly = 0 OR isVerifiedPantry = 1)
         ORDER BY isVerifiedPantry DESC, updatedAtEpochMs DESC, name ASC
-        LIMIT 500
+        LIMIT 650
         """
     )
     fun observeFoods(verifiedOnly: Boolean): Flow<List<FoodItemEntity>>

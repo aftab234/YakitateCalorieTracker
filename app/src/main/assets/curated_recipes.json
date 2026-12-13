@@ -289,5 +289,60 @@
       {"name": "Steamed Pork / Char Siu Bao Bun", "grams": 90.0, "kcalPer100g": 246.0, "proteinPer100g": 9.4, "carbsPer100g": 36.2, "fatPer100g": 6.8, "fiberPer100g": 1.5},
       {"name": "Matcha Latte (Chinese/Asian Tea Shop, Whole Milk)", "grams": 350.0, "kcalPer100g": 72.0, "proteinPer100g": 3.1, "carbsPer100g": 8.4, "fatPer100g": 2.9, "fiberPer100g": 0.5}
     ]
+  },
+  {
+    "name": "Mensa Ridotto Secondo — Trota alla Mugnaia & Verza",
+    "servings": 1.0,
+    "notes": "[Bologna Canteens] Balanced ER.GO Mensa UniBo tray: herb-lemon trout fillet, braised cabbage, whole-grain roll & plain organic yogurt.",
+    "ingredients": [
+      {"name": "Filetto di trota alla mugnaia (Mensa UniBo)", "grams": 140.0, "kcalPer100g": 164.0, "proteinPer100g": 20.0, "carbsPer100g": 2.1, "fatPer100g": 8.6, "fiberPer100g": 0.0},
+      {"name": "Verza stufata con olio (Mensa UniBo)", "grams": 150.0, "kcalPer100g": 47.0, "proteinPer100g": 1.7, "carbsPer100g": 4.7, "fatPer100g": 2.7, "fiberPer100g": 2.7},
+      {"name": "Pane integrale in panino (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7},
+      {"name": "Yogurt intero biologico Vipiteno bianco (Mensa UniBo)", "grams": 125.0, "kcalPer100g": 68.0, "proteinPer100g": 3.6, "carbsPer100g": 4.8, "fatPer100g": 3.6, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Mensa Ridotto Secondo — Sformato Legumi & Carote",
+    "servings": 1.0,
+    "notes": "[Bologna Canteens] High-fiber vegetarian ER.GO canteen tray: legume & grain bake, braised carrots, whole-grain roll & plain yogurt.",
+    "ingredients": [
+      {"name": "Sformato legumi e cereali (Mensa UniBo)", "grams": 200.0, "kcalPer100g": 150.0, "proteinPer100g": 6.5, "carbsPer100g": 20.0, "fatPer100g": 5.0, "fiberPer100g": 4.0},
+      {"name": "Carote brasate / al vapore con olio (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 65.0, "proteinPer100g": 1.0, "carbsPer100g": 9.0, "fatPer100g": 3.0, "fiberPer100g": 3.0},
+      {"name": "Pane integrale in panino (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7},
+      {"name": "Yogurt intero biologico Vipiteno bianco (Mensa UniBo)", "grams": 125.0, "kcalPer100g": 68.0, "proteinPer100g": 3.6, "carbsPer100g": 4.8, "fatPer100g": 3.6, "fiberPer100g": 0.0}
+    ]
+  },
+  {
+    "name": "Mensa Ridotto Secondo — Feta al Forno & Misto Legumi",
+    "servings": 1.0,
+    "notes": "[Bologna Canteens] Vegetarian ER.GO tray: baked feta with black olives paired with mixed legumes, steamed Swiss chard & whole-grain roll.",
+    "ingredients": [
+      {"name": "Feta al forno con olive nere (Mensa UniBo)", "grams": 115.0, "kcalPer100g": 257.0, "proteinPer100g": 12.6, "carbsPer100g": 3.9, "fatPer100g": 20.9, "fiberPer100g": 0.4},
+      {"name": "Misto legumi — fagioli, ceci e mais (Mensa UniBo)", "grams": 150.0, "kcalPer100g": 107.0, "proteinPer100g": 4.7, "carbsPer100g": 16.0, "fatPer100g": 2.3, "fiberPer100g": 4.7},
+      {"name": "Bieta coste al vapore / al burro (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 60.0, "proteinPer100g": 3.0, "carbsPer100g": 7.0, "fatPer100g": 3.5, "fiberPer100g": 3.0},
+      {"name": "Pane integrale in panino (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7}
+    ]
+  },
+  {
+    "name": "Mensa Ridotto Secondo — Falafel di Ceci & Zucca",
+    "servings": 1.0,
+    "notes": "[Bologna Canteens] Plant-forward Mensa UniBo meal: chickpea falafel patties, thyme-roasted pumpkin, steamed chard & whole-grain roll.",
+    "ingredients": [
+      {"name": "Falafel di ceci (Mensa UniBo)", "grams": 168.0, "kcalPer100g": 256.0, "proteinPer100g": 9.1, "carbsPer100g": 25.5, "fatPer100g": 12.7, "fiberPer100g": 5.5},
+      {"name": "Zucca arrosto al timo (Mensa UniBo)", "grams": 120.0, "kcalPer100g": 58.0, "proteinPer100g": 1.3, "carbsPer100g": 9.2, "fatPer100g": 2.1, "fiberPer100g": 1.7},
+      {"name": "Bieta coste al vapore / al burro (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 60.0, "proteinPer100g": 3.0, "carbsPer100g": 7.0, "fatPer100g": 3.5, "fiberPer100g": 3.0},
+      {"name": "Pane integrale in panino (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7}
+    ]
+  },
+  {
+    "name": "Mensa Completo — Spaghetti Aglio Olio & Filetto di Persico",
+    "servings": 1.0,
+    "notes": "[Bologna Canteens] Full ER.GO Menu Completo tray: spaghetti aglio, olio e peperoncino, breaded perch fillet, aubergines & half bread roll.",
+    "ingredients": [
+      {"name": "Spaghetti aglio, olio e peperoncino (Mensa UniBo)", "grams": 200.0, "kcalPer100g": 189.0, "proteinPer100g": 5.7, "carbsPer100g": 29.1, "fatPer100g": 5.2, "fiberPer100g": 1.7},
+      {"name": "Filetto di persico impanato (Mensa UniBo)", "grams": 130.0, "kcalPer100g": 146.0, "proteinPer100g": 18.5, "carbsPer100g": 6.2, "fatPer100g": 5.4, "fiberPer100g": 0.4},
+      {"name": "Melanzane all'olio (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 80.0, "proteinPer100g": 1.2, "carbsPer100g": 6.0, "fatPer100g": 5.5, "fiberPer100g": 3.0},
+      {"name": "Pane integrale in panino (Mensa UniBo)", "grams": 30.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7}
+    ]
   }
 ]
