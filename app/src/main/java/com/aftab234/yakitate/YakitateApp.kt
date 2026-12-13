@@ -26,7 +26,8 @@ class AppContainer(app: Application) {
         bitePalImporter = BitePalImporter(app, dao),
         offClient = OpenFoodFactsClient(),
         keyStore = SecureKeyStore(app),
-        plateVision = MultiProviderPlateVisionClient()
+        plateVision = MultiProviderPlateVisionClient(),
+        appContext = app
     )
 
     val updateChecker = AppUpdateChecker(context = app)

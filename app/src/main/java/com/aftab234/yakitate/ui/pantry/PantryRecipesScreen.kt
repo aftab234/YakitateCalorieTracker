@@ -51,6 +51,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,9 +64,11 @@ import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
+import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val indianRegionalBrands = setOf(
@@ -199,7 +202,9 @@ fun PantryRecipesScreen(
     onVerifyFoodViaOcr: (FoodItemEntity) -> Unit,
     onSaveRecipe: (RecipeEntity, List<RecipeIngredientEntity>) -> Unit,
     onDeleteRecipe: (RecipeEntity) -> Unit,
-    onLogRecipe: (RecipeWithIngredients, Double, MealSlot) -> Unit
+    onLogRecipe: (RecipeWithIngredients, Double, MealSlot) -> Unit,
+    onImportRecipeUrl: suspend (String) -> Result<ImportedRecipeDraft>,
+    onParsePastedRecipe: suspend (String, Double, String) -> ImportedRecipeDraft
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var foodCuisineFilter by remember { mutableStateOf(FoodCuisineFilter.ALL) }
@@ -638,6 +643,8 @@ fun PantryRecipesScreen(
         CreateRecipeDialog(
             availableFoods = foods,
             onDismiss = { showCreateRecipeDialog = false },
+            onImportRecipeUrl = onImportRecipeUrl,
+            onParsePastedRecipe = onParsePastedRecipe,
             onSave = { recipe, ingredients ->
                 onSaveRecipe(recipe, ingredients)
                 showCreateRecipeDialog = false
@@ -758,12 +765,20 @@ private fun CreateFoodDialog(
 private fun CreateRecipeDialog(
     availableFoods: List<FoodItemEntity>,
     onDismiss: () -> Unit,
+    onImportRecipeUrl: suspend (String) -> Result<ImportedRecipeDraft>,
+    onParsePastedRecipe: suspend (String, Double, String) -> ImportedRecipeDraft,
     onSave: (RecipeEntity, List<RecipeIngredientEntity>) -> Unit
 ) {
     var recipeName by remember { mutableStateOf("") }
     var servingsStr by remember { mutableStateOf("2") }
     var notesStr by remember { mutableStateOf("") }
     var pickerFilter by remember { mutableStateOf("") }
+    var showImportSection by remember { mutableStateOf(false) }
+    var importUrlStr by remember { mutableStateOf("") }
+    var pastedLinesStr by remember { mutableStateOf("") }
+    var importStatus by remember { mutableStateOf<String?>(null) }
+    var importBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val selectedIngredients = remember { mutableStateListOf<RecipeIngredientEntity>() }
     var pendingFood by remember { mutableStateOf<FoodItemEntity?>(null) }
     var pendingGrams by remember { mutableStateOf("100") }
@@ -784,6 +799,117 @@ private fun CreateRecipeDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                OutlinedButton(
+                    onClick = { showImportSection = !showImportSection },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (showImportSection) "Hide URL / Paste Importer" else "Import from URL or Paste Ingredients")
+                }
+
+                if (showImportSection) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = importUrlStr,
+                                onValueChange = { importUrlStr = it },
+                                label = { Text("https:// Recipe URL") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Button(
+                                enabled = !importBusy && importUrlStr.trim().startsWith("https://"),
+                                onClick = {
+                                    importBusy = true
+                                    importStatus = null
+                                    scope.launch {
+                                        onImportRecipeUrl(importUrlStr)
+                                            .onSuccess { draft ->
+                                                if (recipeName.isBlank()) recipeName = draft.title
+                                                servingsStr = draft.servings.roundToInt().coerceAtLeast(1).toString()
+                                                if (notesStr.isBlank() && draft.notes.isNotBlank()) notesStr = draft.notes
+                                                var added = 0
+                                                draft.ingredients.forEach { ing ->
+                                                    val f = ing.matchedFood ?: return@forEach
+                                                    selectedIngredients.add(
+                                                        RecipeIngredientEntity(
+                                                            recipeId = 0L,
+                                                            foodItemId = f.id,
+                                                            ingredientName = f.name,
+                                                            grams = ing.grams,
+                                                            kcalPer100g = f.kcalPer100g,
+                                                            proteinPer100g = f.proteinPer100g,
+                                                            carbsPer100g = f.carbsPer100g,
+                                                            fatPer100g = f.fatPer100g,
+                                                            fiberPer100g = f.fiberPer100g
+                                                        )
+                                                    )
+                                                    added++
+                                                }
+                                                importStatus = "Parsed ${draft.ingredients.size} line(s), matched $added pantry ingredient(s)."
+                                            }
+                                            .onFailure { err ->
+                                                importStatus = "URL import failed: ${err.message}"
+                                            }
+                                        importBusy = false
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (importBusy) "Fetching Recipe…" else "Fetch URL Ingredients")
+                            }
+
+                            OutlinedTextField(
+                                value = pastedLinesStr,
+                                onValueChange = { pastedLinesStr = it },
+                                label = { Text("Or paste lines (e.g. 150g besan, 80g passata)") },
+                                minLines = 2,
+                                maxLines = 4,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedButton(
+                                enabled = pastedLinesStr.isNotBlank(),
+                                onClick = {
+                                    scope.launch {
+                                        val srv = servingsStr.replace(',', '.').toDoubleOrNull() ?: 2.0
+                                        val draft = onParsePastedRecipe(recipeName, srv, pastedLinesStr)
+                                        var added = 0
+                                        draft.ingredients.forEach { ing ->
+                                            val f = ing.matchedFood ?: return@forEach
+                                            selectedIngredients.add(
+                                                RecipeIngredientEntity(
+                                                    recipeId = 0L,
+                                                    foodItemId = f.id,
+                                                    ingredientName = f.name,
+                                                    grams = ing.grams,
+                                                    kcalPer100g = f.kcalPer100g,
+                                                    proteinPer100g = f.proteinPer100g,
+                                                    carbsPer100g = f.carbsPer100g,
+                                                    fatPer100g = f.fatPer100g,
+                                                    fiberPer100g = f.fiberPer100g
+                                                )
+                                            )
+                                            added++
+                                        }
+                                        importStatus = "Matched $added of ${draft.ingredients.size} pasted ingredient(s)."
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Match Pasted Lines")
+                            }
+
+                            importStatus?.let { msg ->
+                                Text(msg, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = recipeName,
                     onValueChange = { recipeName = it },

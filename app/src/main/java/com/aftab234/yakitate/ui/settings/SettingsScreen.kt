@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -58,6 +59,7 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import java.time.LocalDate
 
 @Composable
 fun SettingsScreen(
@@ -66,6 +68,7 @@ fun SettingsScreen(
     verifiedCount: Int,
     sourceCounts: List<SourceCount>,
     bitePalImportBusy: Boolean,
+    exportBusy: Boolean,
     updateCheckBusy: Boolean,
     updateStatusText: String,
     availableUpdate: AppUpdateInfo?,
@@ -73,6 +76,8 @@ fun SettingsScreen(
     onUpdateProviders: (List<ProviderConfig>) -> Unit,
     onImportBundleUri: (android.net.Uri) -> Unit,
     onImportBitePalCsvUri: (android.net.Uri) -> Unit,
+    onExportCsvUri: (android.net.Uri) -> Unit,
+    onExportJsonBackupUri: (android.net.Uri) -> Unit,
     onCheckForUpdates: () -> Unit,
     onDownloadUpdate: (AppUpdateInfo) -> Unit
 ) {
@@ -80,6 +85,10 @@ fun SettingsScreen(
     var proteinStr by remember(dailyGoal) { mutableStateOf(dailyGoal.proteinTarget.toString()) }
     var carbsStr by remember(dailyGoal) { mutableStateOf(dailyGoal.carbsTarget.toString()) }
     var fatStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fatTarget.toString()) }
+    var fiberStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fiberTarget.toString()) }
+    var waterStr by remember(dailyGoal) { mutableStateOf(dailyGoal.waterTargetMl.toString()) }
+    var fastingStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fastingTargetHours.toString()) }
+    var targetWeightStr by remember(dailyGoal) { mutableStateOf(dailyGoal.targetWeightKg?.toString() ?: "") }
 
     val dbPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -91,6 +100,18 @@ fun SettingsScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) onImportBitePalCsvUri(uri)
+    }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) onExportCsvUri(uri)
+    }
+
+    val exportJsonLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) onExportJsonBackupUri(uri)
     }
 
     val totalFoods = sourceCounts.sumOf { it.total }
@@ -176,7 +197,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Daily Macro Goals", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Daily Macro & Wellness Goals", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = kcalStr,
@@ -213,6 +234,42 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = fiberStr,
+                            onValueChange = { fiberStr = it },
+                            label = { Text("Fiber (g)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = waterStr,
+                            onValueChange = { waterStr = it },
+                            label = { Text("Water (ml)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = fastingStr,
+                            onValueChange = { fastingStr = it },
+                            label = { Text("Fast Goal (hrs)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = targetWeightStr,
+                            onValueChange = { targetWeightStr = it },
+                            label = { Text("Goal Wt (kg)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     Button(
                         onClick = {
                             onSaveDailyGoal(
@@ -221,7 +278,11 @@ fun SettingsScreen(
                                     kcalTarget = kcalStr.toIntOrNull() ?: dailyGoal.kcalTarget,
                                     proteinTarget = proteinStr.toIntOrNull() ?: dailyGoal.proteinTarget,
                                     carbsTarget = carbsStr.toIntOrNull() ?: dailyGoal.carbsTarget,
-                                    fatTarget = fatStr.toIntOrNull() ?: dailyGoal.fatTarget
+                                    fatTarget = fatStr.toIntOrNull() ?: dailyGoal.fatTarget,
+                                    fiberTarget = fiberStr.toIntOrNull() ?: dailyGoal.fiberTarget,
+                                    waterTargetMl = waterStr.toIntOrNull() ?: dailyGoal.waterTargetMl,
+                                    fastingTargetHours = fastingStr.toIntOrNull()?.coerceIn(8, 36) ?: dailyGoal.fastingTargetHours,
+                                    targetWeightKg = targetWeightStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
                                 )
                             )
                         }
@@ -298,6 +359,42 @@ fun SettingsScreen(
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("Import Offline SQLite (.db)")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Export & Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Export your complete meal history, macros, sodium & vitamins as CSV, or save a full portable JSON backup (meals, water, weight, recipes & custom pantry).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        enabled = !exportBusy,
+                        onClick = { exportCsvLauncher.launch("yakitate-meals-${LocalDate.now()}.csv") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (exportBusy) "Exporting…" else "Export Meal History (.csv)")
+                    }
+                    OutlinedButton(
+                        enabled = !exportBusy,
+                        onClick = { exportJsonLauncher.launch("yakitate-backup-${LocalDate.now()}.json") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Export Full Backup (.json)")
                     }
                 }
             }

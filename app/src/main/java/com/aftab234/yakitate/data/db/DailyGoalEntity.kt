@@ -9,5 +9,9 @@ data class DailyGoalEntity(
     val kcalTarget: Int = 2000,
     val proteinTarget: Int = 140,
     val carbsTarget: Int = 220,
-    val fatTarget: Int = 65
+    val fatTarget: Int = 65,
+    val fiberTarget: Int = 28,
+    val waterTargetMl: Int = 2000,
+    val fastingTargetHours: Int = 16,
+    val targetWeightKg: Double? = null
 )

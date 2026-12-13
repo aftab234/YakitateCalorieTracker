@@ -4,12 +4,20 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
-## `v1.4.0` — In-App Update Checker & Future Features Roadmap
-- **In-App Update Checker (`anunfatediteration.me` Cloudflare Worker Backend):**
-  - Added `AppUpdateChecker` polling `https://anunfatediteration.me/yakitate_version.json` silently on launch (5s timeout, zero offline popups) and manually from **Settings → App Version & Updates**, with direct signed APK download, changelog preview, and *"Skip vX"* persistence.
-  - Backed by a Cloudflare Worker edge proxy that caches GitHub's latest release metadata (`yakitate_version.json` static fallback + live GitHub Releases sync).
-- **Future Features Roadmap ([ROADMAP.md](ROADMAP.md)):**
-  - Documented upcoming local-first milestones: **CSV/JSON Export**, **Monthly Calendar View & Streak Heatmap**, **Interactive Anime Baker Companion & Outfits**, **Hydration Tracker**, **Intermittent Fasting Timer**, **Weight Progress Trend Graph**, **Pattern Insights & Meal Balance Score**, **Voice Logging**, **Recipe URL Importer**, **Local Reminders**, and **Glance Widgets**.
+## `v1.4.0` — Calendar, Export, Baker Companion, Habits & Update Checker
+- **Monthly Calendar View & Streak Heatmap:** Interactive calendar dialog in **Diary** with On-Target / Logged / Over-Goal adherence indicators, current & best streak tracking, monthly calorie averages, selected-day macro preview, and 1-tap date jumping.
+- **Data Portability & Backup (`CSV` + `JSON`):**
+  - **Settings → Export & Backup** (plus Calendar shortcut): export complete meal history (`date, meal_slot, name, grams, kcal, macros, fiber, sugars, sat_fat, salt, sodium_mg, origin`) via RFC-4180 CSV or export a full portable JSON backup (goals, meals, hydration, weight check-ins, custom pantry foods, and recipes).
+- **Yakitate Baker Companion, Daily Balance Score & Seasonal Wardrobe:**
+  - Interactive Diary companion card scoring daily calorie/protein/fiber/hydration/sodium balance (`0–100`) with warm actionable feedback and unlockable companion wardrobe styles (`Classic Baker`, `Christmas Toque 🎄`, `Bologna Portico 🍂`, `Matcha Apron 🍵`, `Midnight Baker ✨`).
+- **Hydration & Intermittent Fasting Trackers:**
+  - Quick-tap **Hydration** (`+250 / +500 / -250 ml`) and **Intermittent Fasting** (`14h / 16h / 18h` timer with live elapsed progress) backed by Room `v3` (`MIGRATION_2_3`).
+- **Weight Progress Trend Graph & Weekly/Monthly Pattern Insights:**
+  - Log weigh-ins (`kg` + note), inspect a Canvas trend line with 3-point moving average & target weight line, and view 7-day / 30-day macro, fiber, and sodium insights.
+- **Voice & Natural-Sentence Meal Logging + Recipe URL / Text Importer:**
+  - Speak or type a meal sentence (e.g., *"200g besan chilla and 1 cappuccino"*) in **Quick Log** to match local pantry items offline, or import ingredients directly from `https://` recipe pages (Schema.org JSON-LD) or pasted lists inside **New Homemade Recipe**.
+- **Automatic Startup Update Checker (`anunfatediteration.me`):**
+  - `AppUpdateChecker` automatically checks `https://anunfatediteration.me/yakitate_version.json` on startup (and manually from **Settings → App Version & Updates**) with a 5s silent offline timeout, update dialog, changelog preview, *"Skip vX"*, and direct APK download.
 
 ---
 

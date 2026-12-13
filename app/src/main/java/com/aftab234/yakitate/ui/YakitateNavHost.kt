@@ -125,19 +125,46 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                 val logs by viewModel.dailyLogs.collectAsState()
                 val goal by viewModel.dailyGoal.collectAsState()
                 val mealSlot by viewModel.selectedMealSlot.collectAsState()
+                val waterMl by viewModel.selectedDateWaterMl.collectAsState()
+                val activeFast by viewModel.activeFast.collectAsState()
+                val streakStats by viewModel.streakStats.collectAsState()
+                val selectedOutfit by viewModel.selectedOutfit.collectAsState()
+                val calendarMonth by viewModel.calendarMonth.collectAsState()
+                val monthSummaries by viewModel.monthSummaries.collectAsState()
+                val last30DaysSummaries by viewModel.last30DaysSummaries.collectAsState()
+                val weightEntries by viewModel.weightEntries.collectAsState()
 
                 DiaryScreen(
                     selectedDate = selectedDate,
                     logs = logs,
                     goal = goal,
                     defaultMealSlot = mealSlot,
+                    waterMl = waterMl,
+                    activeFast = activeFast,
+                    streakStats = streakStats,
+                    selectedOutfit = selectedOutfit,
+                    calendarMonth = calendarMonth,
+                    monthSummaries = monthSummaries,
+                    last30DaysSummaries = last30DaysSummaries,
+                    weightEntries = weightEntries,
                     onShiftDate = viewModel::shiftDate,
                     onPickDate = viewModel::setDate,
+                    onShiftCalendarMonth = viewModel::shiftCalendarMonth,
+                    onSetCalendarMonth = viewModel::setCalendarMonth,
                     onOpenScanner = { mode ->
                         viewModel.setScanMode(mode)
                         navigateTop(TopRoute.SCAN)
                     },
                     onQuickAdd = viewModel::quickAddDirect,
+                    onParseNaturalMeal = viewModel::parseNaturalMeal,
+                    onLogParsedMealClauses = viewModel::logParsedMealClauses,
+                    onAddWater = viewModel::addWater,
+                    onStartFast = viewModel::startFast,
+                    onEndFast = viewModel::endActiveFast,
+                    onSaveWeight = viewModel::saveWeight,
+                    onDeleteWeight = viewModel::deleteWeight,
+                    onSelectOutfit = viewModel::selectOutfit,
+                    onExportCsvToUri = { uri -> viewModel.exportCsvToUri(context, uri) },
                     onUpdateLog = viewModel::updateLog,
                     onDeleteLog = viewModel::deleteLog
                 )
@@ -209,7 +236,9 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     },
                     onSaveRecipe = viewModel::saveRecipe,
                     onDeleteRecipe = viewModel::deleteRecipe,
-                    onLogRecipe = viewModel::logRecipeServings
+                    onLogRecipe = viewModel::logRecipeServings,
+                    onImportRecipeUrl = viewModel::importRecipeUrl,
+                    onParsePastedRecipe = viewModel::parsePastedRecipe
                 )
             }
 
@@ -219,6 +248,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                 val verifiedCount by viewModel.verifiedCount.collectAsState()
                 val sourceCounts by viewModel.sourceCounts.collectAsState()
                 val bitePalImportBusy by viewModel.bitePalImportBusy.collectAsState()
+                val exportBusy by viewModel.exportBusy.collectAsState()
                 val updateCheckBusy by viewModel.updateCheckBusy.collectAsState()
                 val updateStatusText by viewModel.updateStatusText.collectAsState()
 
@@ -228,6 +258,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     verifiedCount = verifiedCount,
                     sourceCounts = sourceCounts,
                     bitePalImportBusy = bitePalImportBusy,
+                    exportBusy = exportBusy,
                     updateCheckBusy = updateCheckBusy,
                     updateStatusText = updateStatusText,
                     availableUpdate = availableUpdate,
@@ -235,6 +266,8 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     onUpdateProviders = viewModel::updateVisionProviders,
                     onImportBundleUri = viewModel::importOfflineBundle,
                     onImportBitePalCsvUri = viewModel::importBitePalCsv,
+                    onExportCsvUri = { uri -> viewModel.exportCsvToUri(context, uri) },
+                    onExportJsonBackupUri = { uri -> viewModel.exportJsonBackupToUri(context, uri) },
                     onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
                     onDownloadUpdate = { info ->
                         runCatching {

@@ -130,6 +130,86 @@ interface YakitateDao {
     @Query("SELECT * FROM daily_goals WHERE id = 1")
     fun observeDailyGoal(): Flow<DailyGoalEntity?>
 
+    @Query("SELECT * FROM daily_goals WHERE id = 1")
+    suspend fun getDailyGoalSnapshot(): DailyGoalEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDailyGoal(goal: DailyGoalEntity)
+
+    // Calendar, Insights & Export Snapshots
+    @Query(
+        """
+        SELECT dateIso,
+               SUM(kcal) AS totalKcal,
+               SUM(protein) AS totalProtein,
+               SUM(carbs) AS totalCarbs,
+               SUM(fat) AS totalFat,
+               SUM(fiber) AS totalFiber,
+               SUM(CASE WHEN sodiumMg > 0 THEN sodiumMg ELSE salt * 400.0 END) AS totalSodiumMg,
+               COUNT(*) AS mealCount
+        FROM food_logs
+        WHERE dateIso BETWEEN :startDateIso AND :endDateIso
+        GROUP BY dateIso
+        ORDER BY dateIso ASC
+        """
+    )
+    fun observeDailySummaries(startDateIso: String, endDateIso: String): Flow<List<DailySummaryRow>>
+
+    @Query("SELECT DISTINCT dateIso FROM food_logs ORDER BY dateIso DESC")
+    fun observeAllLoggedDates(): Flow<List<String>>
+
+    @Query("SELECT * FROM food_logs ORDER BY dateIso DESC, loggedAtEpochMs DESC")
+    suspend fun getAllLogs(): List<FoodLogEntity>
+
+    @Query("SELECT * FROM food_items WHERE isVerifiedPantry = 1 OR source != 'CURATED' ORDER BY name ASC")
+    suspend fun getAllUserFoods(): List<FoodItemEntity>
+
+    @Query("SELECT * FROM food_items ORDER BY isVerifiedPantry DESC, name ASC")
+    suspend fun getAllFoodsSnapshot(): List<FoodItemEntity>
+
+    @Transaction
+    @Query("SELECT * FROM recipes ORDER BY name ASC")
+    suspend fun getAllRecipesWithIngredientsSnapshot(): List<RecipeWithIngredients>
+
+    // Hydration / Water Tracking
+    @Query("SELECT * FROM water_logs WHERE dateIso = :dateIso LIMIT 1")
+    fun observeWaterForDate(dateIso: String): Flow<WaterLogEntity?>
+
+    @Query("SELECT * FROM water_logs WHERE dateIso = :dateIso LIMIT 1")
+    suspend fun getWaterForDate(dateIso: String): WaterLogEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWaterLog(entry: WaterLogEntity)
+
+    @Query("SELECT * FROM water_logs ORDER BY dateIso DESC")
+    suspend fun getAllWaterLogs(): List<WaterLogEntity>
+
+    // Weight Tracking
+    @Query("SELECT * FROM weight_entries ORDER BY dateIso DESC")
+    fun observeWeightEntries(): Flow<List<WeightEntryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWeightEntry(entry: WeightEntryEntity)
+
+    @Delete
+    suspend fun deleteWeightEntry(entry: WeightEntryEntity)
+
+    @Query("SELECT * FROM weight_entries ORDER BY dateIso DESC")
+    suspend fun getAllWeightEntries(): List<WeightEntryEntity>
+
+    // Intermittent Fasting Sessions
+    @Query("SELECT * FROM fasting_sessions WHERE endEpochMs IS NULL ORDER BY startEpochMs DESC LIMIT 1")
+    fun observeActiveFast(): Flow<FastingSessionEntity?>
+
+    @Query("SELECT * FROM fasting_sessions ORDER BY startEpochMs DESC LIMIT 20")
+    fun observeRecentFasts(): Flow<List<FastingSessionEntity>>
+
+    @Query("SELECT * FROM fasting_sessions WHERE endEpochMs IS NULL ORDER BY startEpochMs DESC LIMIT 1")
+    suspend fun getActiveFastSnapshot(): FastingSessionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFast(session: FastingSessionEntity): Long
+
+    @Update
+    suspend fun updateFast(session: FastingSessionEntity)
 }

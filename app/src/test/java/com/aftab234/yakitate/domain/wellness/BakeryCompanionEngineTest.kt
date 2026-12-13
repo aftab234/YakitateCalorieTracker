@@ -1,0 +1,70 @@
+package com.aftab234.yakitate.domain.wellness
+
+import com.aftab234.yakitate.data.db.DailyGoalEntity
+import com.aftab234.yakitate.data.db.DailySummaryRow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class BakeryCompanionEngineTest {
+
+    @Test
+    fun computeStreaksCalculatesCurrentAndBestStreaksProperly() {
+        val today = LocalDate.of(2026, 12, 13)
+        val dates = listOf(
+            "2026-12-13",
+            "2026-12-12",
+            "2026-12-11",
+            "2026-12-08",
+            "2026-12-07",
+            "2026-12-06",
+            "2026-12-05"
+        )
+        val stats = BakeryCompanionEngine.computeStreaks(dates, today = today)
+        assertEquals(3, stats.currentStreak)
+        assertEquals(4, stats.bestStreak)
+        assertEquals(7, stats.totalLoggedDays)
+
+        assertTrue(CompanionOutfit.CHRISTMAS.isUnlocked(0))
+        assertTrue(CompanionOutfit.BOLOGNA_AUTUMN.isUnlocked(stats.totalLoggedDays))
+        assertTrue(CompanionOutfit.MATCHA_SPRING.isUnlocked(stats.totalLoggedDays))
+        assertFalse(CompanionOutfit.STARLIGHT.isUnlocked(stats.totalLoggedDays))
+    }
+
+    @Test
+    fun evaluateDailyCompanionRewardsHighProteinAndBalancedCalories() {
+        val goal = DailyGoalEntity(kcalTarget = 2000, proteinTarget = 140, fiberTarget = 28, waterTargetMl = 2000)
+        val streak = StreakStats(currentStreak = 5, bestStreak = 5, totalLoggedDays = 5)
+
+        val status = BakeryCompanionEngine.evaluateDailyCompanion(
+            totalKcal = 1950.0,
+            totalProtein = 145.0,
+            totalFiber = 28.0,
+            totalSodiumMg = 1600.0,
+            waterMl = 2000,
+            goal = goal,
+            streak = streak
+        )
+        assertTrue("Expected high score, got ${status.balanceScore}", status.balanceScore >= 90)
+        assertEquals("Golden Crust!", status.moodTitle)
+        assertTrue(status.badgeLabel.contains("5d"))
+    }
+
+    @Test
+    fun computeInsightsComputesAveragesGoalHitsAndBestDay() {
+        val goal = DailyGoalEntity(kcalTarget = 2000, proteinTarget = 140, fiberTarget = 28)
+        val rows = listOf(
+            DailySummaryRow("2026-12-11", 1980.0, 140.0, 210.0, 62.0, 30.0, 1700.0, 4),
+            DailySummaryRow("2026-12-12", 1400.0, 70.0, 180.0, 45.0, 15.0, 2600.0, 3),
+            DailySummaryRow("2026-12-13", 2050.0, 130.0, 225.0, 66.0, 26.0, 1900.0, 4)
+        )
+
+        val insights = BakeryCompanionEngine.computeInsights(rows, goal)
+        assertEquals(3, insights.daysLogged)
+        assertEquals(2, insights.goalHitDays)
+        assertEquals("2026-12-11", insights.bestDayIso)
+        assertTrue(insights.tips.isNotEmpty())
+    }
+}

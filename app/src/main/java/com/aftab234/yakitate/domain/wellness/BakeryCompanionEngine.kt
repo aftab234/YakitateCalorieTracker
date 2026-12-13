@@ -1,0 +1,275 @@
+package com.aftab234.yakitate.domain.wellness
+
+import com.aftab234.yakitate.data.db.DailyGoalEntity
+import com.aftab234.yakitate.data.db.DailySummaryRow
+import java.time.LocalDate
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+enum class CompanionOutfit(
+    val id: String,
+    val label: String,
+    val emoji: String,
+    val requiredLoggedDays: Int,
+    val accentHex: Long,
+    val description: String
+) {
+    CLASSIC(
+        id = "classic",
+        label = "Classic Baker",
+        emoji = "🥐",
+        requiredLoggedDays = 0,
+        accentHex = 0xFFC46D3B,
+        description = "Warm oven-fresh cream apron"
+    ),
+    CHRISTMAS(
+        id = "christmas",
+        label = "Christmas Toque",
+        emoji = "🎄",
+        requiredLoggedDays = 0,
+        accentHex = 0xFFC41E3A,
+        description = "Festive Santa-trimmed baker hat & holly"
+    ),
+    BOLOGNA_AUTUMN(
+        id = "bologna_autumn",
+        label = "Bologna Portico",
+        emoji = "🍂",
+        requiredLoggedDays = 3,
+        accentHex = 0xFFB85428,
+        description = "Unlocks after 3 logged days"
+    ),
+    MATCHA_SPRING(
+        id = "matcha_spring",
+        label = "Matcha Apron",
+        emoji = "🍵",
+        requiredLoggedDays = 7,
+        accentHex = 0xFF2E7D4F,
+        description = "Unlocks after 7 logged days"
+    ),
+    STARLIGHT(
+        id = "starlight",
+        label = "Midnight Baker",
+        emoji = "✨",
+        requiredLoggedDays = 14,
+        accentHex = 0xFF4A5899,
+        description = "Unlocks after 14 logged days"
+    );
+
+    fun isUnlocked(totalLoggedDays: Int): Boolean = totalLoggedDays >= requiredLoggedDays
+
+    companion object {
+        fun fromId(id: String?): CompanionOutfit =
+            entries.firstOrNull { it.id == id } ?: CLASSIC
+    }
+}
+
+data class StreakStats(
+    val currentStreak: Int,
+    val bestStreak: Int,
+    val totalLoggedDays: Int
+)
+
+data class CompanionStatus(
+    val balanceScore: Int,
+    val moodTitle: String,
+    val message: String,
+    val badgeLabel: String
+)
+
+data class PeriodInsights(
+    val daysLogged: Int,
+    val avgKcal: Double,
+    val avgProtein: Double,
+    val avgCarbs: Double,
+    val avgFat: Double,
+    val avgFiber: Double,
+    val avgSodiumMg: Double,
+    val goalHitDays: Int,
+    val bestDayIso: String?,
+    val tips: List<String>
+)
+
+object BakeryCompanionEngine {
+
+    fun computeStreaks(
+        loggedDatesIso: List<String>,
+        today: LocalDate = LocalDate.now()
+    ): StreakStats {
+        val uniqueDates = loggedDatesIso
+            .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+            .distinct()
+            .sorted()
+
+        if (uniqueDates.isEmpty()) {
+            return StreakStats(currentStreak = 0, bestStreak = 0, totalLoggedDays = 0)
+        }
+
+        val dateSet = uniqueDates.toHashSet()
+        // Current streak stays alive if today OR yesterday was logged
+        var anchor = when {
+            today in dateSet -> today
+            today.minusDays(1) in dateSet -> today.minusDays(1)
+            else -> null
+        }
+        var currentStreak = 0
+        while (anchor != null && anchor in dateSet) {
+            currentStreak++
+            anchor = anchor.minusDays(1)
+        }
+
+        var bestStreak = 1
+        var run = 1
+        for (i in 1 until uniqueDates.size) {
+            if (uniqueDates[i] == uniqueDates[i - 1].plusDays(1)) {
+                run++
+                if (run > bestStreak) bestStreak = run
+            } else {
+                run = 1
+            }
+        }
+
+        return StreakStats(
+            currentStreak = currentStreak,
+            bestStreak = maxOf(bestStreak, currentStreak),
+            totalLoggedDays = uniqueDates.size
+        )
+    }
+
+    fun evaluateDailyCompanion(
+        totalKcal: Double,
+        totalProtein: Double,
+        totalFiber: Double,
+        totalSodiumMg: Double,
+        waterMl: Int,
+        goal: DailyGoalEntity,
+        streak: StreakStats
+    ): CompanionStatus {
+        if (totalKcal <= 0.0 && waterMl <= 0) {
+            val streakPart = if (streak.currentStreak > 0) " • ${streak.currentStreak}d streak active" else ""
+            return CompanionStatus(
+                balanceScore = 0,
+                moodTitle = "Oven warming up",
+                message = "Scan a barcode, snap a Mensa tray, or tap Quick Add to start today's bake.",
+                badgeLabel = "Ready$streakPart"
+            )
+        }
+
+        val kcalRatio = if (goal.kcalTarget > 0) totalKcal / goal.kcalTarget else 1.0
+        val proteinPct = (totalProtein / goal.proteinTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+        val fiberPct = (totalFiber / goal.fiberTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+        val waterPct = (waterMl.toDouble() / goal.waterTargetMl.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+        val calorieAccuracy = (1.0 - abs(1.0 - kcalRatio).coerceIn(0.0, 1.0))
+
+        val sodiumPenalty = when {
+            totalSodiumMg > 2600.0 -> 15.0
+            totalSodiumMg > 2300.0 -> 8.0
+            else -> 0.0
+        }
+
+        val rawScore = (
+            calorieAccuracy * 35.0 +
+                proteinPct * 35.0 +
+                fiberPct * 15.0 +
+                waterPct * 15.0 -
+                sodiumPenalty
+            ).roundToInt().coerceIn(5, 100)
+
+        val (moodTitle, message) = when {
+            rawScore >= 85 -> "Golden Crust!" to buildString {
+                append("Great protein (${totalProtein.roundToInt()}g)")
+                if (totalFiber >= 20.0) append(" & fiber (${totalFiber.roundToInt()}g)")
+                append(" today!")
+            }
+            kcalRatio > 1.15 -> "Hearty Portion" to "Calories ran a bit above target—a lighter snack or evening walk helps balance."
+            proteinPct < 0.55 -> "Protein Boost Helpful" to "Add Greek yogurt, eggs, chicken, paneer, or Mensa trota/legumi to hit ${goal.proteinTarget}g."
+            totalSodiumMg > 2300.0 -> "Watch Sodium" to "Sodium passed ${totalSodiumMg.roundToInt()} mg today—pair meals with extra water (${waterMl} ml so far)."
+            waterPct < 0.4 -> "Stay Hydrated" to "Macros look steady! Tap +250 ml water to keep hydration on pace."
+            else -> "Rising Smoothly" to "Balanced intake so far—keep logging meals & water to finish strong."
+        }
+
+        val badgeLabel = if (streak.currentStreak > 0) {
+            "Score $rawScore • 🔥 ${streak.currentStreak}d"
+        } else {
+            "Score $rawScore"
+        }
+
+        return CompanionStatus(
+            balanceScore = rawScore,
+            moodTitle = moodTitle,
+            message = message,
+            badgeLabel = badgeLabel
+        )
+    }
+
+    fun computeInsights(
+        summaries: List<DailySummaryRow>,
+        goal: DailyGoalEntity
+    ): PeriodInsights {
+        val activeDays = summaries.filter { it.mealCount > 0 || it.totalKcal > 0.0 }
+        if (activeDays.isEmpty()) {
+            return PeriodInsights(
+                daysLogged = 0,
+                avgKcal = 0.0,
+                avgProtein = 0.0,
+                avgCarbs = 0.0,
+                avgFat = 0.0,
+                avgFiber = 0.0,
+                avgSodiumMg = 0.0,
+                goalHitDays = 0,
+                bestDayIso = null,
+                tips = listOf("Log a few days of meals to unlock weekly macro, fiber, and sodium insights.")
+            )
+        }
+
+        val n = activeDays.size.toDouble()
+        val avgKcal = activeDays.sumOf { it.totalKcal } / n
+        val avgProtein = activeDays.sumOf { it.totalProtein } / n
+        val avgCarbs = activeDays.sumOf { it.totalCarbs } / n
+        val avgFat = activeDays.sumOf { it.totalFat } / n
+        val avgFiber = activeDays.sumOf { it.totalFiber } / n
+        val avgSodium = activeDays.sumOf { it.totalSodiumMg } / n
+
+        val targetKcal = goal.kcalTarget.coerceAtLeast(1)
+        val goalHitDays = activeDays.count { day ->
+            abs(day.totalKcal - targetKcal) <= targetKcal * 0.15
+        }
+
+        val bestDay = activeDays.maxByOrNull { day ->
+            val calAcc = 1.0 - abs(1.0 - day.totalKcal / targetKcal).coerceIn(0.0, 1.0)
+            val protPct = (day.totalProtein / goal.proteinTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+            val fibPct = (day.totalFiber / goal.fiberTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+            calAcc * 0.4 + protPct * 0.4 + fibPct * 0.2
+        }?.dateIso
+
+        val tips = buildList {
+            if (avgProtein >= goal.proteinTarget * 0.9) {
+                add("Protein consistency is strong (${avgProtein.roundToInt()} g/day vs ${goal.proteinTarget} g target).")
+            } else {
+                add("Average protein is ${avgProtein.roundToInt()} g/day — consider adding Skyr, fiocchi di latte, dal, or Mensa secondi.")
+            }
+            if (avgFiber < goal.fiberTarget * 0.75) {
+                add("Fiber averages ${avgFiber.roundToInt()} g/day — Mensa contorni (verza, misto legumi, broccoli) or whole-wheat roti can lift this.")
+            } else {
+                add("Great fiber habit (${avgFiber.roundToInt()} g/day).")
+            }
+            if (avgSodium > 2300.0) {
+                add("Tracked sodium averages ${avgSodium.roundToInt()} mg/day (above 2,300 mg reference).")
+            } else if (avgSodium > 0.0) {
+                add("Tracked sodium stays balanced at ${avgSodium.roundToInt()} mg/day.")
+            }
+        }
+
+        return PeriodInsights(
+            daysLogged = activeDays.size,
+            avgKcal = avgKcal,
+            avgProtein = avgProtein,
+            avgCarbs = avgCarbs,
+            avgFat = avgFat,
+            avgFiber = avgFiber,
+            avgSodiumMg = avgSodium,
+            goalHitDays = goalHitDays,
+            bestDayIso = bestDay,
+            tips = tips
+        )
+    }
+}

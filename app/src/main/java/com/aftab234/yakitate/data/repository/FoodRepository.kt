@@ -1,8 +1,11 @@
 package com.aftab234.yakitate.data.repository
 
+import android.content.Context
 import android.net.Uri
 import com.aftab234.yakitate.data.db.CuratedFoodSeeder
 import com.aftab234.yakitate.data.db.DailyGoalEntity
+import com.aftab234.yakitate.data.db.DailySummaryRow
+import com.aftab234.yakitate.data.db.FastingSessionEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.ImportResult
@@ -11,15 +14,23 @@ import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.SourceCount
+import com.aftab234.yakitate.data.db.WaterLogEntity
+import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.db.YakitateDao
+import com.aftab234.yakitate.data.exporter.YakitateExporter
 import com.aftab234.yakitate.data.importer.BitePalImportResult
 import com.aftab234.yakitate.data.importer.BitePalImporter
+import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.data.remote.OpenFoodFactsClient
+import com.aftab234.yakitate.data.remote.RecipeUrlImporter
 import com.aftab234.yakitate.data.security.SecureKeyStore
 import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.NaturalMealParser
+import com.aftab234.yakitate.domain.wellness.ParsedMealClause
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -35,8 +46,11 @@ class FoodRepository(
     private val bitePalImporter: BitePalImporter,
     private val offClient: OpenFoodFactsClient,
     private val keyStore: SecureKeyStore,
-    private val plateVision: PlateVisionAnalyzer
+    private val plateVision: PlateVisionAnalyzer,
+    private val recipeUrlImporter: RecipeUrlImporter = RecipeUrlImporter(),
+    appContext: Context? = null
 ) {
+    private val companionPrefs = appContext?.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
     suspend fun initializeDatabase() {
         seeder.seedIfEmpty()
         bundleImporter.importFromAssetIfPresent()
@@ -199,5 +213,128 @@ class FoodRepository(
     suspend fun analyzePlateJpeg(jpegBytes: ByteArray): Result<PlateVisionResult> {
         val configs = keyStore.loadProviderConfigs()
         return plateVision.analyzePlateJpeg(jpegBytes, configs)
+    }
+
+    // Calendar, Insights, Hydration, Fasting, Weight & Companion
+    fun observeDailySummaries(startDateIso: String, endDateIso: String): Flow<List<DailySummaryRow>> =
+        dao.observeDailySummaries(startDateIso, endDateIso)
+
+    fun observeAllLoggedDates(): Flow<List<String>> = dao.observeAllLoggedDates()
+
+    fun observeWaterForDate(dateIso: String): Flow<Int> =
+        dao.observeWaterForDate(dateIso).map { it?.totalMl ?: 0 }
+
+    suspend fun addWaterMl(dateIso: String, deltaMl: Int): Int {
+        val current = dao.getWaterForDate(dateIso)?.totalMl ?: 0
+        val updated = (current + deltaMl).coerceIn(0, 10_000)
+        dao.upsertWaterLog(
+            WaterLogEntity(
+                dateIso = dateIso,
+                totalMl = updated,
+                updatedAtEpochMs = System.currentTimeMillis()
+            )
+        )
+        return updated
+    }
+
+    fun observeWeightEntries(): Flow<List<WeightEntryEntity>> = dao.observeWeightEntries()
+
+    suspend fun saveWeightEntry(dateIso: String, weightKg: Double, note: String) {
+        dao.upsertWeightEntry(
+            WeightEntryEntity(
+                dateIso = dateIso,
+                weightKg = weightKg,
+                note = note.trim(),
+                updatedAtEpochMs = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun deleteWeightEntry(entry: WeightEntryEntity) {
+        dao.deleteWeightEntry(entry)
+    }
+
+    fun observeActiveFast(): Flow<FastingSessionEntity?> = dao.observeActiveFast()
+
+    fun observeRecentFasts(): Flow<List<FastingSessionEntity>> = dao.observeRecentFasts()
+
+    suspend fun startFast(targetHours: Int): Long {
+        val now = System.currentTimeMillis()
+        dao.getActiveFastSnapshot()?.let { active ->
+            dao.updateFast(active.copy(endEpochMs = now))
+        }
+        return dao.insertFast(
+            FastingSessionEntity(
+                startEpochMs = now,
+                endEpochMs = null,
+                targetHours = targetHours.coerceIn(8, 36)
+            )
+        )
+    }
+
+    suspend fun endActiveFast(): Boolean {
+        val active = dao.getActiveFastSnapshot() ?: return false
+        dao.updateFast(active.copy(endEpochMs = System.currentTimeMillis()))
+        return true
+    }
+
+    fun loadSelectedOutfit(): CompanionOutfit =
+        CompanionOutfit.fromId(companionPrefs?.getString("selected_outfit", null))
+
+    fun saveSelectedOutfit(outfit: CompanionOutfit) {
+        companionPrefs?.edit()?.putString("selected_outfit", outfit.id)?.apply()
+    }
+
+    // Export (CSV / JSON)
+    suspend fun exportMealHistoryCsv(context: Context, uri: Uri): Int {
+        val logs = dao.getAllLogs()
+        val csv = YakitateExporter.buildMealHistoryCsv(logs)
+        YakitateExporter.writeTextToUri(context, uri, csv)
+        return logs.size
+    }
+
+    suspend fun exportFullBackupJson(context: Context, uri: Uri): Int {
+        val goal = dao.getDailyGoalSnapshot() ?: DailyGoalEntity()
+        val logs = dao.getAllLogs()
+        val water = dao.getAllWaterLogs()
+        val weights = dao.getAllWeightEntries()
+        val userFoods = dao.getAllUserFoods()
+        val recipes = dao.getAllRecipesWithIngredientsSnapshot()
+        val jsonStr = YakitateExporter.buildFullBackupJson(
+            goal = goal,
+            logs = logs,
+            waterLogs = water,
+            weightEntries = weights,
+            userFoods = userFoods,
+            recipes = recipes
+        )
+        YakitateExporter.writeTextToUri(context, uri, jsonStr)
+        return logs.size
+    }
+
+    // Natural Sentence / Voice Log & Recipe URL Importer
+    suspend fun parseNaturalMealSentence(sentence: String): List<ParsedMealClause> {
+        val catalog = dao.getAllFoodsSnapshot()
+        return NaturalMealParser.parseSentence(sentence, catalog)
+    }
+
+    suspend fun importRecipeFromUrl(url: String): Result<ImportedRecipeDraft> {
+        val catalog = dao.getAllFoodsSnapshot()
+        return recipeUrlImporter.fetchAndParseUrl(url, catalog)
+    }
+
+    suspend fun parseRecipeIngredientText(
+        title: String,
+        servings: Double,
+        rawLines: String
+    ): ImportedRecipeDraft {
+        val catalog = dao.getAllFoodsSnapshot()
+        val lines = rawLines.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        return recipeUrlImporter.parseIngredientLines(
+            title = title,
+            servings = servings,
+            lines = lines,
+            catalog = catalog
+        )
     }
 }

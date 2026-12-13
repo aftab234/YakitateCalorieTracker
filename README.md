@@ -81,12 +81,12 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>📦 External CSV &amp; Offline SQLite</h3>
-      SAF-based <strong>External Import (<code>.csv</code>)</strong> with date/meal mapping &amp; duplicate protection, plus slim offline Italy Open Food Facts / USDA <code>.db</code> bundles via <a href="scripts/build_offline_food_db.py">scripts/build_offline_food_db.py</a>.
+      <h3>🗓️ Calendar, Insights &amp; Baker Companion</h3>
+      Interactive <strong>Monthly Calendar Heatmap</strong> with streak tracking, Daily Balance Score (<code>0–100</code>), unlockable baker outfits, <strong>Hydration</strong> &amp; <strong>Fasting</strong> timers, and a Canvas <strong>Weight Trend Graph</strong>.
     </td>
     <td width="50%" valign="top">
-      <h3>🔒 Strict On-Device Privacy &amp; Updates</h3>
-      All logs, pantry entries, recipes, and cached barcodes live locally in Room SQLite (`yakitate.db`). Vision keys use <strong>AndroidKeyStore (<code>AES-256-GCM</code>)</strong>, and a silent non-blocking <strong>Update Checker</strong> fetches <code>anunfatediteration.me/yakitate_version.json</code>.
+      <h3>📤 Export, Voice Log &amp; Update Checker</h3>
+      One-tap <strong>CSV &amp; JSON Export</strong>, offline <strong>Voice / Sentence Meal Logging</strong>, <strong>Recipe URL Importer</strong>, <strong>External Import</strong>, plus an <strong>automatic startup Update Checker</strong> via <code>anunfatediteration.me</code>.
     </td>
   </tr>
 </table>
@@ -205,16 +205,16 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ Future Features Roadmap
+## 🗺️ What's New in `v1.4.0` &amp; Upcoming Roadmap
 
-Planned releases stay **100% local-first, ad-free, and zero-account** — see the full milestone breakdown in [**`ROADMAP.md`**](ROADMAP.md):
+See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Phase | Planned Capabilities |
+| Area | Status in `v1.4.0` |
 |---|---|
-| **Phase 1 — Portability & Calendar** | One-tap **CSV / JSON Export** button (diary, recipes & Verified Pantry) • **Monthly Calendar View** with streak & goal-adherence heatmap |
-| **Phase 2 — Companion & Habits** | Interactive **Anime Baker Mascot Companion** with seasonal bakery outfits • **Hydration / Water Tracker** • **Intermittent Fasting Timer** (`16:8` / custom) |
-| **Phase 3 — Insights & Smart Log** | **Weight Progress Trend Graph** • **Weekly Pattern Insights & Meal Balance Score** • **Voice / Sentence Logging** • **Recipe URL Importer & Weekly Pantry Planner** |
-| **Phase 4 — Android Integration** | Local **Meal / Water / Fasting Reminders** (`WorkManager`) • **Home-Screen Glance Widgets** |
+| **Export & Calendar** | ✅ **CSV / JSON Export** (`Settings` &amp; `Calendar`) • **Monthly Calendar View &amp; Streak Heatmap** |
+| **Companion & Habits** | ✅ **Baker Companion Card &amp; 5 Outfits** • **Hydration (`ml`) Tracker** • **Intermittent Fasting Timer** |
+| **Insights & Smart Log** | ✅ **Weight Trend Chart** • **7d/30d Insights** • **Voice / Sentence Log** • **Recipe URL Importer** • **Auto Update Check** |
+| **Next Releases** | 🔜 **Weekly Pantry Meal Planner** • **Local `WorkManager` Reminders** • **Home-Screen Glance Widgets** |
 
 ---
 
@@ -227,14 +227,16 @@ YakitateCalorieTracker/
 │   │   ├── curated_foods.json              # 447 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
 │   │   └── curated_recipes.json            # 34 multi-serving regional, Bologna, Mensa & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
-│   │   ├── data/db/                        # Room v2 (MIGRATION_1_2), FTS4 search, seeders & bundle importer
+│   │   ├── data/db/                        # Room v3 (MIGRATION_1_2, MIGRATION_2_3), FTS4 search, wellness DAOs
+│   │   ├── data/exporter/                  # RFC-4180 CSV & full JSON portable backup exporter
 │   │   ├── data/importer/                  # RFC-4180 External CSV parser & deduplicating importer
-│   │   ├── data/remote/                    # Open Food Facts v2 client + anunfatediteration.me Update Checker
+│   │   ├── data/remote/                    # Open Food Facts, Recipe URL JSON-LD importer & Update Checker
 │   │   ├── data/security/                  # AndroidKeyStore AES-256-GCM encrypted BYOK store
 │   │   ├── data/vision/                    # Multi-provider Vision AI client (OpenRouter/Cloudflare/Groq/Gemini)
 │   │   ├── domain/nutrition/               # Canonical NutrientCatalog (sodium/salt, minerals, vitamins A–B12)
 │   │   ├── domain/ocr/                     # Row/column OCR parser, Atwater validator & DB diff engine
-│   │   └── ui/                             # Jetpack Compose Material 3 screens, anime UI kit & ViewModel
+│   │   ├── domain/wellness/                # Baker Companion, streaks, insights & natural sentence parser
+│   │   └── ui/                             # Jetpack Compose M3 screens (Calendar, Insights, Weight, Wardrobe)
 │   └── res/                                # Adaptive + mipmap anime mascot launcher & WebP UI icons
 ├── docs/assets/
 │   ├── yakitate_anime_christmas_banner.png # 1280×640 anime Christmas hero & GitHub Social Preview banner

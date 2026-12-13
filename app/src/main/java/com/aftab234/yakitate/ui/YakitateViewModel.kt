@@ -1,11 +1,14 @@
 package com.aftab234.yakitate.ui
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.data.db.DailyGoalEntity
+import com.aftab234.yakitate.data.db.DailySummaryRow
+import com.aftab234.yakitate.data.db.FastingSessionEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.MealSlot
@@ -13,8 +16,10 @@ import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.SourceCount
+import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.remote.AppUpdateChecker
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
+import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.data.remote.UpdateCheckResult
 import com.aftab234.yakitate.data.repository.BarcodeLookupResult
 import com.aftab234.yakitate.data.repository.FoodRepository
@@ -23,6 +28,10 @@ import com.aftab234.yakitate.data.vision.ProviderConfig
 import com.aftab234.yakitate.domain.ocr.NutritionLabelParser
 import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.ocr.TextElementBox
+import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
+import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.domain.wellness.StreakStats
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,9 +39,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 
 enum class ScanMode(val label: String) {
     BARCODE("Barcode"),
@@ -113,9 +124,46 @@ class YakitateViewModel(
     private val _updateStatusText = MutableStateFlow("Installed: v${BuildConfig.VERSION_NAME}")
     val updateStatusText: StateFlow<String> = _updateStatusText.asStateFlow()
 
+    private val _calendarMonth = MutableStateFlow(YearMonth.now())
+    val calendarMonth: StateFlow<YearMonth> = _calendarMonth.asStateFlow()
+
+    private val _selectedOutfit = MutableStateFlow(repository.loadSelectedOutfit())
+    val selectedOutfit: StateFlow<CompanionOutfit> = _selectedOutfit.asStateFlow()
+
+    private val _exportBusy = MutableStateFlow(false)
+    val exportBusy: StateFlow<Boolean> = _exportBusy.asStateFlow()
+
     init {
         checkForUpdates(manual = false)
     }
+
+    val selectedDateWaterMl: StateFlow<Int> = _selectedDate
+        .flatMapLatest { date -> repository.observeWaterForDate(date.toString()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val monthSummaries: StateFlow<Map<String, DailySummaryRow>> = _calendarMonth
+        .flatMapLatest { ym ->
+            repository.observeDailySummaries(ym.atDay(1).toString(), ym.atEndOfMonth().toString())
+        }
+        .map { rows -> rows.associateBy { it.dateIso } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val last30DaysSummaries: StateFlow<List<DailySummaryRow>> = repository
+        .observeDailySummaries(LocalDate.now().minusDays(29).toString(), LocalDate.now().toString())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val streakStats: StateFlow<StreakStats> = repository.observeAllLoggedDates()
+        .map { dates -> BakeryCompanionEngine.computeStreaks(dates) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StreakStats(0, 0, 0))
+
+    val activeFast: StateFlow<FastingSessionEntity?> = repository.observeActiveFast()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val recentFasts: StateFlow<List<FastingSessionEntity>> = repository.observeRecentFasts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val weightEntries: StateFlow<List<WeightEntryEntity>> = repository.observeWeightEntries()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val dailyLogs: StateFlow<List<FoodLogEntity>> = _selectedDate
         .flatMapLatest { date -> repository.observeLogsForDate(date.toString()) }
@@ -508,6 +556,118 @@ class YakitateViewModel(
         _showUpdateDialog.value = false
         _statusBanner.value = if (version != null) "Skipped v$version update prompt" else null
     }
+
+    fun shiftCalendarMonth(months: Long) {
+        _calendarMonth.value = _calendarMonth.value.plusMonths(months)
+    }
+
+    fun setCalendarMonth(ym: YearMonth) {
+        _calendarMonth.value = ym
+    }
+
+    fun addWater(deltaMl: Int) {
+        viewModelScope.launch {
+            val updated = repository.addWaterMl(_selectedDate.value.toString(), deltaMl)
+            _statusBanner.value = "Hydration updated: $updated ml"
+        }
+    }
+
+    fun startFast(targetHours: Int) {
+        viewModelScope.launch {
+            repository.startFast(targetHours)
+            _statusBanner.value = "Started ${targetHours}h fasting timer"
+        }
+    }
+
+    fun endActiveFast() {
+        viewModelScope.launch {
+            if (repository.endActiveFast()) {
+                _statusBanner.value = "Completed fasting session"
+            }
+        }
+    }
+
+    fun saveWeight(weightKg: Double, note: String = "") {
+        if (weightKg <= 0.0) return
+        viewModelScope.launch {
+            repository.saveWeightEntry(_selectedDate.value.toString(), weightKg, note)
+            _statusBanner.value = "Logged weight: ${String.format("%.1f", weightKg)} kg"
+        }
+    }
+
+    fun deleteWeight(entry: WeightEntryEntity) {
+        viewModelScope.launch {
+            repository.deleteWeightEntry(entry)
+        }
+    }
+
+    fun selectOutfit(outfit: CompanionOutfit) {
+        _selectedOutfit.value = outfit
+        repository.saveSelectedOutfit(outfit)
+    }
+
+    fun exportCsvToUri(context: Context, uri: Uri) {
+        if (_exportBusy.value) return
+        viewModelScope.launch {
+            _exportBusy.value = true
+            runCatching {
+                repository.exportMealHistoryCsv(context, uri)
+            }.onSuccess { count ->
+                _statusBanner.value = "Exported $count meal log(s) to CSV"
+            }.onFailure { err ->
+                _statusBanner.value = "CSV export failed: ${err.message}"
+            }
+            _exportBusy.value = false
+        }
+    }
+
+    fun exportJsonBackupToUri(context: Context, uri: Uri) {
+        if (_exportBusy.value) return
+        viewModelScope.launch {
+            _exportBusy.value = true
+            runCatching {
+                repository.exportFullBackupJson(context, uri)
+            }.onSuccess { count ->
+                _statusBanner.value = "Exported full backup ($count logs)"
+            }.onFailure { err ->
+                _statusBanner.value = "Backup export failed: ${err.message}"
+            }
+            _exportBusy.value = false
+        }
+    }
+
+    suspend fun parseNaturalMeal(sentence: String): List<ParsedMealClause> =
+        repository.parseNaturalMealSentence(sentence)
+
+    fun logParsedMealClauses(clauses: List<ParsedMealClause>, slot: MealSlot) {
+        viewModelScope.launch {
+            val dateIso = _selectedDate.value.toString()
+            var loggedCount = 0
+            clauses.forEach { clause ->
+                val food = clause.matchedFood ?: return@forEach
+                val grams = clause.estimatedGrams.coerceAtLeast(1.0)
+                repository.logFood(
+                    dateIso = dateIso,
+                    mealSlot = slot.name,
+                    food = food,
+                    grams = grams,
+                    origin = "VOICE_TEXT"
+                )
+                loggedCount++
+            }
+            if (loggedCount > 0) {
+                _statusBanner.value = "Logged $loggedCount item(s) to ${slot.label}"
+            } else {
+                _statusBanner.value = "No matching foods found in pantry for that sentence"
+            }
+        }
+    }
+
+    suspend fun importRecipeUrl(url: String): Result<ImportedRecipeDraft> =
+        repository.importRecipeFromUrl(url)
+
+    suspend fun parsePastedRecipe(title: String, servings: Double, rawLines: String): ImportedRecipeDraft =
+        repository.parseRecipeIngredientText(title, servings, rawLines)
 
     private fun defaultMealSlot(): MealSlot {
         val hour = java.time.LocalTime.now().hour
