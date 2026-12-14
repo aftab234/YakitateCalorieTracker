@@ -11,6 +11,9 @@ import com.aftab234.yakitate.data.db.DailySummaryRow
 import com.aftab234.yakitate.data.db.FastingSessionEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
+import com.aftab234.yakitate.data.db.MealPresetEntity
+import com.aftab234.yakitate.data.db.MealPresetItemEntity
+import com.aftab234.yakitate.data.db.MealPresetWithItems
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
@@ -34,10 +37,12 @@ import com.aftab234.yakitate.domain.ocr.TextElementBox
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.domain.wellness.StreakStats
 import com.aftab234.yakitate.ui.i18n.AppLanguage
+import com.aftab234.yakitate.work.ReminderSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -151,6 +156,9 @@ class YakitateViewModel(
     private val _appLanguage = MutableStateFlow(repository.loadAppLanguage())
     val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
 
+    private val _reminderSettings = MutableStateFlow(repository.loadReminderSettings())
+    val reminderSettings: StateFlow<ReminderSettings> = _reminderSettings.asStateFlow()
+
     private val _exportBusy = MutableStateFlow(false)
     val exportBusy: StateFlow<Boolean> = _exportBusy.asStateFlow()
 
@@ -171,6 +179,13 @@ class YakitateViewModel(
 
     val last30DaysSummaries: StateFlow<List<DailySummaryRow>> = repository
         .observeDailySummaries(LocalDate.now().minusDays(29).toString(), LocalDate.now().toString())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val last30DaysLogs: StateFlow<List<FoodLogEntity>> = repository
+        .observeLogsInRange(LocalDate.now().minusDays(29).toString(), LocalDate.now().toString())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val mealPresets: StateFlow<List<MealPresetWithItems>> = repository.observeMealPresets()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val streakStats: StateFlow<StreakStats> = repository.observeAllLoggedDates()
@@ -695,6 +710,132 @@ class YakitateViewModel(
     fun setAppLanguage(language: AppLanguage) {
         _appLanguage.value = language
         repository.saveAppLanguage(language)
+    }
+
+    fun updateReminderSettings(settings: ReminderSettings) {
+        _reminderSettings.value = settings
+        repository.saveReminderSettings(settings)
+        _statusBanner.value = "Updated local notification reminders"
+    }
+
+    fun saveLogsAsPreset(name: String, slot: MealSlot, slotLogs: List<FoodLogEntity>) {
+        if (slotLogs.isEmpty()) return
+        viewModelScope.launch {
+            val items = slotLogs.map { log ->
+                MealPresetItemEntity(
+                    foodItemId = log.foodItemId,
+                    name = log.name,
+                    grams = log.grams,
+                    kcal = log.kcal,
+                    protein = log.protein,
+                    carbs = log.carbs,
+                    fat = log.fat,
+                    fiber = log.fiber,
+                    sugars = log.sugars,
+                    saturatedFat = log.saturatedFat,
+                    salt = log.salt,
+                    sodiumMg = log.sodiumMg,
+                    extraNutrientsJson = log.extraNutrientsJson
+                )
+            }
+            repository.saveMealPreset(name, slot.name, items)
+            _statusBanner.value = "Saved favorite preset: ${name.trim()}"
+        }
+    }
+
+    fun saveFoodsAsPreset(name: String, slot: MealSlot, foods: List<FoodItemEntity>) {
+        if (foods.isEmpty()) return
+        viewModelScope.launch {
+            val items = foods.map { f ->
+                val g = f.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
+                val factor = g / 100.0
+                MealPresetItemEntity(
+                    foodItemId = f.id.takeIf { it > 0L },
+                    name = if (f.brand.isNotBlank()) "${f.name} (${f.brand})" else f.name,
+                    grams = g,
+                    kcal = f.kcalPer100g * factor,
+                    protein = f.proteinPer100g * factor,
+                    carbs = f.carbsPer100g * factor,
+                    fat = f.fatPer100g * factor,
+                    fiber = f.fiberPer100g * factor,
+                    sugars = f.sugarsPer100g * factor,
+                    saturatedFat = f.saturatedFatPer100g * factor,
+                    salt = f.saltPer100g * factor,
+                    sodiumMg = f.sodiumMgPer100g * factor,
+                    extraNutrientsJson = f.extraNutrientsJson
+                )
+            }
+            repository.saveMealPreset(name, slot.name, items)
+            _statusBanner.value = "Saved favorite tray: ${name.trim()}"
+        }
+    }
+
+    fun deleteMealPreset(preset: MealPresetEntity) {
+        viewModelScope.launch {
+            repository.deleteMealPreset(preset)
+        }
+    }
+
+    fun logMealPreset(preset: MealPresetWithItems, slot: MealSlot) {
+        viewModelScope.launch {
+            val count = repository.logMealPreset(_selectedDate.value.toString(), slot.name, preset)
+            if (count > 0) {
+                _statusBanner.value = "Logged ${preset.preset.name} ($count items) to ${slot.label}"
+            }
+        }
+    }
+
+    fun copyYesterdayMeal(slot: MealSlot) {
+        viewModelScope.launch {
+            val targetDate = _selectedDate.value
+            val sourceDate = targetDate.minusDays(1)
+            val count = repository.copyMealSlotFromDate(
+                sourceDateIso = sourceDate.toString(),
+                targetDateIso = targetDate.toString(),
+                mealSlot = slot.name
+            )
+            _statusBanner.value = if (count > 0) {
+                "Copied $count item(s) from ${sourceDate} (${slot.label})"
+            } else {
+                "Nothing logged for ${slot.label} on $sourceDate"
+            }
+        }
+    }
+
+    fun logPlannedMeal(planned: PlannedMeal, targetSlot: MealSlot = planned.slot) {
+        if (planned.items.isEmpty()) return
+        viewModelScope.launch {
+            val dateIso = _selectedDate.value.toString()
+            planned.items.forEach { p ->
+                repository.logFood(
+                    dateIso = dateIso,
+                    mealSlot = targetSlot.name,
+                    food = p.food,
+                    grams = p.grams,
+                    origin = "MEAL_PLANNER"
+                )
+            }
+            _statusBanner.value = "Logged planned ${targetSlot.label} (${planned.items.size} items)"
+        }
+    }
+
+    fun exportPdfReportToUri(context: Context, uri: Uri, daysWindow: Int, isItalian: Boolean) {
+        if (_exportBusy.value) return
+        viewModelScope.launch {
+            _exportBusy.value = true
+            runCatching {
+                repository.exportTrendsPdfReport(context, uri, daysWindow, isItalian)
+            }.onSuccess { ok ->
+                _statusBanner.value = if (ok) {
+                    "Exported ${daysWindow}-day nutrition PDF report"
+                } else {
+                    "Could not write PDF report"
+                }
+            }.onFailure { err ->
+                _statusBanner.value = "PDF export failed: ${err.message}"
+            }
+            _exportBusy.value = false
+        }
     }
 
     fun logMensaTray(items: List<FoodItemEntity>, mealSlot: MealSlot) {

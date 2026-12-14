@@ -1,5 +1,7 @@
 package com.aftab234.yakitate.ui.settings
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -68,9 +70,13 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.ui.components.TargetCalculatorDialog
+import com.aftab234.yakitate.ui.components.avatarRes
 import com.aftab234.yakitate.ui.i18n.AppLanguage
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
+import com.aftab234.yakitate.work.ReminderSettings
+import com.aftab234.yakitate.work.YakitateReminderWorker
 import java.time.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -78,6 +84,8 @@ import java.time.LocalDate
 fun SettingsScreen(
     dailyGoal: DailyGoalEntity,
     latestWeightKg: Double? = null,
+    selectedOutfit: CompanionOutfit = CompanionOutfit.CLASSIC,
+    reminderSettings: ReminderSettings = ReminderSettings(),
     providers: List<ProviderConfig>,
     verifiedCount: Int,
     sourceCounts: List<SourceCount>,
@@ -88,6 +96,7 @@ fun SettingsScreen(
     availableUpdate: AppUpdateInfo?,
     appLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onUpdateReminderSettings: (ReminderSettings) -> Unit = {},
     onSaveDailyGoal: (DailyGoalEntity) -> Unit,
     onUpdateProviders: (List<ProviderConfig>) -> Unit,
     onImportBundleUri: (android.net.Uri) -> Unit,
@@ -132,6 +141,31 @@ fun SettingsScreen(
         if (uri != null) onExportJsonBackupUri(uri)
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var pendingReminderAfterPerm by remember { mutableStateOf<ReminderSettings?>(null) }
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val pending = pendingReminderAfterPerm
+        pendingReminderAfterPerm = null
+        if (granted && pending != null) {
+            onUpdateReminderSettings(pending)
+        }
+    }
+
+    fun applyReminderUpdate(next: ReminderSettings) {
+        val turningOnAny = next.lunchEnabled || next.dinnerEnabled || next.hydrationEnabled
+        if (turningOnAny &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !YakitateReminderWorker.hasNotificationPermission(context)
+        ) {
+            pendingReminderAfterPerm = next
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onUpdateReminderSettings(next)
+        }
+    }
+
     val totalFoods = sourceCounts.sumOf { it.total }
 
     LazyColumn(
@@ -154,7 +188,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.mascot_avatar),
+                        painter = painterResource(id = selectedOutfit.avatarRes()),
                         contentDescription = "Yakitate Bakery Chef Mascot",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -357,6 +391,44 @@ fun SettingsScreen(
                             }
                         )
                     }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(s.remindersTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        s.remindersSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    ReminderToggleRow(
+                        label = s.lunchReminderLabel,
+                        checked = reminderSettings.lunchEnabled,
+                        onCheckedChange = { applyReminderUpdate(reminderSettings.copy(lunchEnabled = it)) }
+                    )
+                    ReminderToggleRow(
+                        label = s.dinnerReminderLabel,
+                        checked = reminderSettings.dinnerEnabled,
+                        onCheckedChange = { applyReminderUpdate(reminderSettings.copy(dinnerEnabled = it)) }
+                    )
+                    ReminderToggleRow(
+                        label = s.hydrationReminderLabel,
+                        checked = reminderSettings.hydrationEnabled,
+                        onCheckedChange = { applyReminderUpdate(reminderSettings.copy(hydrationEnabled = it)) }
+                    )
+                    ReminderToggleRow(
+                        label = s.fastingReminderLabel,
+                        checked = reminderSettings.fastingAlertEnabled,
+                        onCheckedChange = { applyReminderUpdate(reminderSettings.copy(fastingAlertEnabled = it)) }
+                    )
                 }
             }
         }
@@ -687,5 +759,28 @@ private fun ProviderConfigRow(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReminderToggleRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }

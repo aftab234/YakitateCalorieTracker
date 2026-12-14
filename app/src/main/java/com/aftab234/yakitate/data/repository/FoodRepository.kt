@@ -9,6 +9,9 @@ import com.aftab234.yakitate.data.db.FastingSessionEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.ImportResult
+import com.aftab234.yakitate.data.db.MealPresetEntity
+import com.aftab234.yakitate.data.db.MealPresetItemEntity
+import com.aftab234.yakitate.data.db.MealPresetWithItems
 import com.aftab234.yakitate.data.db.OfflineBundleImporter
 import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
@@ -27,16 +30,22 @@ import com.aftab234.yakitate.data.security.SecureKeyStore
 import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.data.exporter.NutritionPdfReportExporter
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
+import com.aftab234.yakitate.domain.wellness.NutritionTrendsAnalyzer
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
 import com.aftab234.yakitate.ui.i18n.AppLanguage
+import com.aftab234.yakitate.ui.widget.YakitateWidgetProvider
+import com.aftab234.yakitate.work.ReminderSettings
+import com.aftab234.yakitate.work.YakitateReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 sealed interface BarcodeLookupResult {
     data class Hit(val food: FoodItemEntity, val fromLocalCache: Boolean) : BarcodeLookupResult
@@ -54,7 +63,8 @@ class FoodRepository(
     private val recipeUrlImporter: RecipeUrlImporter = RecipeUrlImporter(),
     appContext: Context? = null
 ) {
-    private val companionPrefs = appContext?.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
+    private val appCtx: Context? = appContext?.applicationContext
+    private val companionPrefs = appCtx?.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
     suspend fun initializeDatabase() {
         seeder.seedIfEmpty()
         bundleImporter.importFromAssetIfPresent()
@@ -68,6 +78,7 @@ class FoodRepository(
 
     suspend fun saveDailyGoal(goal: DailyGoalEntity) {
         dao.upsertDailyGoal(goal.copy(id = 1))
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     fun searchFoods(query: String, verifiedOnly: Boolean): Flow<List<FoodItemEntity>> {
@@ -179,18 +190,22 @@ class FoodRepository(
                 entryOrigin = origin
             )
         )
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     suspend fun insertDirectLog(log: FoodLogEntity) {
         dao.insertLog(log)
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     suspend fun updateLog(log: FoodLogEntity) {
         dao.updateLog(log)
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     suspend fun deleteLog(log: FoodLogEntity) {
         dao.deleteLog(log)
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     suspend fun saveRecipe(recipe: RecipeEntity, ingredients: List<RecipeIngredientEntity>): Long {
@@ -254,6 +269,7 @@ class FoodRepository(
                 updatedAtEpochMs = System.currentTimeMillis()
             )
         )
+        YakitateWidgetProvider.requestRefresh(appCtx)
         return updated
     }
 
@@ -279,22 +295,32 @@ class FoodRepository(
     fun observeRecentFasts(): Flow<List<FastingSessionEntity>> = dao.observeRecentFasts()
 
     suspend fun startFast(targetHours: Int): Long {
+        val clampedHours = targetHours.coerceIn(8, 36)
         val now = System.currentTimeMillis()
         dao.getActiveFastSnapshot()?.let { active ->
             dao.updateFast(active.copy(endEpochMs = now))
         }
-        return dao.insertFast(
+        val id = dao.insertFast(
             FastingSessionEntity(
                 startEpochMs = now,
                 endEpochMs = null,
-                targetHours = targetHours.coerceIn(8, 36)
+                targetHours = clampedHours
             )
         )
+        appCtx?.let {
+            YakitateReminderScheduler.scheduleFastingCompletion(
+                it,
+                clampedHours,
+                loadReminderSettings().fastingAlertEnabled
+            )
+        }
+        return id
     }
 
     suspend fun endActiveFast(): Boolean {
         val active = dao.getActiveFastSnapshot() ?: return false
         dao.updateFast(active.copy(endEpochMs = System.currentTimeMillis()))
+        appCtx?.let { YakitateReminderScheduler.cancelFastingCompletion(it) }
         return true
     }
 
@@ -307,6 +333,7 @@ class FoodRepository(
 
     fun saveSelectedOutfit(outfit: CompanionOutfit) {
         companionPrefs?.edit()?.putString("selected_outfit", outfit.id)?.apply()
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     fun loadAppLanguage(): AppLanguage =
@@ -314,6 +341,139 @@ class FoodRepository(
 
     fun saveAppLanguage(language: AppLanguage) {
         companionPrefs?.edit()?.putString("app_language", language.code)?.apply()
+        YakitateWidgetProvider.requestRefresh(appCtx)
+    }
+
+    fun loadReminderSettings(): ReminderSettings {
+        val prefs = companionPrefs ?: return ReminderSettings()
+        return ReminderSettings(
+            lunchEnabled = prefs.getBoolean("rem_lunch_on", false),
+            lunchHour = prefs.getInt("rem_lunch_hr", 12),
+            lunchMinute = prefs.getInt("rem_lunch_min", 45),
+            dinnerEnabled = prefs.getBoolean("rem_dinner_on", false),
+            dinnerHour = prefs.getInt("rem_dinner_hr", 19),
+            dinnerMinute = prefs.getInt("rem_dinner_min", 45),
+            hydrationEnabled = prefs.getBoolean("rem_hydration_on", false),
+            fastingAlertEnabled = prefs.getBoolean("rem_fasting_on", true)
+        )
+    }
+
+    fun saveReminderSettings(settings: ReminderSettings) {
+        companionPrefs?.edit()
+            ?.putBoolean("rem_lunch_on", settings.lunchEnabled)
+            ?.putInt("rem_lunch_hr", settings.lunchHour)
+            ?.putInt("rem_lunch_min", settings.lunchMinute)
+            ?.putBoolean("rem_dinner_on", settings.dinnerEnabled)
+            ?.putInt("rem_dinner_hr", settings.dinnerHour)
+            ?.putInt("rem_dinner_min", settings.dinnerMinute)
+            ?.putBoolean("rem_hydration_on", settings.hydrationEnabled)
+            ?.putBoolean("rem_fasting_on", settings.fastingAlertEnabled)
+            ?.apply()
+        appCtx?.let { YakitateReminderScheduler.applySchedule(it, settings) }
+    }
+
+    // Saved Meal Presets & Copy Yesterday
+    fun observeMealPresets(): Flow<List<MealPresetWithItems>> = dao.observeMealPresetsWithItems()
+
+    suspend fun saveMealPreset(name: String, defaultMealSlot: String, items: List<MealPresetItemEntity>): Long {
+        return dao.saveMealPresetWithItems(
+            MealPresetEntity(
+                name = name.trim().ifBlank { "Saved Meal" },
+                defaultMealSlot = defaultMealSlot,
+                updatedAtEpochMs = System.currentTimeMillis()
+            ),
+            items
+        )
+    }
+
+    suspend fun deleteMealPreset(preset: MealPresetEntity) {
+        dao.deleteMealPreset(preset)
+    }
+
+    suspend fun logMealPreset(dateIso: String, mealSlot: String, preset: MealPresetWithItems): Int {
+        if (preset.items.isEmpty()) return 0
+        val now = System.currentTimeMillis()
+        val logs = preset.items.map { item ->
+            FoodLogEntity(
+                dateIso = dateIso,
+                mealSlot = mealSlot,
+                foodItemId = item.foodItemId,
+                name = item.name,
+                grams = item.grams,
+                kcal = item.kcal,
+                protein = item.protein,
+                carbs = item.carbs,
+                fat = item.fat,
+                fiber = item.fiber,
+                sugars = item.sugars,
+                saturatedFat = item.saturatedFat,
+                salt = item.salt,
+                sodiumMg = item.sodiumMg,
+                extraNutrientsJson = item.extraNutrientsJson,
+                loggedAtEpochMs = now,
+                entryOrigin = "PRESET:${preset.preset.name}"
+            )
+        }
+        dao.insertLogs(logs)
+        YakitateWidgetProvider.requestRefresh(appCtx)
+        return logs.size
+    }
+
+    suspend fun copyMealSlotFromDate(
+        sourceDateIso: String,
+        targetDateIso: String,
+        mealSlot: String
+    ): Int {
+        val prevLogs = dao.getLogsForDateSnapshot(sourceDateIso).filter { it.mealSlot == mealSlot }
+        if (prevLogs.isEmpty()) return 0
+        val now = System.currentTimeMillis()
+        val copied = prevLogs.map {
+            it.copy(
+                id = 0,
+                dateIso = targetDateIso,
+                loggedAtEpochMs = now,
+                entryOrigin = "COPIED_PREV_DAY"
+            )
+        }
+        dao.insertLogs(copied)
+        YakitateWidgetProvider.requestRefresh(appCtx)
+        return copied.size
+    }
+
+    fun observeLogsInRange(startDateIso: String, endDateIso: String): Flow<List<FoodLogEntity>> =
+        dao.observeLogsInRange(startDateIso, endDateIso)
+
+    suspend fun exportTrendsPdfReport(
+        context: Context,
+        uri: Uri,
+        daysWindow: Int,
+        isItalian: Boolean
+    ): Boolean {
+        val end = LocalDate.now()
+        val start = end.minusDays((daysWindow - 1).toLong().coerceAtLeast(0L))
+        val logs = dao.getLogsInRangeSnapshot(start.toString(), end.toString())
+        val summaries = logs.groupBy { it.dateIso }.map { (date, dayLogs) ->
+            DailySummaryRow(
+                dateIso = date,
+                totalKcal = dayLogs.sumOf { it.kcal },
+                totalProtein = dayLogs.sumOf { it.protein },
+                totalCarbs = dayLogs.sumOf { it.carbs },
+                totalFat = dayLogs.sumOf { it.fat },
+                totalFiber = dayLogs.sumOf { it.fiber },
+                totalSodiumMg = dayLogs.sumOf { if (it.sodiumMg > 0.0) it.sodiumMg else it.salt * 400.0 },
+                mealCount = dayLogs.size
+            )
+        }
+        val goal = dao.getDailyGoalSnapshot() ?: DailyGoalEntity()
+        val latestWeight = dao.getAllWeightEntries().firstOrNull()?.weightKg
+        val report = NutritionTrendsAnalyzer.analyze(
+            logsInWindow = logs,
+            summariesInWindow = summaries,
+            goal = goal,
+            latestWeightKg = latestWeight,
+            daysWindow = daysWindow
+        )
+        return NutritionPdfReportExporter.exportToUri(context, uri, report, goal, isItalian = isItalian)
     }
 
     // Export (CSV / JSON)

@@ -70,6 +70,7 @@ fun MensaTrayBuilderDialog(
     mensaFoods: List<FoodItemEntity>,
     defaultMealSlot: MealSlot,
     onDismiss: () -> Unit,
+    onSavePreset: ((String, MealSlot, List<FoodItemEntity>) -> Unit)? = null,
     onConfirmLogTray: (List<FoodItemEntity>, MealSlot) -> Unit
 ) {
     val s = LocalAppStrings.current
@@ -94,6 +95,7 @@ fun MensaTrayBuilderDialog(
     val selectedExtraIds = remember { mutableStateMapOf<Long, Boolean>() }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     var activePicker by remember { mutableStateOf<CoursePickerTarget?>(null) }
+    var showSaveTrayDialog by remember { mutableStateOf(false) }
 
     val chosenItems = remember(trayMode, selectedPrimo, selectedSecondo, selectedContorno, selectedExtraIds.toMap(), extras) {
         buildList {
@@ -269,9 +271,28 @@ fun MensaTrayBuilderDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(s.cancel) }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (onSavePreset != null && chosenItems.isNotEmpty()) {
+                    TextButton(onClick = { showSaveTrayDialog = true }) {
+                        Text(if (s.isItalian) "Salva Preferito" else "Save Favorite")
+                    }
+                }
+                TextButton(onClick = onDismiss) { Text(s.cancel) }
+            }
         }
     )
+
+    if (showSaveTrayDialog && onSavePreset != null) {
+        SavePresetNameDialog(
+            initialName = "Mensa ${trayMode.name.lowercase().replace('_', ' ')}",
+            itemCount = chosenItems.size,
+            onDismiss = { showSaveTrayDialog = false },
+            onSave = { name ->
+                onSavePreset(name, mealSlot, chosenItems)
+                showSaveTrayDialog = false
+            }
+        )
+    }
 
     activePicker?.let { target ->
         val (title, list) = when (target) {

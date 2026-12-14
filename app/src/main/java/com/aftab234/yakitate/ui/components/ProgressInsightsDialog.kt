@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui.components
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -47,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -60,10 +65,13 @@ import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.DailySummaryRow
+import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.NutritionTrendsAnalyzer
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.domain.wellness.TopContributor
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -72,6 +80,7 @@ import kotlin.math.roundToInt
 fun ProgressInsightsDialog(
     initialTab: Int = 0,
     last30DaysSummaries: List<DailySummaryRow>,
+    last30DaysLogs: List<FoodLogEntity> = emptyList(),
     goal: DailyGoalEntity,
     streakStats: StreakStats,
     weightEntries: List<WeightEntryEntity>,
@@ -79,6 +88,7 @@ fun ProgressInsightsDialog(
     onSaveWeight: (Double, String) -> Unit,
     onDeleteWeight: (WeightEntryEntity) -> Unit,
     onSelectOutfit: (CompanionOutfit) -> Unit,
+    onExportPdfReportUri: ((Uri, Int) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val s = LocalAppStrings.current
@@ -106,7 +116,14 @@ fun ProgressInsightsDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     when (activeTab) {
-                        0 -> InsightsTabContent(last30DaysSummaries, goal, streakStats)
+                        0 -> InsightsTabContent(
+                            last30DaysSummaries = last30DaysSummaries,
+                            last30DaysLogs = last30DaysLogs,
+                            goal = goal,
+                            streakStats = streakStats,
+                            latestWeightKg = weightEntries.firstOrNull()?.weightKg,
+                            onExportPdfReportUri = onExportPdfReportUri
+                        )
                         1 -> WeightTabContent(
                             entries = weightEntries,
                             targetWeightKg = goal.targetWeightKg,
@@ -128,33 +145,74 @@ fun ProgressInsightsDialog(
     )
 }
 
+private enum class ContributorDimension {
+    CALORIES,
+    SODIUM,
+    PROTEIN
+}
+
 @Composable
 private fun InsightsTabContent(
     last30DaysSummaries: List<DailySummaryRow>,
+    last30DaysLogs: List<FoodLogEntity>,
     goal: DailyGoalEntity,
-    streakStats: StreakStats
+    streakStats: StreakStats,
+    latestWeightKg: Double?,
+    onExportPdfReportUri: ((Uri, Int) -> Unit)?
 ) {
     val s = LocalAppStrings.current
     var daysWindow by remember { mutableIntStateOf(7) }
+    var contributorDim by remember { mutableStateOf(ContributorDimension.CALORIES) }
     val cutoff = remember(daysWindow) { LocalDate.now().minusDays((daysWindow - 1).toLong()).toString() }
     val windowRows = remember(last30DaysSummaries, cutoff) {
         last30DaysSummaries.filter { it.dateIso >= cutoff }
     }
+    val windowLogs = remember(last30DaysLogs, cutoff) {
+        last30DaysLogs.filter { it.dateIso >= cutoff }
+    }
     val insights = remember(windowRows, goal, s.isItalian) {
         BakeryCompanionEngine.computeInsights(windowRows, goal, isItalian = s.isItalian)
     }
+    val trends = remember(windowLogs, windowRows, goal, latestWeightKg, daysWindow) {
+        NutritionTrendsAnalyzer.analyze(
+            logsInWindow = windowLogs,
+            summariesInWindow = windowRows,
+            goal = goal,
+            latestWeightKg = latestWeightKg,
+            daysWindow = daysWindow
+        )
+    }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(
-            selected = daysWindow == 7,
-            onClick = { daysWindow = 7 },
-            label = { Text(s.range7Days) }
-        )
-        FilterChip(
-            selected = daysWindow == 30,
-            onClick = { daysWindow = 30 },
-            label = { Text(s.range30Days) }
-        )
+    val pdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) onExportPdfReportUri?.invoke(uri, daysWindow)
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = daysWindow == 7,
+                onClick = { daysWindow = 7 },
+                label = { Text(s.range7Days) }
+            )
+            FilterChip(
+                selected = daysWindow == 30,
+                onClick = { daysWindow = 30 },
+                label = { Text(s.range30Days) }
+            )
+        }
+        if (onExportPdfReportUri != null) {
+            TextButton(onClick = { pdfLauncher.launch("yakitate-report-${daysWindow}d-${LocalDate.now()}.pdf") }) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(if (s.isItalian) "PDF" else "PDF")
+            }
+        }
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,13 +220,60 @@ private fun InsightsTabContent(
         MetricBox(s.goalHitDays, "${insights.goalHitDays} / ${insights.daysLogged}", Modifier.weight(1f))
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetricBox(s.avgProtein, "${insights.avgProtein.roundToInt()} g", Modifier.weight(1f))
+        val protVal = trends.proteinPerKg?.let { "${insights.avgProtein.roundToInt()}g ($it/kg)" }
+            ?: "${insights.avgProtein.roundToInt()} g"
+        MetricBox(s.avgProtein, protVal, Modifier.weight(1f))
         MetricBox(s.avgFiber, "${insights.avgFiber.roundToInt()} g", Modifier.weight(1f))
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val cfLabel = if (s.isItalian) "Media C / G" else "Avg Carbs / Fat"
         MetricBox(cfLabel, "${insights.avgCarbs.roundToInt()}g / ${insights.avgFat.roundToInt()}g", Modifier.weight(1f))
         MetricBox(s.avgSodium, "${insights.avgSodiumMg.roundToInt()} mg", Modifier.weight(1f))
+    }
+
+    if (trends.dailyBars.isNotEmpty()) {
+        TrendsBarChart(bars = trends.dailyBars, kcalTarget = goal.kcalTarget, isItalian = s.isItalian)
+    }
+
+    if (windowLogs.isNotEmpty()) {
+        Card(
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(s.topContributorsTitle, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = contributorDim == ContributorDimension.CALORIES,
+                        onClick = { contributorDim = ContributorDimension.CALORIES },
+                        label = { Text("kcal") }
+                    )
+                    FilterChip(
+                        selected = contributorDim == ContributorDimension.SODIUM,
+                        onClick = { contributorDim = ContributorDimension.SODIUM },
+                        label = { Text(if (s.isItalian) "Sodio" else "Sodium") }
+                    )
+                    FilterChip(
+                        selected = contributorDim == ContributorDimension.PROTEIN,
+                        onClick = { contributorDim = ContributorDimension.PROTEIN },
+                        label = { Text(s.protein) }
+                    )
+                }
+                val (list, unit) = when (contributorDim) {
+                    ContributorDimension.CALORIES -> trends.topCalories to "kcal"
+                    ContributorDimension.SODIUM -> trends.topSodium to "mg"
+                    ContributorDimension.PROTEIN -> trends.topProtein to "g"
+                }
+                if (list.isEmpty()) {
+                    Text("—", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    list.forEachIndexed { idx, item ->
+                        ContributorRow(index = idx + 1, item = item, unit = unit)
+                    }
+                }
+            }
+        }
     }
 
     Card(
@@ -189,6 +294,80 @@ private fun InsightsTabContent(
             )
             insights.tips.forEach { tip ->
                 Text("• $tip", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributorRow(index: Int, item: TopContributor, unit: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "$index. ${item.name.substringBefore(" (")}",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            "${item.totalValue.roundToInt()} $unit (${item.sharePercent}%)",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@Composable
+private fun TrendsBarChart(bars: List<DailySummaryRow>, kcalTarget: Int, isItalian: Boolean) {
+    val barColor = MaterialTheme.colorScheme.primary
+    val overColor = MaterialTheme.colorScheme.error
+    val targetLineColor = MaterialTheme.colorScheme.tertiary
+    val recent = remember(bars) { bars.takeLast(14) }
+    val maxVal = remember(recent, kcalTarget) {
+        maxOf(kcalTarget.toDouble() * 1.15, recent.maxOfOrNull { it.totalKcal } ?: 2000.0, 500.0)
+    }
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (isItalian) "Calorie giornaliere (ultimi ${recent.size} giorni)" else "Daily Calories (last ${recent.size} logged days)",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(78.dp)
+            ) {
+                val count = recent.size.coerceAtLeast(1)
+                val slotW = size.width / count
+                val barW = (slotW * 0.62f).coerceAtLeast(4f)
+                val targetY = size.height - ((kcalTarget.toDouble() / maxVal).toFloat().coerceIn(0f, 1f) * size.height)
+                drawLine(
+                    color = targetLineColor,
+                    start = Offset(0f, targetY),
+                    end = Offset(size.width, targetY),
+                    strokeWidth = 2f,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+                )
+                recent.forEachIndexed { i, row ->
+                    val frac = (row.totalKcal / maxVal).toFloat().coerceIn(0.03f, 1f)
+                    val h = frac * size.height
+                    val left = i * slotW + (slotW - barW) / 2f
+                    val color = if (row.totalKcal > kcalTarget * 1.15) overColor else barColor
+                    drawRect(
+                        color = color,
+                        topLeft = Offset(left, size.height - h),
+                        size = Size(barW, h)
+                    )
+                }
             }
         }
     }
@@ -409,7 +588,7 @@ private fun WardrobeTabContent(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.mascot_avatar),
+                    painter = painterResource(id = outfit.avatarRes()),
                     contentDescription = outfit.label,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

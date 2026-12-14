@@ -24,7 +24,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +49,7 @@ import com.aftab234.yakitate.ui.i18n.isItalianResolved
 import com.aftab234.yakitate.ui.pantry.PantryRecipesScreen
 import com.aftab234.yakitate.ui.scanner.ScannerScreen
 import com.aftab234.yakitate.ui.settings.SettingsScreen
+import com.aftab234.yakitate.ui.widget.YakitateWidgetProvider
 import java.util.Locale
 
 enum class TopRoute(val route: String, @DrawableRes val iconRes: Int) {
@@ -64,7 +67,11 @@ enum class TopRoute(val route: String, @DrawableRes val iconRes: Int) {
 }
 
 @Composable
-fun YakitateNavHost(viewModel: YakitateViewModel) {
+fun YakitateNavHost(
+    viewModel: YakitateViewModel,
+    launchAction: String? = null,
+    onConsumeLaunchAction: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -72,6 +79,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val showUpdateDialog by viewModel.showUpdateDialog.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
+    var pendingMensaFromWidget by remember { mutableStateOf(false) }
     val isItalian = appLanguage.isItalianResolved()
     val strings = if (isItalian) ItalianStrings else EnglishStrings
     val locale = if (isItalian) Locale.ITALIAN else Locale.ENGLISH
@@ -92,6 +100,21 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    LaunchedEffect(launchAction) {
+        when (launchAction) {
+            YakitateWidgetProvider.LAUNCH_SCAN -> {
+                viewModel.setScanMode(ScanMode.BARCODE)
+                navigateTop(TopRoute.SCAN)
+                onConsumeLaunchAction()
+            }
+            YakitateWidgetProvider.LAUNCH_MENSA -> {
+                navigateTop(TopRoute.DIARY)
+                pendingMensaFromWidget = true
+                onConsumeLaunchAction()
+            }
         }
     }
 
@@ -156,6 +179,8 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     val calendarMonth by viewModel.calendarMonth.collectAsState()
                     val monthSummaries by viewModel.monthSummaries.collectAsState()
                     val last30DaysSummaries by viewModel.last30DaysSummaries.collectAsState()
+                    val last30DaysLogs by viewModel.last30DaysLogs.collectAsState()
+                    val mealPresets by viewModel.mealPresets.collectAsState()
                     val weightEntries by viewModel.weightEntries.collectAsState()
                     val mensaFoods by viewModel.mensaFoods.collectAsState()
                     val previousFoods by viewModel.previousFoods.collectAsState()
@@ -177,10 +202,14 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         calendarMonth = calendarMonth,
                         monthSummaries = monthSummaries,
                         last30DaysSummaries = last30DaysSummaries,
+                        last30DaysLogs = last30DaysLogs,
+                        mealPresets = mealPresets,
                         weightEntries = weightEntries,
                         mensaFoods = mensaFoods,
                         previousFoods = previousFoods,
                         referenceFoods = referenceFoods,
+                        openMensaRequest = pendingMensaFromWidget,
+                        onConsumeOpenMensaRequest = { pendingMensaFromWidget = false },
                         describeMealBusy = describeMealBusy,
                         describeMealResult = describeMealResult,
                         describeMealError = describeMealError,
@@ -211,6 +240,13 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         onDeleteWeight = viewModel::deleteWeight,
                         onSelectOutfit = viewModel::selectOutfit,
                         onExportCsvToUri = { uri -> viewModel.exportCsvToUri(context, uri) },
+                        onExportPdfReportUri = { uri, days -> viewModel.exportPdfReportToUri(context, uri, days, isItalian) },
+                        onSaveLogsAsPreset = viewModel::saveLogsAsPreset,
+                        onSaveFoodsAsPreset = viewModel::saveFoodsAsPreset,
+                        onLogMealPreset = viewModel::logMealPreset,
+                        onDeleteMealPreset = viewModel::deleteMealPreset,
+                        onCopyYesterdayMeal = viewModel::copyYesterdayMeal,
+                        onLogPlannedMeal = { planned -> viewModel.logPlannedMeal(planned) },
                         onUpdateLog = viewModel::updateLog,
                         onDeleteLog = viewModel::deleteLog
                     )
@@ -304,6 +340,8 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                 composable(TopRoute.SETTINGS.route) {
                     val goal by viewModel.dailyGoal.collectAsState()
                     val weightEntries by viewModel.weightEntries.collectAsState()
+                    val selectedOutfit by viewModel.selectedOutfit.collectAsState()
+                    val reminderSettings by viewModel.reminderSettings.collectAsState()
                     val providers by viewModel.visionProviders.collectAsState()
                     val verifiedCount by viewModel.verifiedCount.collectAsState()
                     val sourceCounts by viewModel.sourceCounts.collectAsState()
@@ -315,6 +353,8 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     SettingsScreen(
                         dailyGoal = goal,
                         latestWeightKg = weightEntries.firstOrNull()?.weightKg,
+                        selectedOutfit = selectedOutfit,
+                        reminderSettings = reminderSettings,
                         providers = providers,
                         verifiedCount = verifiedCount,
                         sourceCounts = sourceCounts,
@@ -325,6 +365,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         availableUpdate = availableUpdate,
                         appLanguage = appLanguage,
                         onSelectLanguage = viewModel::setAppLanguage,
+                        onUpdateReminderSettings = viewModel::updateReminderSettings,
                         onSaveDailyGoal = viewModel::saveDailyGoal,
                         onUpdateProviders = viewModel::updateVisionProviders,
                         onImportBundleUri = viewModel::importOfflineBundle,

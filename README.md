@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.5.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.6.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -81,12 +81,12 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🗓️ Calendar, Insights &amp; Baker Companion</h3>
-      Interactive <strong>Monthly Calendar Heatmap</strong> with streak tracking, Daily Balance Score (<code>0–100</code>), unlockable baker outfits, <strong>Hydration</strong> &amp; <strong>Fasting</strong> timers, and a Canvas <strong>Weight Trend Graph</strong>.
+      <h3>🗓️ Widget, Planner, Insights PDF &amp; Companion</h3>
+      Home-screen <strong>Android Widget</strong> (<code>+250 ml</code>, Scan, Mensa), <strong>Monthly Calendar</strong>, <strong>Pantry Meal Planner</strong>, <strong>Trends &amp; PDF Report</strong>, <strong>Hydration/Fasting</strong> &amp; <strong>5 Custom Baker Outfits</strong>.
     </td>
     <td width="50%" valign="top">
-      <h3>📤 Export, Targets Calculator, Extrapolate &amp; EN / IT</h3>
-      <strong>CSV &amp; JSON Export</strong>, <strong>Reuse Previously Eaten Foods</strong>, clinical offline <strong>Target Calorie &amp; Nutrient Calculator</strong>, opt-in <strong>Missing Nutrient Extrapolator</strong>, <strong>Describe AI</strong>, full <strong>Italian / English</strong> UI &amp; automatic <strong>Update Checker</strong>.
+      <h3>📤 Favorites, Reminders, Calculator &amp; EN / IT</h3>
+      <strong>Saved Meal Presets</strong> &amp; <strong>Copy Yesterday</strong>, <strong>Local WorkManager Reminders</strong>, <strong>CSV/JSON/PDF Export</strong>, offline <strong>Target Calculator</strong>, <strong>Extrapolator</strong>, <strong>Describe AI</strong> &amp; full <strong>IT / EN UI</strong>.
     </td>
   </tr>
 </table>
@@ -205,17 +205,17 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.5.0` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.6.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.5.0` |
+| Area | Status in `v1.6.0` |
 |---|---|
-| **`v1.5.0` New Features** | ✅ **Target Calorie &amp; Nutrient Calculator** • **Home-Page Mensa Tray Builder** • **Reuse Previously Eaten** • **Missing Nutrient Extrapolator** • **Full Italian / English UI** |
-| **Export & Calendar** | ✅ **CSV / JSON Export** (`Settings` &amp; `Calendar`) • **Monthly Calendar View &amp; Streak Heatmap** |
-| **Companion & Habits** | ✅ **Baker Companion Card &amp; 5 Outfits** • **Hydration (`ml`) Tracker** • **Intermittent Fasting Timer** |
-| **Insights & Smart Log** | ✅ **Weight Trend Chart** • **7d/30d Insights** • **Voice / Sentence Log** • **Recipe URL Importer** • **Auto Update Check** |
-| **Next Releases** | 🔜 **Weekly Pantry Meal Planner** • **Local `WorkManager` Reminders** • **Home-Screen Glance Widgets** |
+| **`v1.6.0` New Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
+| **`v1.5.0` Core Upgrades** | ✅ **Target Calorie &amp; Nutrient Calculator** • **Home-Page Mensa Tray Builder** • **Reuse Previously Eaten** • **Missing Nutrient Extrapolator** • **Full Italian / English UI** |
+| **Export & Calendar** | ✅ **CSV / JSON / PDF Export** • **Monthly Calendar View &amp; Streak Heatmap** |
+| **Companion & Habits** | ✅ **Baker Companion Card &amp; 5 Custom Art Outfits** • **Hydration (`ml`) Tracker** • **Intermittent Fasting Timer** |
+| **Insights & Smart Log** | ✅ **Weight Trend Chart** • **7d/30d Trends &amp; Contributors** • **Voice / Sentence Log** • **Recipe URL Importer** • **Auto Update Check** |
 
 ---
 
@@ -228,16 +228,17 @@ YakitateCalorieTracker/
 │   │   ├── curated_foods.json              # 447 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
 │   │   └── curated_recipes.json            # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
-│   │   ├── data/db/                        # Room v3 (MIGRATION_1_2, MIGRATION_2_3), FTS4 search, wellness DAOs
-│   │   ├── data/exporter/                  # RFC-4180 CSV & full JSON portable backup exporter
+│   │   ├── data/db/                        # Room v4 (MIGRATION_1_2..3_4), FTS4 search, presets & wellness DAOs
+│   │   ├── data/exporter/                  # RFC-4180 CSV, full JSON backup & A4 PDF nutrition report exporter
 │   │   ├── data/importer/                  # RFC-4180 External CSV parser & deduplicating importer
 │   │   ├── data/remote/                    # Open Food Facts, Recipe URL JSON-LD importer & Update Checker
 │   │   ├── data/security/                  # AndroidKeyStore AES-256-GCM encrypted BYOK store
 │   │   ├── data/vision/                    # Multi-provider Vision AI client (OpenRouter/Cloudflare/Groq/Gemini)
 │   │   ├── domain/nutrition/               # NutrientCatalog, NutrientExtrapolator & NutritionTargetCalculator
 │   │   ├── domain/ocr/                     # Row/column OCR parser, Atwater validator & DB diff engine
-│   │   ├── domain/wellness/                # Baker Companion, streaks, insights & natural sentence parser
-│   │   └── ui/                             # Jetpack Compose M3 screens, EN/IT i18n, Mensa Builder & Target Calculator
+│   │   ├── domain/wellness/                # Baker Companion, Meal Planner, Trends Analyzer & sentence parser
+│   │   ├── work/                           # Offline WorkManager smart meal, hydration & fasting reminders
+│   │   └── ui/                             # Jetpack Compose M3 screens, home widget, EN/IT i18n & calculators
 │   └── res/                                # Adaptive + mipmap anime mascot launcher & WebP UI icons
 ├── docs/assets/
 │   ├── yakitate_anime_christmas_banner.png # 1280×640 anime Christmas hero & GitHub Social Preview banner
@@ -261,7 +262,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (48/48)
+# Run all JUnit unit tests (52/52)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

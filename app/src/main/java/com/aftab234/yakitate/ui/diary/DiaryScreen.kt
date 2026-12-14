@@ -34,10 +34,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandLess
@@ -93,6 +97,8 @@ import com.aftab234.yakitate.data.db.DailySummaryRow
 import com.aftab234.yakitate.data.db.FastingSessionEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
+import com.aftab234.yakitate.data.db.MealPresetEntity
+import com.aftab234.yakitate.data.db.MealPresetWithItems
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
@@ -106,6 +112,7 @@ import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.domain.wellness.StreakStats
@@ -117,8 +124,12 @@ import com.aftab234.yakitate.ui.components.CalorieArcGauge
 import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MacroProgressTile
+import com.aftab234.yakitate.ui.components.MealPlannerDialog
+import com.aftab234.yakitate.ui.components.MealPresetsDialog
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
 import com.aftab234.yakitate.ui.components.ProgressInsightsDialog
+import com.aftab234.yakitate.ui.components.SavePresetNameDialog
+import com.aftab234.yakitate.ui.components.avatarRes
 import com.aftab234.yakitate.ui.i18n.LocalAppLocale
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
@@ -159,10 +170,14 @@ fun DiaryScreen(
     calendarMonth: YearMonth,
     monthSummaries: Map<String, DailySummaryRow>,
     last30DaysSummaries: List<DailySummaryRow>,
+    last30DaysLogs: List<FoodLogEntity> = emptyList(),
+    mealPresets: List<MealPresetWithItems> = emptyList(),
     weightEntries: List<WeightEntryEntity>,
     mensaFoods: List<FoodItemEntity>,
     previousFoods: List<PreviousFoodMatch>,
     referenceFoods: List<FoodItemEntity>,
+    openMensaRequest: Boolean = false,
+    onConsumeOpenMensaRequest: () -> Unit = {},
     describeMealBusy: Boolean,
     describeMealResult: PlateVisionResult?,
     describeMealError: String?,
@@ -190,6 +205,13 @@ fun DiaryScreen(
     onDeleteWeight: (WeightEntryEntity) -> Unit,
     onSelectOutfit: (CompanionOutfit) -> Unit,
     onExportCsvToUri: (android.net.Uri) -> Unit,
+    onExportPdfReportUri: ((android.net.Uri, Int) -> Unit)? = null,
+    onSaveLogsAsPreset: (String, MealSlot, List<FoodLogEntity>) -> Unit = { _, _, _ -> },
+    onSaveFoodsAsPreset: (String, MealSlot, List<FoodItemEntity>) -> Unit = { _, _, _ -> },
+    onLogMealPreset: (MealPresetWithItems, MealSlot) -> Unit = { _, _ -> },
+    onDeleteMealPreset: (MealPresetEntity) -> Unit = {},
+    onCopyYesterdayMeal: (MealSlot) -> Unit = {},
+    onLogPlannedMeal: (PlannedMeal) -> Unit = {},
     onUpdateLog: (FoodLogEntity) -> Unit,
     onDeleteLog: (FoodLogEntity) -> Unit
 ) {
@@ -201,8 +223,18 @@ fun DiaryScreen(
     var showQuickAddDialog by remember { mutableStateOf(false) }
     var showDescribeAiDialog by remember { mutableStateOf(false) }
     var showMensaBuilderDialog by remember { mutableStateOf(false) }
+    var showPresetsDialog by remember { mutableStateOf(false) }
+    var showPlannerDialog by remember { mutableStateOf(false) }
+    var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
+
+    LaunchedEffect(openMensaRequest) {
+        if (openMensaRequest) {
+            showMensaBuilderDialog = true
+            onConsumeOpenMensaRequest()
+        }
+    }
 
     LaunchedEffect(describeMealResult) {
         if (describeMealResult != null) {
@@ -413,7 +445,7 @@ fun DiaryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.mascot_avatar),
+                        painter = painterResource(id = selectedOutfit.avatarRes()),
                         contentDescription = selectedOutfit.label,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -569,6 +601,27 @@ fun DiaryScreen(
                         }
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showPresetsDialog = true },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.Bookmarks, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(s.savedPresetsBtn, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = { showPlannerDialog = true },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.CalendarViewWeek, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(s.mealPlannerBtn, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
 
@@ -600,17 +653,46 @@ fun DiaryScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Text(
-                            "$slotKcal kcal",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+                        IconButton(
+                            onClick = { onCopyYesterdayMeal(slot) },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.ContentCopy,
+                                contentDescription = "Copy yesterday ${slotTitle}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        if (slotLogs.isNotEmpty()) {
+                            IconButton(
+                                onClick = { presetToSaveSlot = slot to slotLogs },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.BookmarkAdd,
+                                    contentDescription = s.saveFavoritePresetTitle,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                "$slotKcal kcal",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -724,6 +806,7 @@ fun DiaryScreen(
         ProgressInsightsDialog(
             initialTab = insightsInitialTab,
             last30DaysSummaries = last30DaysSummaries,
+            last30DaysLogs = last30DaysLogs,
             goal = goal,
             streakStats = streakStats,
             weightEntries = weightEntries,
@@ -731,6 +814,7 @@ fun DiaryScreen(
             onSaveWeight = onSaveWeight,
             onDeleteWeight = onDeleteWeight,
             onSelectOutfit = onSelectOutfit,
+            onExportPdfReportUri = onExportPdfReportUri,
             onDismiss = { showInsightsDialog = false }
         )
     }
@@ -771,9 +855,48 @@ fun DiaryScreen(
             mensaFoods = mensaFoods,
             defaultMealSlot = defaultMealSlot,
             onDismiss = { showMensaBuilderDialog = false },
+            onSavePreset = { name, slot, items ->
+                onSaveFoodsAsPreset(name, slot, items)
+            },
             onConfirmLogTray = { items, slot ->
                 onLogMensaTray(items, slot)
                 showMensaBuilderDialog = false
+            }
+        )
+    }
+
+    if (showPresetsDialog) {
+        MealPresetsDialog(
+            presets = mealPresets,
+            defaultSlot = defaultMealSlot,
+            onDismiss = { showPresetsDialog = false },
+            onLogPreset = onLogMealPreset,
+            onDeletePreset = onDeleteMealPreset
+        )
+    }
+
+    if (showPlannerDialog) {
+        MealPlannerDialog(
+            remainingKcal = goal.kcalTarget - totalKcal,
+            remainingProtein = goal.proteinTarget - totalProtein,
+            goal = goal,
+            pantryFoods = referenceFoods,
+            onDismiss = { showPlannerDialog = false },
+            onLogPlannedMeal = { planned ->
+                onLogPlannedMeal(planned)
+                showPlannerDialog = false
+            }
+        )
+    }
+
+    presetToSaveSlot?.let { (slot, logsForSlot) ->
+        SavePresetNameDialog(
+            initialName = "${slot.localizedLabel(s)} Combo",
+            itemCount = logsForSlot.size,
+            onDismiss = { presetToSaveSlot = null },
+            onSave = { name ->
+                onSaveLogsAsPreset(name, slot, logsForSlot)
+                presetToSaveSlot = null
             }
         )
     }

@@ -4,6 +4,16 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 
 ---
 
+## ✅ Shipped in `v1.6.0`
+- **📱 Home-Screen Android Widget:** Remaining kcal, protein & water progress, `+250 ml` button, **Scan** & **Mensa** launcher shortcuts.
+- **🔔 Local `WorkManager` Reminders:** Smart offline Lunch, Dinner, Hydration, and Fasting completion notifications in **Settings**.
+- **🔖 Saved Meal Presets & Copy Yesterday (`Room v4`):** 1-tap reusable Favorite meal combos and per-slot Copy Yesterday on Diary.
+- **🥗 Pantry & Macro Meal Planner:** Suggests meals for remaining daily macros or full 3-day / 7-day Bologna & Indian plans.
+- **📊 Trends Charts, Top Contributors & PDF Export:** Protein/kg metric, daily calorie bars, Top Calorie/Sodium/Protein contributors, and A4 PDF report export.
+- **🎨 Custom Wardrobe Art Pack:** 4 new character-consistent outfit avatars (**Christmas Toque**, **Bologna Portico**, **Matcha Apron**, **Midnight Baker**).
+
+---
+
 ## ✅ Shipped in `v1.5.0`
 - **🧮 Target Calorie & Nutrient Calculator:** 100% offline **Mifflin-St Jeor + ISSN + EFSA/IOM** calculator inside **Settings → Daily Nutrition Targets** (Prefills your latest weigh-in & goal weight, applies clinical safety floors, and computes kcal, P/C/F, fiber, water, BMI & weeks to goal with zero AI guesswork).
 - **🍽️ Home-Page Mensa / UniBo Tray Builder:** Moved Mensa UniBo combos out of **Recipes** (`29` homemade recipes) into an interactive **Menu Completo / Ridotto Primo / Ridotto Secondo** tray builder right on the **Diary** home screen (with full `60 g` portions).
@@ -37,8 +47,7 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 
 ---
 
-## 🚀 Upcoming (Post-`v1.5.0`)
-- **Weekly Pantry Meal Planner:** Generate balanced multi-day meal ideas tailored to your calorie/protein targets from local Bologna (*Conad / Lidl / Coop / In's / Mensa UniBo*) and Indian staples.
-- **Local `WorkManager` Reminders:** Optional privacy-first reminders for meals, hydration glasses, and fasting window open/close.
-- **Home-Screen Glance Widgets:** Compact Material 3 widgets showing remaining calories, protein progress, water intake, and a 1-tap scanner shortcut.
-- **Custom Visual Outfit Art Variants:** Additional full custom anime avatar illustrations inside the Wardrobe switcher.
+## 🚀 Upcoming (Post-`v1.6.0`)
+- **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
+- **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
+- **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

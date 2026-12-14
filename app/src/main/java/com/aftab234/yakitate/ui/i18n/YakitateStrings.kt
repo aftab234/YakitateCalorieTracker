@@ -214,7 +214,27 @@ data class YakitateStrings(
     val weeklyPaceLabel: String,
     val macroStyleLabel: String,
     val safetyFloorNotice: String,
-    val enterValidMeasurementsHint: String
+    val enterValidMeasurementsHint: String,
+    // v1.6.0 Presets, Copy Yesterday, Planner, Reminders & Trends PDF
+    val savedPresetsBtn: String,
+    val mealPlannerBtn: String,
+    val savedPresetsTitle: String,
+    val savedPresetsSubtitle: String,
+    val noSavedPresetsHint: String,
+    val logPresetBtn: String,
+    val saveFavoritePresetTitle: String,
+    val presetNameLabel: String,
+    val mealPlannerTitle: String,
+    val mealPlannerSubtitle: String,
+    val shuffleIdeasBtn: String,
+    val remindersTitle: String,
+    val remindersSubtitle: String,
+    val lunchReminderLabel: String,
+    val dinnerReminderLabel: String,
+    val hydrationReminderLabel: String,
+    val fastingReminderLabel: String,
+    val exportPdfReportBtn: String,
+    val topContributorsTitle: String
 )
 
 val EnglishStrings = YakitateStrings(
@@ -399,7 +419,26 @@ val EnglishStrings = YakitateStrings(
     weeklyPaceLabel = "Target Pace",
     macroStyleLabel = "Macro Style",
     safetyFloorNotice = "Clamped to the clinical minimum daily intake for safety.",
-    enterValidMeasurementsHint = "Enter valid age (14–100), height (100–250 cm), and weights (30–300 kg)."
+    enterValidMeasurementsHint = "Enter valid age (14–100), height (100–250 cm), and weights (30–300 kg).",
+    savedPresetsBtn = "Saved Favorites",
+    mealPlannerBtn = "Meal Planner",
+    savedPresetsTitle = "Saved Favorite Meals",
+    savedPresetsSubtitle = "Re-log your usual breakfasts, go-to Mensa trays, or post-gym combos in one tap.",
+    noSavedPresetsHint = "No favorites yet! Tap the bookmark icon next to any logged meal slot (or inside Mensa Tray Builder) to save it here.",
+    logPresetBtn = "Log Now",
+    saveFavoritePresetTitle = "Save as Favorite",
+    presetNameLabel = "Favorite meal name",
+    mealPlannerTitle = "Pantry & Macro Planner",
+    mealPlannerSubtitle = "Balanced meal ideas built offline from Bologna, Mensa UniBo & Indian pantry items.",
+    shuffleIdeasBtn = "Shuffle Ideas",
+    remindersTitle = "Local Smart Reminders",
+    remindersSubtitle = "100% offline notifications (WorkManager): automatically skip if you already logged that meal or met your water goal.",
+    lunchReminderLabel = "Lunch Reminder (12:45)",
+    dinnerReminderLabel = "Dinner Reminder (19:45)",
+    hydrationReminderLabel = "Hydration Nudge (every 3h, 09–21)",
+    fastingReminderLabel = "Fasting Goal Completion Alert",
+    exportPdfReportBtn = "Export PDF Report",
+    topContributorsTitle = "Top Contributors"
 )
 
 val ItalianStrings = YakitateStrings(
@@ -584,7 +623,26 @@ val ItalianStrings = YakitateStrings(
     weeklyPaceLabel = "Ritmo Obiettivo",
     macroStyleLabel = "Stile Macro",
     safetyFloorNotice = "Limitato al minimo giornaliero clinico di sicurezza.",
-    enterValidMeasurementsHint = "Inserisci età (14–100), altezza (100–250 cm) e pesi (30–300 kg) validi."
+    enterValidMeasurementsHint = "Inserisci età (14–100), altezza (100–250 cm) e pesi (30–300 kg) validi.",
+    savedPresetsBtn = "Pasti Preferiti",
+    mealPlannerBtn = "Piano Pasti",
+    savedPresetsTitle = "Pasti Preferiti Salvati",
+    savedPresetsSubtitle = "Registra in un tocco le tue colazioni abituali, i vassoi Mensa o le combo post-allenamento.",
+    noSavedPresetsHint = "Nessun preferito salvato! Tocca l'icona segnalibro accanto a un pasto nel Diario (o nel Componi Menu Mensa) per salvarlo.",
+    logPresetBtn = "Registra Ora",
+    saveFavoritePresetTitle = "Salva nei Preferiti",
+    presetNameLabel = "Nome pasto preferito",
+    mealPlannerTitle = "Pianificatore Dispensa & Macro",
+    mealPlannerSubtitle = "Idee pasto bilanciate offline dai cibi Bologna, Mensa UniBo e cucina indiana.",
+    shuffleIdeasBtn = "Cambia Idee",
+    remindersTitle = "Promemoria Locali",
+    remindersSubtitle = "Notifiche 100% offline (WorkManager): saltate in automatico se hai già registrato il pasto o raggiunto l'acqua.",
+    lunchReminderLabel = "Promemoria Pranzo (12:45)",
+    dinnerReminderLabel = "Promemoria Cena (19:45)",
+    hydrationReminderLabel = "Promemoria Acqua (ogni 3h, 09–21)",
+    fastingReminderLabel = "Avviso Fine Digiuno",
+    exportPdfReportBtn = "Esporta Report PDF",
+    topContributorsTitle = "Principali Fonti"
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }

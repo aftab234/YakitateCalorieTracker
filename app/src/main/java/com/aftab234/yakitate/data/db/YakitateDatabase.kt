@@ -17,9 +17,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DailyGoalEntity::class,
         WaterLogEntity::class,
         WeightEntryEntity::class,
-        FastingSessionEntity::class
+        FastingSessionEntity::class,
+        MealPresetEntity::class,
+        MealPresetItemEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class YakitateDatabase : RoomDatabase() {
@@ -79,6 +81,46 @@ abstract class YakitateDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS meal_presets (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        defaultMealSlot TEXT NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS meal_preset_items (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        presetId INTEGER NOT NULL,
+                        foodItemId INTEGER,
+                        name TEXT NOT NULL,
+                        grams REAL NOT NULL,
+                        kcal REAL NOT NULL,
+                        protein REAL NOT NULL,
+                        carbs REAL NOT NULL,
+                        fat REAL NOT NULL,
+                        fiber REAL NOT NULL,
+                        sugars REAL NOT NULL,
+                        saturatedFat REAL NOT NULL,
+                        salt REAL NOT NULL,
+                        sodiumMg REAL NOT NULL,
+                        extraNutrientsJson TEXT NOT NULL,
+                        FOREIGN KEY(presetId) REFERENCES meal_presets(id) ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_meal_preset_items_presetId ON meal_preset_items(presetId)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): YakitateDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -86,7 +128,7 @@ abstract class YakitateDatabase : RoomDatabase() {
                     YakitateDatabase::class.java,
                     "yakitate.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

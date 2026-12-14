@@ -221,4 +221,41 @@ interface YakitateDao {
 
     @Update
     suspend fun updateFast(session: FastingSessionEntity)
+
+    // Saved Meal Presets & Analytics Snapshots
+    @Transaction
+    @Query("SELECT * FROM meal_presets ORDER BY updatedAtEpochMs DESC")
+    fun observeMealPresetsWithItems(): Flow<List<MealPresetWithItems>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMealPreset(preset: MealPresetEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMealPresetItems(items: List<MealPresetItemEntity>)
+
+    @Query("DELETE FROM meal_preset_items WHERE presetId = :presetId")
+    suspend fun deletePresetItems(presetId: Long)
+
+    @Delete
+    suspend fun deleteMealPreset(preset: MealPresetEntity)
+
+    @Transaction
+    suspend fun saveMealPresetWithItems(
+        preset: MealPresetEntity,
+        items: List<MealPresetItemEntity>
+    ): Long {
+        val presetId = insertMealPreset(preset)
+        deletePresetItems(presetId)
+        insertMealPresetItems(items.map { it.copy(presetId = presetId) })
+        return presetId
+    }
+
+    @Query("SELECT * FROM food_logs WHERE dateIso = :dateIso ORDER BY loggedAtEpochMs DESC")
+    suspend fun getLogsForDateSnapshot(dateIso: String): List<FoodLogEntity>
+
+    @Query("SELECT * FROM food_logs WHERE dateIso BETWEEN :startDateIso AND :endDateIso ORDER BY dateIso DESC, loggedAtEpochMs DESC")
+    fun observeLogsInRange(startDateIso: String, endDateIso: String): Flow<List<FoodLogEntity>>
+
+    @Query("SELECT * FROM food_logs WHERE dateIso BETWEEN :startDateIso AND :endDateIso ORDER BY dateIso DESC, loggedAtEpochMs DESC")
+    suspend fun getLogsInRangeSnapshot(startDateIso: String, endDateIso: String): List<FoodLogEntity>
 }

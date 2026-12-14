@@ -4,6 +4,16 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.6.0` — Home Widget, WorkManager Reminders, Saved Presets, Meal Planner, Trends PDF & Custom Wardrobe Avatars
+- **1. Home-Screen Android Widget (`YakitateWidgetProvider`):** Resizable Material-palette home widget showing remaining calories, progress bar, protein & water intake, your active baker outfit avatar, and 3 quick actions (`+250 ml` water toggle, **Scan**, **Mensa** Tray Builder).
+- **2. Local Smart Reminders (`WorkManager`, 100% Offline):** Opt-in notifications in **Settings** for **Lunch (12:45)**, **Dinner (19:45)**, **Hydration (every 3h)**, and **Fasting Goal Completion** — automatically skipping meal alerts when you've already logged that slot or met your water goal.
+- **3. Saved Meal Presets ("Favorites") & Copy Yesterday (`Room v4`, `MIGRATION_3_4`):** Save any logged meal slot or Mensa UniBo tray as a reusable **Favorite** (`BookmarkAdd`), re-log anytime from **Diary → Saved Favorites**, or tap **Copy** on any slot header to duplicate yesterday's meal into today.
+- **4. Weekly Pantry & Macro Meal Planner (`PantryMealPlanner` + `MealPlannerDialog`):** Generates balanced remaining-budget suggestions for today or full 3-day / 7-day rotating meal plans across **All Pantry**, **Bologna / Mensa**, **Indian Kitchen**, and **High Protein** pools.
+- **5. Weekly Macro/Micro Trends, Top Contributors & PDF Summary Report (`NutritionTrendsAnalyzer` + `NutritionPdfReportExporter`):** Added **Protein g/kg**, a Canvas daily calorie bar chart, selectable **Top Calorie / Sodium / Protein Contributors**, and 1-tap A4 **PDF Report** export inside **Companion → Insights**.
+- **6. Custom Companion Wardrobe Art (`CompanionArt`):** Generated 4 new character-consistent baker outfits via **custom anime illustration workflow** matching the original anime mascot (**Christmas Toque**, **Bologna Portico**, **Matcha Apron**, **Midnight Baker**).
+
+---
+
 ## `v1.5.0` — Mensa Tray Builder, Reuse Previously Eaten, Full Italian App, Target Calculator & Nutrient Extrapolator
 - **Target Calorie & Nutrient Calculator (`NutritionTargetCalculator` + `TargetCalculatorDialog`):** Clinical, 100% offline target calculator accessible directly inside **Settings → Daily Nutrition Targets → Calculate Targets**. Computes resting BMR (**Mifflin-St Jeor, 1990**), **TDEE**, safe fat-loss/maintenance/lean-gain calorie targets (`1,500 kcal` Male / `1,200 kcal` Female safety floors), **ISSN** protein, **EFSA/WHO** fats & Atwater carbs, **IOM** fiber (`14 g / 1,000 kcal`), **EFSA** hydration, current → goal BMI, and projected weeks — with 1-tap **Apply & Save Targets**.
 - **Home-Page Mensa / UniBo Tray Builder (`MensaTrayBuilderDialog`):** Replaced the 5 hardcoded Mensa combos (and half-bread-roll artifact) from **Recipes** (`34` → `29` genuine homemade recipes) with an interactive **Eating at Mensa / Canteen? → Build Tray** card right on **Diary** (plus a shortcut under **Pantry → UniBo Canteens**). Pick **Menu Completo**, **Ridotto Primo**, or **Ridotto Secondo**, choose each dish, and add bread/yogurt extras with full portions (full `60 g` roll).
