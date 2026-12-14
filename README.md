@@ -205,12 +205,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.4.0` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.5.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.4.0` |
+| Area | Status in `v1.5.0` |
 |---|---|
+| **`v1.5.0` New Features** | ✅ **Target Calorie &amp; Nutrient Calculator** • **Home-Page Mensa Tray Builder** • **Reuse Previously Eaten** • **Missing Nutrient Extrapolator** • **Full Italian / English UI** |
 | **Export & Calendar** | ✅ **CSV / JSON Export** (`Settings` &amp; `Calendar`) • **Monthly Calendar View &amp; Streak Heatmap** |
 | **Companion & Habits** | ✅ **Baker Companion Card &amp; 5 Outfits** • **Hydration (`ml`) Tracker** • **Intermittent Fasting Timer** |
 | **Insights & Smart Log** | ✅ **Weight Trend Chart** • **7d/30d Insights** • **Voice / Sentence Log** • **Recipe URL Importer** • **Auto Update Check** |
@@ -233,15 +234,15 @@ YakitateCalorieTracker/
 │   │   ├── data/remote/                    # Open Food Facts, Recipe URL JSON-LD importer & Update Checker
 │   │   ├── data/security/                  # AndroidKeyStore AES-256-GCM encrypted BYOK store
 │   │   ├── data/vision/                    # Multi-provider Vision AI client (OpenRouter/Cloudflare/Groq/Gemini)
-│   │   ├── domain/nutrition/               # Canonical NutrientCatalog (sodium/salt, minerals, vitamins A–B12)
+│   │   ├── domain/nutrition/               # NutrientCatalog, NutrientExtrapolator & NutritionTargetCalculator
 │   │   ├── domain/ocr/                     # Row/column OCR parser, Atwater validator & DB diff engine
 │   │   ├── domain/wellness/                # Baker Companion, streaks, insights & natural sentence parser
-│   │   └── ui/                             # Jetpack Compose M3 screens (Calendar, Insights, Weight, Wardrobe)
+│   │   └── ui/                             # Jetpack Compose M3 screens, EN/IT i18n, Mensa Builder & Target Calculator
 │   └── res/                                # Adaptive + mipmap anime mascot launcher & WebP UI icons
 ├── docs/assets/
 │   ├── yakitate_anime_christmas_banner.png # 1280×640 anime Christmas hero & GitHub Social Preview banner
 │   └── mascot_christmas_avatar.png         # 512×512 Christmas baker-girl sticker badge
-├── ROADMAP.md                              # Upcoming features roadmap (Calendar, Export, Companion, Habits)
+├── ROADMAP.md                              # Shipped milestones & upcoming roadmap
 ├── scripts/
 │   ├── build_offline_food_db.py            # Slim Italy OFF + USDA SQLite bundle builder
 │   └── generate_yakitate_anime_assets.py   # Custom anime asset utilities

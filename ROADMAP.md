@@ -37,7 +37,7 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 
 ---
 
-## 🚀 Upcoming (Post-`v1.4.1`)
+## 🚀 Upcoming (Post-`v1.5.0`)
 - **Weekly Pantry Meal Planner:** Generate balanced multi-day meal ideas tailored to your calorie/protein targets from local Bologna (*Conad / Lidl / Coop / In's / Mensa UniBo*) and Indian staples.
 - **Local `WorkManager` Reminders:** Optional privacy-first reminders for meals, hydration glasses, and fasting window open/close.
 - **Home-Screen Glance Widgets:** Compact Material 3 widgets showing remaining calories, protein progress, water intake, and a 1-tap scanner shortcut.
