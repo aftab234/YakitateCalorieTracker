@@ -214,6 +214,12 @@ fun YakitateNavHost(
                     val aiSkills by viewModel.aiSkills.collectAsState()
                     val activeSkillId by viewModel.activeSkillId.collectAsState()
                     val externalAiUrl by viewModel.externalAiUrl.collectAsState()
+                    val todayWorkouts by viewModel.selectedDateWorkouts.collectAsState()
+                    val recentWorkouts by viewModel.recentWorkouts.collectAsState()
+                    val hcDailyActivity by viewModel.hcDailyActivity.collectAsState()
+                    val hcConnected by viewModel.hcConnected.collectAsState()
+                    val hcSyncBusy by viewModel.hcSyncBusy.collectAsState()
+                    val eatBackExerciseKcal by viewModel.eatBackExerciseKcal.collectAsState()
 
                     DiaryScreen(
                         selectedDate = selectedDate,
@@ -240,6 +246,16 @@ fun YakitateNavHost(
                         onLogStructuredMealDishes = viewModel::logStructuredMealDishes,
                         onLogCoffeeDrink = viewModel::logCoffeeDrink,
                         onDescribeMensaTrayWithAi = viewModel::guessMensaTrayFromDescriptionWithAi,
+                        todayWorkouts = todayWorkouts,
+                        recentWorkouts = recentWorkouts,
+                        hcDailyActivity = hcDailyActivity,
+                        hcConnected = hcConnected,
+                        hcSyncBusy = hcSyncBusy,
+                        eatBackExerciseKcal = eatBackExerciseKcal,
+                        onSyncHealthConnect = { viewModel.syncHealthConnect(showBanner = true) },
+                        onLogManualWorkout = viewModel::logManualWorkout,
+                        onDeleteWorkout = viewModel::deleteWorkout,
+                        onOpenHealthConnectSettings = { navigateTop(TopRoute.SETTINGS) },
                         calendarMonth = calendarMonth,
                         monthSummaries = monthSummaries,
                         last30DaysSummaries = last30DaysSummaries,
@@ -391,11 +407,17 @@ fun YakitateNavHost(
                     val sourceCounts by viewModel.sourceCounts.collectAsState()
                     val bitePalImportBusy by viewModel.bitePalImportBusy.collectAsState()
                     val exportBusy by viewModel.exportBusy.collectAsState()
+                    val restoreBusy by viewModel.restoreBusy.collectAsState()
                     val updateCheckBusy by viewModel.updateCheckBusy.collectAsState()
                     val updateStatusText by viewModel.updateStatusText.collectAsState()
                     val aiSkills by viewModel.aiSkills.collectAsState()
                     val activeSkillId by viewModel.activeSkillId.collectAsState()
                     val externalAiUrl by viewModel.externalAiUrl.collectAsState()
+                    val hcAvailability by viewModel.hcAvailability.collectAsState()
+                    val hcConnected by viewModel.hcConnected.collectAsState()
+                    val hcSyncBusy by viewModel.hcSyncBusy.collectAsState()
+                    val hcWriteEnabled by viewModel.hcWriteEnabled.collectAsState()
+                    val eatBackExerciseKcal by viewModel.eatBackExerciseKcal.collectAsState()
 
                     SettingsScreen(
                         dailyGoal = goal,
@@ -409,10 +431,22 @@ fun YakitateNavHost(
                         sourceCounts = sourceCounts,
                         bitePalImportBusy = bitePalImportBusy,
                         exportBusy = exportBusy,
+                        restoreBusy = restoreBusy,
                         updateCheckBusy = updateCheckBusy,
                         updateStatusText = updateStatusText,
                         availableUpdate = availableUpdate,
                         appLanguage = appLanguage,
+                        hcAvailability = hcAvailability,
+                        hcConnected = hcConnected,
+                        hcSyncBusy = hcSyncBusy,
+                        hcWriteEnabled = hcWriteEnabled,
+                        eatBackExerciseKcal = eatBackExerciseKcal,
+                        hcPermissions = viewModel.healthConnectPermissions(),
+                        onBuildHcManageIntent = viewModel::buildHealthConnectManageIntent,
+                        onRefreshHealthConnect = { sync -> viewModel.refreshHealthConnectStatus(sync) },
+                        onSyncHealthConnect = { viewModel.syncHealthConnect(showBanner = true) },
+                        onToggleHcWriteEnabled = viewModel::setHcWriteEnabled,
+                        onToggleEatBackExerciseKcal = viewModel::setEatBackExerciseKcal,
                         aiSkills = aiSkills,
                         activeSkillId = activeSkillId,
                         externalAiUrl = externalAiUrl,
@@ -430,6 +464,7 @@ fun YakitateNavHost(
                         onImportBitePalCsvUris = viewModel::importBitePalCsvs,
                         onExportCsvUri = { uri -> viewModel.exportCsvToUri(context, uri) },
                         onExportJsonBackupUri = { uri -> viewModel.exportJsonBackupToUri(context, uri) },
+                        onRestoreJsonBackupUri = { uri -> viewModel.restoreJsonBackupFromUri(context, uri) },
                         onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
                         onDownloadUpdate = { info ->
                             runCatching {

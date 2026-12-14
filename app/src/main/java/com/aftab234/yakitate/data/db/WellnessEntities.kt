@@ -1,6 +1,7 @@
 package com.aftab234.yakitate.data.db
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "water_logs")
@@ -35,4 +36,24 @@ data class DailySummaryRow(
     val totalFiber: Double,
     val totalSodiumMg: Double,
     val mealCount: Int
+)
+
+@Entity(
+    tableName = "workout_logs",
+    indices = [
+        Index(value = ["dateIso"]),
+        Index(value = ["externalKey"], unique = true)
+    ]
+)
+data class WorkoutLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val dateIso: String,
+    val startEpochMs: Long,
+    val workoutType: String,
+    val durationMinutes: Double,
+    val caloriesBurned: Double,
+    val steps: Int = 0,
+    val distanceKm: Double = 0.0,
+    val source: String = "MANUAL", // MANUAL, EXTERNAL_IMPORT, HEALTH_CONNECT
+    val externalKey: String
 )

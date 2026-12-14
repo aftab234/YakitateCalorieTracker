@@ -20,6 +20,7 @@ import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.db.WeightEntryEntity
+import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import com.aftab234.yakitate.data.remote.AppUpdateChecker
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
@@ -41,6 +42,8 @@ import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CoffeeDrinkSpec
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.DailyActivitySnapshot
+import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.ParsedDishLine
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
@@ -173,6 +176,27 @@ class YakitateViewModel(
     private val _exportBusy = MutableStateFlow(false)
     val exportBusy: StateFlow<Boolean> = _exportBusy.asStateFlow()
 
+    private val _restoreBusy = MutableStateFlow(false)
+    val restoreBusy: StateFlow<Boolean> = _restoreBusy.asStateFlow()
+
+    private val _hcAvailability = MutableStateFlow(repository.checkHealthConnectAvailability())
+    val hcAvailability: StateFlow<HealthConnectAvailability> = _hcAvailability.asStateFlow()
+
+    private val _hcConnected = MutableStateFlow(false)
+    val hcConnected: StateFlow<Boolean> = _hcConnected.asStateFlow()
+
+    private val _hcSyncBusy = MutableStateFlow(false)
+    val hcSyncBusy: StateFlow<Boolean> = _hcSyncBusy.asStateFlow()
+
+    private val _hcWriteEnabled = MutableStateFlow(repository.loadHcWriteEnabled())
+    val hcWriteEnabled: StateFlow<Boolean> = _hcWriteEnabled.asStateFlow()
+
+    private val _eatBackExerciseKcal = MutableStateFlow(repository.loadEatBackExerciseKcal())
+    val eatBackExerciseKcal: StateFlow<Boolean> = _eatBackExerciseKcal.asStateFlow()
+
+    private val _hcDailyActivity = MutableStateFlow(DailyActivitySnapshot(dateIso = LocalDate.now().toString()))
+    val hcDailyActivity: StateFlow<DailyActivitySnapshot> = _hcDailyActivity.asStateFlow()
+
     private val _mascotVoiceEnabled = MutableStateFlow(repository.loadMascotVoiceEnabled())
     val mascotVoiceEnabled: StateFlow<Boolean> = _mascotVoiceEnabled.asStateFlow()
 
@@ -202,7 +226,25 @@ class YakitateViewModel(
 
     init {
         checkForUpdates(manual = false)
+        refreshHealthConnectStatus(syncIfConnected = true)
     }
+
+    val selectedDateWorkouts: StateFlow<List<WorkoutLogEntity>> = _selectedDate
+        .flatMapLatest { date ->
+            val iso = date.toString()
+            if (_hcConnected.value) {
+                viewModelScope.launch {
+                    _hcDailyActivity.value = repository.readHealthConnectDailySnapshot(date)
+                }
+            } else {
+                _hcDailyActivity.value = DailyActivitySnapshot(dateIso = iso)
+            }
+            repository.observeWorkoutsForDate(iso)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val recentWorkouts: StateFlow<List<WorkoutLogEntity>> = repository.observeRecentWorkouts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val selectedDateWaterMl: StateFlow<Int> = _selectedDate
         .flatMapLatest { date -> repository.observeWaterForDate(date.toString()) }
@@ -1123,6 +1165,113 @@ class YakitateViewModel(
                 _statusBanner.value = "Backup export failed: ${err.message}"
             }
             _exportBusy.value = false
+        }
+    }
+
+    fun restoreJsonBackupFromUri(context: Context, uri: Uri) {
+        if (_restoreBusy.value) return
+        viewModelScope.launch {
+            _restoreBusy.value = true
+            runCatching {
+                repository.restoreFullBackupJson(context, uri)
+            }.onSuccess { res ->
+                _statusBanner.value = "Restored ${res.restoredLogs} meal(s), ${res.restoredWorkouts} workout(s), ${res.restoredWeights} weight(s)"
+            }.onFailure { err ->
+                _statusBanner.value = "Backup restore failed: ${err.message}"
+            }
+            _restoreBusy.value = false
+        }
+    }
+
+    fun healthConnectPermissions(): Set<String> = repository.healthConnectPermissions()
+
+    fun buildHealthConnectManageIntent(): android.content.Intent? =
+        repository.buildHealthConnectManageIntent()
+
+    fun refreshHealthConnectStatus(syncIfConnected: Boolean = false) {
+        viewModelScope.launch {
+            val availability = repository.checkHealthConnectAvailability()
+            _hcAvailability.value = availability
+            val connected = if (availability == HealthConnectAvailability.AVAILABLE) {
+                repository.isHealthConnectConnected()
+            } else {
+                false
+            }
+            _hcConnected.value = connected
+            if (connected) {
+                if (syncIfConnected) {
+                    val summary = repository.syncHealthConnect(
+                        selectedDate = _selectedDate.value,
+                        isItalian = _appLanguage.value.isItalianResolved()
+                    )
+                    _hcDailyActivity.value = summary.activity
+                } else {
+                    _hcDailyActivity.value = repository.readHealthConnectDailySnapshot(_selectedDate.value)
+                }
+            }
+        }
+    }
+
+    fun syncHealthConnect(showBanner: Boolean = true) {
+        if (_hcSyncBusy.value) return
+        viewModelScope.launch {
+            _hcSyncBusy.value = true
+            runCatching {
+                repository.syncHealthConnect(
+                    selectedDate = _selectedDate.value,
+                    isItalian = _appLanguage.value.isItalianResolved()
+                )
+            }.onSuccess { res ->
+                _hcAvailability.value = res.availability
+                _hcConnected.value = res.connected
+                _hcDailyActivity.value = res.activity
+                if (showBanner) {
+                    _statusBanner.value = if (res.connected) {
+                        "Health Connect synced: ${res.activity.steps} steps, ${res.syncedWorkouts} workout(s)"
+                    } else {
+                        "Grant Health Connect permissions in Settings to sync"
+                    }
+                }
+            }.onFailure { err ->
+                if (showBanner) _statusBanner.value = "Health Connect sync error: ${err.message}"
+            }
+            _hcSyncBusy.value = false
+        }
+    }
+
+    fun setHcWriteEnabled(enabled: Boolean) {
+        _hcWriteEnabled.value = enabled
+        repository.saveHcWriteEnabled(enabled)
+    }
+
+    fun setEatBackExerciseKcal(enabled: Boolean) {
+        _eatBackExerciseKcal.value = enabled
+        repository.saveEatBackExerciseKcal(enabled)
+    }
+
+    fun logManualWorkout(
+        workoutType: String,
+        durationMinutes: Double,
+        caloriesBurned: Double,
+        steps: Int = 0,
+        distanceKm: Double = 0.0
+    ) {
+        viewModelScope.launch {
+            repository.saveManualWorkout(
+                dateIso = _selectedDate.value.toString(),
+                workoutType = workoutType,
+                durationMinutes = durationMinutes,
+                caloriesBurned = caloriesBurned,
+                steps = steps,
+                distanceKm = distanceKm
+            )
+            _statusBanner.value = "Logged workout: $workoutType (${caloriesBurned.toInt()} kcal)"
+        }
+    }
+
+    fun deleteWorkout(entry: WorkoutLogEntity) {
+        viewModelScope.launch {
+            repository.deleteWorkout(entry)
         }
     }
 

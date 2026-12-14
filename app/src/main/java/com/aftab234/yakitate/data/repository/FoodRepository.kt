@@ -19,10 +19,13 @@ import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.db.WaterLogEntity
 import com.aftab234.yakitate.data.db.WeightEntryEntity
+import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import com.aftab234.yakitate.data.db.YakitateDao
 import com.aftab234.yakitate.data.exporter.YakitateExporter
+import com.aftab234.yakitate.data.health.HealthConnectManager
 import com.aftab234.yakitate.data.importer.BitePalImportResult
 import com.aftab234.yakitate.data.importer.BitePalImporter
+import com.aftab234.yakitate.data.importer.ExternalWorkoutEntry
 import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.data.remote.OpenFoodFactsClient
 import com.aftab234.yakitate.data.remote.RecipeUrlImporter
@@ -44,6 +47,8 @@ import com.aftab234.yakitate.domain.nutrition.TargetCalculatorInput
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.DailyActivitySnapshot
+import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
 import com.aftab234.yakitate.domain.wellness.NutritionTrendsAnalyzer
@@ -58,11 +63,31 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 sealed interface BarcodeLookupResult {
     data class Hit(val food: FoodItemEntity, val fromLocalCache: Boolean) : BarcodeLookupResult
     data class NotFound(val barcode: String, val errorMessage: String? = null) : BarcodeLookupResult
 }
+
+data class BackupRestoreSummary(
+    val restoredLogs: Int,
+    val skippedDuplicateLogs: Int,
+    val restoredWeights: Int,
+    val restoredWaterDays: Int,
+    val restoredFoods: Int,
+    val restoredRecipes: Int,
+    val restoredWorkouts: Int
+)
+
+data class HealthConnectSyncSummary(
+    val availability: HealthConnectAvailability,
+    val connected: Boolean,
+    val activity: DailyActivitySnapshot,
+    val syncedWorkouts: Int,
+    val syncedWeights: Int
+)
 
 class FoodRepository(
     private val dao: YakitateDao,
@@ -73,14 +98,48 @@ class FoodRepository(
     private val keyStore: SecureKeyStore,
     private val plateVision: PlateVisionAnalyzer,
     private val recipeUrlImporter: RecipeUrlImporter = RecipeUrlImporter(),
+    private val healthConnect: HealthConnectManager? = null,
     appContext: Context? = null
 ) {
     private val appCtx: Context? = appContext?.applicationContext
     private val companionPrefs = appCtx?.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
     private val skillJson = Json { ignoreUnknownKeys = true }
+
     suspend fun initializeDatabase() {
         seeder.seedIfEmpty()
         bundleImporter.importFromAssetIfPresent()
+        migrateLegacyImportedWorkoutsIfAny()
+    }
+
+    private suspend fun migrateLegacyImportedWorkoutsIfAny() {
+        val raw = companionPrefs?.getString("external_imported_workouts", null) ?: return
+        val legacyList = runCatching {
+            skillJson.decodeFromString<List<ExternalWorkoutEntry>>(raw)
+        }.getOrDefault(emptyList())
+        if (legacyList.isNotEmpty()) {
+            val zone = ZoneId.systemDefault()
+            val now = System.currentTimeMillis()
+            val entities = legacyList.map { w ->
+                val startMs = runCatching {
+                    LocalDateTime.parse(w.startAt.replace(' ', 'T')).atZone(zone).toInstant().toEpochMilli()
+                }.getOrElse {
+                    runCatching { LocalDate.parse(w.dateIso).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrDefault(now)
+                }
+                WorkoutLogEntity(
+                    dateIso = w.dateIso,
+                    startEpochMs = startMs,
+                    workoutType = w.workoutType,
+                    durationMinutes = w.durationMinutes,
+                    caloriesBurned = w.calories,
+                    steps = w.steps,
+                    distanceKm = w.distanceKm,
+                    source = "EXTERNAL_IMPORT",
+                    externalKey = "ext_${w.startAt}_${w.workoutType}"
+                )
+            }
+            dao.upsertWorkouts(entities)
+        }
+        companionPrefs?.edit()?.remove("external_imported_workouts")?.apply()
     }
 
     fun observeLogsForDate(dateIso: String): Flow<List<FoodLogEntity>> =
@@ -182,32 +241,37 @@ class FoodRepository(
         val scaledExtraJson = NutrientCatalog.encodeNutrientMap(
             NutrientCatalog.scaleNutrientMap(extraPer100g, ratio)
         )
-        dao.insertLog(
-            FoodLogEntity(
-                dateIso = dateIso,
-                mealSlot = mealSlot,
-                foodItemId = food.id.takeIf { it > 0L },
-                name = if (food.brand.isNotBlank()) "${food.name} (${food.brand})" else food.name,
-                grams = grams,
-                kcal = food.kcalPer100g * ratio,
-                protein = food.proteinPer100g * ratio,
-                carbs = food.carbsPer100g * ratio,
-                fat = food.fatPer100g * ratio,
-                fiber = food.fiberPer100g * ratio,
-                sugars = food.sugarsPer100g * ratio,
-                saturatedFat = food.saturatedFatPer100g * ratio,
-                salt = resolvedSaltPer100g * ratio,
-                sodiumMg = resolvedSodiumMgPer100g * ratio,
-                extraNutrientsJson = scaledExtraJson,
-                loggedAtEpochMs = System.currentTimeMillis(),
-                entryOrigin = origin
-            )
+        val newLog = FoodLogEntity(
+            dateIso = dateIso,
+            mealSlot = mealSlot,
+            foodItemId = food.id.takeIf { it > 0L },
+            name = if (food.brand.isNotBlank()) "${food.name} (${food.brand})" else food.name,
+            grams = grams,
+            kcal = food.kcalPer100g * ratio,
+            protein = food.proteinPer100g * ratio,
+            carbs = food.carbsPer100g * ratio,
+            fat = food.fatPer100g * ratio,
+            fiber = food.fiberPer100g * ratio,
+            sugars = food.sugarsPer100g * ratio,
+            saturatedFat = food.saturatedFatPer100g * ratio,
+            salt = resolvedSaltPer100g * ratio,
+            sodiumMg = resolvedSodiumMgPer100g * ratio,
+            extraNutrientsJson = scaledExtraJson,
+            loggedAtEpochMs = System.currentTimeMillis(),
+            entryOrigin = origin
         )
+        dao.insertLog(newLog)
+        if (loadHcWriteEnabled()) {
+            healthConnect?.writeNutritionLog(newLog)
+        }
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     suspend fun insertDirectLog(log: FoodLogEntity) {
         dao.insertLog(log)
+        if (loadHcWriteEnabled()) {
+            healthConnect?.writeNutritionLog(log)
+        }
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
@@ -403,6 +467,9 @@ class FoodRepository(
                 updatedAtEpochMs = System.currentTimeMillis()
             )
         )
+        if (deltaMl > 0 && loadHcWriteEnabled()) {
+            healthConnect?.writeHydrationDeltaMl(dateIso, deltaMl)
+        }
         YakitateWidgetProvider.requestRefresh(appCtx)
         return updated
     }
@@ -417,6 +484,128 @@ class FoodRepository(
                 note = note.trim(),
                 updatedAtEpochMs = System.currentTimeMillis()
             )
+        )
+        if (loadHcWriteEnabled()) {
+            healthConnect?.writeWeightKg(dateIso, weightKg)
+        }
+    }
+
+    // Workouts & Google Health Connect
+    fun observeWorkoutsForDate(dateIso: String): Flow<List<WorkoutLogEntity>> =
+        dao.observeWorkoutsForDate(dateIso)
+
+    fun observeRecentWorkouts(): Flow<List<WorkoutLogEntity>> =
+        dao.observeRecentWorkouts(limit = 100)
+
+    suspend fun saveManualWorkout(
+        dateIso: String,
+        workoutType: String,
+        durationMinutes: Double,
+        caloriesBurned: Double,
+        steps: Int = 0,
+        distanceKm: Double = 0.0
+    ) {
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        val startMs = if (dateIso == LocalDate.now(zone).toString()) {
+            (now - (durationMinutes.coerceAtLeast(1.0) * 60_000L).toLong())
+        } else {
+            runCatching { LocalDate.parse(dateIso).atTime(17, 0).atZone(zone).toInstant().toEpochMilli() }
+                .getOrDefault(now)
+        }
+        val entity = WorkoutLogEntity(
+            dateIso = dateIso,
+            startEpochMs = startMs,
+            workoutType = workoutType.trim().ifBlank { "Workout" },
+            durationMinutes = durationMinutes.coerceAtLeast(1.0),
+            caloriesBurned = caloriesBurned.coerceAtLeast(0.0),
+            steps = steps.coerceAtLeast(0),
+            distanceKm = distanceKm.coerceAtLeast(0.0),
+            source = "MANUAL",
+            externalKey = "manual_${dateIso}_$now"
+        )
+        dao.upsertWorkout(entity)
+        if (loadHcWriteEnabled()) {
+            healthConnect?.writeWorkout(entity)
+        }
+    }
+
+    suspend fun deleteWorkout(entry: WorkoutLogEntity) {
+        dao.deleteWorkout(entry)
+    }
+
+    fun loadHcWriteEnabled(): Boolean =
+        companionPrefs?.getBoolean("hc_write_enabled", true) ?: true
+
+    fun saveHcWriteEnabled(enabled: Boolean) {
+        companionPrefs?.edit()?.putBoolean("hc_write_enabled", enabled)?.apply()
+    }
+
+    fun loadEatBackExerciseKcal(): Boolean =
+        companionPrefs?.getBoolean("eat_back_exercise_kcal", false) ?: false
+
+    fun saveEatBackExerciseKcal(enabled: Boolean) {
+        companionPrefs?.edit()?.putBoolean("eat_back_exercise_kcal", enabled)?.apply()
+    }
+
+    fun checkHealthConnectAvailability(): HealthConnectAvailability =
+        healthConnect?.checkAvailability() ?: HealthConnectAvailability.UNAVAILABLE
+
+    fun buildHealthConnectManageIntent(): android.content.Intent? =
+        healthConnect?.buildSettingsOrInstallIntent()
+
+    fun healthConnectPermissions(): Set<String> =
+        healthConnect?.requiredPermissions ?: emptySet()
+
+    suspend fun isHealthConnectConnected(): Boolean =
+        healthConnect?.hasAnyReadPermission() ?: false
+
+    suspend fun readHealthConnectDailySnapshot(date: LocalDate): DailyActivitySnapshot =
+        healthConnect?.readDailyStepsAndActiveKcal(date)
+            ?: DailyActivitySnapshot(dateIso = date.toString())
+
+    suspend fun syncHealthConnect(
+        selectedDate: LocalDate,
+        isItalian: Boolean = false,
+        daysBack: Long = 30L
+    ): HealthConnectSyncSummary {
+        val availability = checkHealthConnectAvailability()
+        val mgr = healthConnect
+        if (mgr == null || availability != HealthConnectAvailability.AVAILABLE) {
+            return HealthConnectSyncSummary(
+                availability = availability,
+                connected = false,
+                activity = DailyActivitySnapshot(dateIso = selectedDate.toString()),
+                syncedWorkouts = 0,
+                syncedWeights = 0
+            )
+        }
+        val connected = mgr.hasAnyReadPermission()
+        if (!connected) {
+            return HealthConnectSyncSummary(
+                availability = availability,
+                connected = false,
+                activity = DailyActivitySnapshot(dateIso = selectedDate.toString()),
+                syncedWorkouts = 0,
+                syncedWeights = 0
+            )
+        }
+        val activity = mgr.readDailyStepsAndActiveKcal(selectedDate)
+        val workouts = mgr.readRecentWorkouts(daysBack = daysBack, isItalian = isItalian)
+        if (workouts.isNotEmpty()) {
+            dao.upsertWorkouts(workouts)
+        }
+        val hcWeights = mgr.readRecentWeights(daysBack = 90L)
+        val existingDates = dao.getAllWeightEntries().map { it.dateIso }.toHashSet()
+        val newWeights = hcWeights.filter { it.dateIso !in existingDates }
+        newWeights.forEach { dao.upsertWeightEntry(it) }
+
+        return HealthConnectSyncSummary(
+            availability = availability,
+            connected = true,
+            activity = activity,
+            syncedWorkouts = workouts.size,
+            syncedWeights = newWeights.size
         )
     }
 
@@ -692,17 +881,91 @@ class FoodRepository(
         val weights = dao.getAllWeightEntries()
         val userFoods = dao.getAllUserFoods()
         val recipes = dao.getAllRecipesWithIngredientsSnapshot()
+        val workouts = dao.getAllWorkouts()
         val jsonStr = YakitateExporter.buildFullBackupJson(
             goal = goal,
             logs = logs,
             waterLogs = water,
             weightEntries = weights,
             userFoods = userFoods,
-            recipes = recipes
+            recipes = recipes,
+            workouts = workouts
         )
         YakitateExporter.writeTextToUri(context, uri, jsonStr)
         return logs.size
     }
+
+    suspend fun restoreFullBackupJson(context: Context, uri: Uri): BackupRestoreSummary {
+        val raw = YakitateExporter.readTextFromUri(context, uri)
+        val parsed = YakitateExporter.parseFullBackupJson(raw)
+        saveDailyGoal(parsed.goal)
+
+        val existingKeys = dao.getAllLogs().map { logDedupKey(it) }.toHashSet()
+        val newLogs = ArrayList<FoodLogEntity>()
+        var skippedDupLogs = 0
+        for (log in parsed.logs) {
+            if (existingKeys.add(logDedupKey(log))) {
+                newLogs += log
+            } else {
+                skippedDupLogs++
+            }
+        }
+        if (newLogs.isNotEmpty()) {
+            newLogs.chunked(250).forEach { dao.insertLogs(it) }
+        }
+
+        val existingWater = dao.getAllWaterLogs().associateBy { it.dateIso }
+        var restoredWater = 0
+        parsed.waterLogs.forEach { wl ->
+            val prev = existingWater[wl.dateIso]
+            if (prev == null || wl.totalMl > prev.totalMl) {
+                dao.upsertWaterLog(wl.copy(updatedAtEpochMs = System.currentTimeMillis()))
+                restoredWater++
+            }
+        }
+
+        val existingWeightDates = dao.getAllWeightEntries().map { it.dateIso }.toHashSet()
+        var restoredWeights = 0
+        parsed.weightEntries.forEach { we ->
+            if (we.dateIso !in existingWeightDates) {
+                dao.upsertWeightEntry(we)
+                restoredWeights++
+            }
+        }
+
+        val existingFoodNames = dao.getAllFoodNames().map { it.trim().lowercase() }.toHashSet()
+        val newFoods = parsed.pantryFoods.filter { existingFoodNames.add(it.name.trim().lowercase()) }
+        if (newFoods.isNotEmpty()) {
+            dao.insertFoodsIgnore(newFoods)
+        }
+
+        val existingRecipeNames = dao.getAllRecipeNames().map { it.trim().lowercase() }.toHashSet()
+        var restoredRecipes = 0
+        parsed.recipes.forEach { (rec, ings) ->
+            if (existingRecipeNames.add(rec.name.trim().lowercase())) {
+                dao.saveRecipeWithIngredients(rec, ings)
+                restoredRecipes++
+            }
+        }
+
+        if (parsed.workouts.isNotEmpty()) {
+            dao.upsertWorkouts(parsed.workouts)
+        }
+
+        YakitateWidgetProvider.requestRefresh(appCtx)
+        return BackupRestoreSummary(
+            restoredLogs = newLogs.size,
+            skippedDuplicateLogs = skippedDupLogs,
+            restoredWeights = restoredWeights,
+            restoredWaterDays = restoredWater,
+            restoredFoods = newFoods.size,
+            restoredRecipes = restoredRecipes,
+            restoredWorkouts = parsed.workouts.size
+        )
+    }
+
+    private fun logDedupKey(log: FoodLogEntity): String =
+        "${log.dateIso}|${log.mealSlot}|${log.name.trim().lowercase()}|${log.loggedAtEpochMs}|${log.entryOrigin}"
 
     // Natural Sentence / Voice Log & Recipe URL Importer
     suspend fun parseNaturalMealSentence(sentence: String): List<ParsedMealClause> {

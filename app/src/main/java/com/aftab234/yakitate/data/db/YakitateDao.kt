@@ -264,4 +264,23 @@ interface YakitateDao {
 
     @Query("SELECT * FROM food_logs WHERE dateIso BETWEEN :startDateIso AND :endDateIso ORDER BY dateIso DESC, loggedAtEpochMs DESC")
     suspend fun getLogsInRangeSnapshot(startDateIso: String, endDateIso: String): List<FoodLogEntity>
+
+    // Workouts & Activity
+    @Query("SELECT * FROM workout_logs WHERE dateIso = :dateIso ORDER BY startEpochMs DESC")
+    fun observeWorkoutsForDate(dateIso: String): Flow<List<WorkoutLogEntity>>
+
+    @Query("SELECT * FROM workout_logs ORDER BY startEpochMs DESC LIMIT :limit")
+    fun observeRecentWorkouts(limit: Int = 100): Flow<List<WorkoutLogEntity>>
+
+    @Query("SELECT * FROM workout_logs ORDER BY startEpochMs DESC")
+    suspend fun getAllWorkouts(): List<WorkoutLogEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWorkout(entry: WorkoutLogEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWorkouts(entries: List<WorkoutLogEntity>)
+
+    @Delete
+    suspend fun deleteWorkout(entry: WorkoutLogEntity)
 }

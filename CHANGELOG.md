@@ -4,6 +4,21 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.8.0` — Two-Way Google Health Connect, Unified Activity & Workouts (`Room v5`) & Full JSON Backup Restore
+- **Two-Way Google Health Connect Integration (`androidx.health.connect:connect-client:1.1.0`):**
+  - Strictly local on-device Android Health Connect bridge (`HealthConnectManager`, `HealthConnectMapper`, `HealthConnectRationaleActivity`) — zero third-party servers.
+  - **Reads:** Daily Steps (`StepsRecord`), Active Burned Calories (`ActiveCaloriesBurnedRecord`), Exercise Sessions (`ExerciseSessionRecord`), and recent Body Weight (`WeightRecord`).
+  - **Optional Writes (`hcWriteEnabled`, default ON):** Syncs logged meals (`NutritionRecord`, including fiber, sugars, saturated fat, sodium, and caffeine), water increments (`HydrationRecord`), weight check-ins (`WeightRecord`), and manually logged workouts (`ExerciseSessionRecord`).
+  - **Opt-In Daily Target Adjustment (`eatBackExerciseKcal`, default OFF):** Configurable in **Settings → Google Health Connect** to add burned exercise calories (with double-count prevention via `resolveDisplayedBurnedKcal`) onto the daily calorie budget in **Calorie Gauge** and **Meal Planner**.
+- **Unified Activity & Workouts (`Room v5`, `MIGRATION_4_5`):**
+  - Promoted external CSV imported workouts out of legacy `SharedPreferences` into a first-class `workout_logs` Room table (`WorkoutLogEntity`, deduplicated by `externalKey`) with automatic startup migration (`migrateLegacyImportedWorkoutsIfAny`).
+  - Added a Diary **Activity & Workouts** summary card, a bilingual **Log Workout** modal (`LogWorkoutDialog`), and a new **Activity / Attività** tab inside **Companion & Insights** (`ProgressInsightsDialog`).
+- **Full JSON Backup `v2` & In-App Restore (`YakitateExporter`, `FoodRepository`, `SettingsScreen`):**
+  - Extended `YakitateExporter` full JSON backups (`schema v2`) to export and parse `workouts` while remaining backwards-compatible with `v1` backups lacking `workouts`.
+  - Added **Restore Full Backup (`.json`)** directly inside **Settings**, restoring goals, meals, water logs, weigh-ins, verified pantry items, homemade recipes, and workouts idempotently.
+
+---
+
 ## `v1.7.0` — Beverages Slot, Coffee & Caffeine Counter, ½+½ Contorni, Dual-Mode AI Skills (`SKILL.md`), Describe AI ↔ Mensa Tray & 100% Italian Audit
 - **Two Half-and-Half Contorni (`½ + ½`) across Mensa Builder & Meal Planner (`MensaTrayBuilderDialog`, `MensaTrayMatcher`, `PantryMealPlanner`, `MealPlannerDialog`):**
   - Added a **`Half & Half Contorno (½ + ½)`** toggle in **Create Your Mensa Menu** (`MensaTrayBuilderDialog`) to pair any two side dishes at `50%` gram weight (`½`), updating `MensaTrayMatcher` to detect phrases like *"half broccoli half carrots"* or *"mezzo spinaci mezzo patate"*.

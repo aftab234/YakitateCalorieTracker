@@ -5,12 +5,14 @@ import android.net.Uri
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.WeightEntryEntity
+import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import com.aftab234.yakitate.data.db.YakitateDao
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -29,8 +31,6 @@ class BitePalImporter(
     private val context: Context,
     private val dao: YakitateDao
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
-
     suspend fun importFromUri(uri: Uri): BitePalImportResult =
         importFromUris(listOf(uri))
 
@@ -162,13 +162,26 @@ class BitePalImporter(
             dao.upsertWeightEntry(entry)
         }
         if (importedWorkoutEntries.isNotEmpty()) {
-            val prefs = context.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
-            val existingRaw = prefs.getString("external_imported_workouts", null)
-            val existing = existingRaw?.let {
-                runCatching { json.decodeFromString<List<ExternalWorkoutEntry>>(it) }.getOrDefault(emptyList())
-            }.orEmpty()
-            val merged = (existing + importedWorkoutEntries).distinctBy { "${it.startAt}_${it.workoutType}" }
-            prefs.edit().putString("external_imported_workouts", json.encodeToString(merged)).apply()
+            val zone = ZoneId.systemDefault()
+            val workoutEntities = importedWorkoutEntries.map { w ->
+                val startMs = runCatching {
+                    LocalDateTime.parse(w.startAt.replace(' ', 'T')).atZone(zone).toInstant().toEpochMilli()
+                }.getOrElse {
+                    runCatching { LocalDate.parse(w.dateIso).atStartOfDay(zone).toInstant().toEpochMilli() }.getOrDefault(now)
+                }
+                WorkoutLogEntity(
+                    dateIso = w.dateIso,
+                    startEpochMs = startMs,
+                    workoutType = w.workoutType,
+                    durationMinutes = w.durationMinutes,
+                    caloriesBurned = w.calories,
+                    steps = w.steps,
+                    distanceKm = w.distanceKm,
+                    source = "EXTERNAL_IMPORT",
+                    externalKey = "ext_${w.startAt}_${w.workoutType}"
+                )
+            }
+            dao.upsertWorkouts(workoutEntities)
         }
 
         BitePalImportResult(

@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.7.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.8.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -136,7 +136,7 @@ flowchart LR
     Cam --> T2["Tier 2: ML Kit Text OCR\n(Row/Col 100g vs Portion)"]
     Cam --> T3["Tier 3: Optional BYOK Vision AI\n(AES-256-GCM Multi-Provider)"]
 
-    T1 -->|"Local Hit"| DB[("🗄️ Room v3 + FTS4\nyakitate.db")]
+    T1 -->|"Local Hit"| DB[("🗄️ Room v5 + FTS4\nyakitate.db")]
     T1 -->|"Online Miss"| OFF["🌐 Open Food Facts v2\n(Cache Forever)"] --> DB
 
     T2 --> Atwater["⚖️ Atwater Validator\n+ NutrientCatalog Diff"]
@@ -155,7 +155,7 @@ Every barcode lookup, OCR label scan, pantry item, and portion edit scales both 
 
 ---
 
-## 🍱 Curated Offline Foods (`447`) & Homemade Recipes (`29`)
+## 🍱 Curated Offline Foods (`459`) & Homemade Recipes (`29`)
 
 <details>
 <summary><strong>🥐 Bakery &amp; Cafe — Lidl <em>Il Forno</em>, Coop, In's Mercato &amp; Italian Cafes (55 Items)</strong></summary>
@@ -206,13 +206,14 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.7.0` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.8.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.7.0` |
+| Area | Status in `v1.8.0` |
 |---|---|
-| **`v1.7.0` New Features** | ✅ **Half &amp; Half (`½ + ½`) Contorni &amp; Veg Sides** (Mensa Builder + Pantry Planner) • **Dedicated `Beverages` (`Bevande`) Slot &amp; Anime Icon** • **Categorized Coffee &amp; Caffeine Counter** (32 vending drinks incl. **Ginseng**, Sugar kcal &amp; `400 mg` gauge) • **Describe AI ↔ Mensa Tray** (`Log as Mensa Tray` + BYOK text tray matching) • **Dual-Mode `SKILL.md` Runner &amp; External AI `Share → Yakitate` Bridge** (with `Total:` checksum check) • **100% Italian Localization** (Settings + Pantry) |
+| **`v1.8.0` New Features** | ✅ **Two-Way Google Health Connect** (`connect-client:1.1.0`, 100% local on-device: reads Steps, Active Calories, Workouts &amp; Weight; optional writes for Meals incl. caffeine/sodium, Water, Weight &amp; Workouts; opt-in **"Add burned exercise calories to daily target"**) • **Unified Activity &amp; Workouts** (`Room v5`, `MIGRATION_4_5` + legacy import migration, Diary **Activity &amp; Workouts** card &amp; **Insights → Activity** tab) • **Full JSON Backup `v2` &amp; Restore (`.json`)** in Settings |
+| **`v1.7.0` Features** | ✅ **Half &amp; Half (`½ + ½`) Contorni &amp; Veg Sides** (Mensa Builder + Pantry Planner) • **Dedicated `Beverages` (`Bevande`) Slot &amp; Anime Icon** • **Categorized Coffee &amp; Caffeine Counter** (32 vending drinks incl. **Ginseng**, Sugar kcal &amp; `400 mg` gauge) • **Describe AI ↔ Mensa Tray** (`Log as Mensa Tray` + BYOK text tray matching) • **Dual-Mode `SKILL.md` Runner &amp; External AI `Share → Yakitate` Bridge** (with `Total:` checksum check) • **100% Italian Localization** (Settings + Pantry) |
 | **`v1.6.2` Features** | ✅ **Culturally Coherent Italian &amp; Indian Meal Planner** • **Slot-Aware `Today Left`** • **Persisted `Include Indian dishes` &amp; Exclusions** • **4-Schema Multi-CSV Importer** • **Custom Mascot Name** • **459 Curated Foods** |
 | **`v1.6.1` Features** | ✅ **Breakfast Planner** (*Cappuccino / Cornetto / Brioche / Besan Chilla*) • **Opt-in Voiced Anime Baker &amp; Celebration Screens** • **Streak Freezes (`❄️`) &amp; 7-Day Flame Strip** • **Evening Save-Your-Streak Nudge (`20:30`)** • **Meal Planner Role Fix** • **Wardrobe &amp; Narrow-Dialog Wrap Polish** |
 | **`v1.6.0` Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Auto-Guess Mensa Tray (AI + Offline)** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
@@ -232,8 +233,9 @@ YakitateCalorieTracker/
 │   │   ├── curated_foods.json              # 459 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
 │   │   └── curated_recipes.json            # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
-│   │   ├── data/db/                        # Room v4 (MIGRATION_1_2..3_4), FTS4 search, presets & wellness DAOs
-│   │   ├── data/exporter/                  # RFC-4180 CSV, full JSON backup & A4 PDF nutrition report exporter
+│   │   ├── data/db/                        # Room v5 (MIGRATION_1_2..4_5), FTS4 search, presets, workouts & wellness DAOs
+│   │   ├── data/exporter/                  # RFC-4180 CSV, full JSON v2 backup/restore & A4 PDF nutrition report
+│   │   ├── data/health/                    # Two-way on-device Google Health Connect bridge & permissions
 │   │   ├── data/importer/                  # RFC-4180 External CSV parser & deduplicating importer
 │   │   ├── data/remote/                    # Open Food Facts, Recipe URL JSON-LD importer & Update Checker
 │   │   ├── data/security/                  # AndroidKeyStore AES-256-GCM encrypted BYOK store
@@ -265,7 +267,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (70/70)
+# Run all JUnit unit tests (76/76)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

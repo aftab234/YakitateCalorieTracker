@@ -25,10 +25,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -37,6 +40,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +73,7 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.DailySummaryRow
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.WeightEntryEntity
+import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.NutritionTrendsAnalyzer
@@ -83,18 +88,28 @@ fun ProgressInsightsDialog(
     initialTab: Int = 0,
     last30DaysSummaries: List<DailySummaryRow>,
     last30DaysLogs: List<FoodLogEntity> = emptyList(),
+    recentWorkouts: List<WorkoutLogEntity> = emptyList(),
+    dailySteps: Long = 0L,
+    dailyActiveKcal: Double = 0.0,
+    hcConnected: Boolean = false,
     goal: DailyGoalEntity,
     streakStats: StreakStats,
     weightEntries: List<WeightEntryEntity>,
     selectedOutfit: CompanionOutfit,
     onSaveWeight: (Double, String) -> Unit,
     onDeleteWeight: (WeightEntryEntity) -> Unit,
+    onOpenLogWorkout: () -> Unit = {},
+    onDeleteWorkout: (WorkoutLogEntity) -> Unit = {},
+    onSyncHealthConnect: () -> Unit = {},
     onSelectOutfit: (CompanionOutfit) -> Unit,
     onExportPdfReportUri: ((Uri, Int) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val s = LocalAppStrings.current
     var activeTab by remember { mutableIntStateOf(initialTab) }
+
+    val activityTabLabel = if (s.isItalian) "Attività" else "Activity"
+    val stylesTabLabel = if (s.isItalian) "Stili" else "Styles"
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -108,7 +123,7 @@ fun ProgressInsightsDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf(s.tabInsights, s.tabWeight, s.tabWardrobe).forEachIndexed { idx, label ->
+                    listOf(s.tabInsights, activityTabLabel, s.tabWeight, stylesTabLabel).forEachIndexed { idx, label ->
                         val selected = activeTab == idx
                         Surface(
                             onClick = { activeTab = idx },
@@ -151,13 +166,22 @@ fun ProgressInsightsDialog(
                             latestWeightKg = weightEntries.firstOrNull()?.weightKg,
                             onExportPdfReportUri = onExportPdfReportUri
                         )
-                        1 -> WeightTabContent(
+                        1 -> ActivityTabContent(
+                            workouts = recentWorkouts,
+                            dailySteps = dailySteps,
+                            dailyActiveKcal = dailyActiveKcal,
+                            hcConnected = hcConnected,
+                            onOpenLogWorkout = onOpenLogWorkout,
+                            onDeleteWorkout = onDeleteWorkout,
+                            onSyncHealthConnect = onSyncHealthConnect
+                        )
+                        2 -> WeightTabContent(
                             entries = weightEntries,
                             targetWeightKg = goal.targetWeightKg,
                             onSaveWeight = onSaveWeight,
                             onDeleteWeight = onDeleteWeight
                         )
-                        2 -> WardrobeTabContent(
+                        3 -> WardrobeTabContent(
                             streakStats = streakStats,
                             selectedOutfit = selectedOutfit,
                             onSelectOutfit = onSelectOutfit
@@ -395,6 +419,136 @@ private fun TrendsBarChart(bars: List<DailySummaryRow>, kcalTarget: Int, isItali
                         topLeft = Offset(left, size.height - h),
                         size = Size(barW, h)
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityTabContent(
+    workouts: List<WorkoutLogEntity>,
+    dailySteps: Long,
+    dailyActiveKcal: Double,
+    hcConnected: Boolean,
+    onOpenLogWorkout: () -> Unit,
+    onDeleteWorkout: (WorkoutLogEntity) -> Unit,
+    onSyncHealthConnect: () -> Unit
+) {
+    val s = LocalAppStrings.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        MetricBox(
+            label = if (s.isItalian) "Passi Oggi" else "Today Steps",
+            value = dailySteps.toString(),
+            modifier = Modifier.weight(1f)
+        )
+        MetricBox(
+            label = if (s.isItalian) "Attive Oggi" else "Active Today",
+            value = "${dailyActiveKcal.roundToInt()} kcal",
+            modifier = Modifier.weight(1f)
+        )
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Button(
+            onClick = onOpenLogWorkout,
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                if (s.isItalian) "Allenamento" else "Log Workout",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (hcConnected) {
+            OutlinedButton(
+                onClick = onSyncHealthConnect,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    if (s.isItalian) "Sincronizza" else "Sync HC",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+
+    if (workouts.isEmpty()) {
+        Text(
+            if (s.isItalian) {
+                "Nessun allenamento registrato. Aggiungine uno manualmente, importa CSV esterni o collega Health Connect in Impostazioni."
+            } else {
+                "No workouts logged yet. Add one manually, import external CSVs, or connect Health Connect in Settings."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    } else {
+        workouts.take(25).forEach { w ->
+            val srcBadge = when (w.source) {
+                "HEALTH_CONNECT" -> "Health Connect"
+                "EXTERNAL_IMPORT" -> if (s.isItalian) "CSV Importato" else "Imported CSV"
+                else -> if (s.isItalian) "Manuale" else "Manual"
+            }
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.FitnessCenter,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                "${w.workoutType} • ${w.dateIso}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            val extras = buildList {
+                                add("${w.durationMinutes.roundToInt()} min")
+                                if (w.caloriesBurned > 0.0) add("${w.caloriesBurned.roundToInt()} kcal")
+                                if (w.steps > 0) add("${w.steps} steps")
+                                if (w.distanceKm > 0.0) add("${String.format("%.1f", w.distanceKm)} km")
+                                add(srcBadge)
+                            }
+                            Text(
+                                extras.joinToString(" • "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    IconButton(onClick = { onDeleteWorkout(w) }) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = s.delete)
+                    }
                 }
             }
         }

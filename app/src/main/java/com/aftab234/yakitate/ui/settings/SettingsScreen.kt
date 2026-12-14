@@ -32,8 +32,11 @@ import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -71,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.PermissionController
 import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
@@ -80,6 +84,7 @@ import com.aftab234.yakitate.data.vision.ProviderConfig
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
 import com.aftab234.yakitate.ui.components.MascotVoiceClip
 import com.aftab234.yakitate.ui.components.MascotVoicePlayer
 import com.aftab234.yakitate.ui.components.TargetCalculatorDialog
@@ -104,10 +109,22 @@ fun SettingsScreen(
     sourceCounts: List<SourceCount>,
     bitePalImportBusy: Boolean,
     exportBusy: Boolean,
+    restoreBusy: Boolean = false,
     updateCheckBusy: Boolean,
     updateStatusText: String,
     availableUpdate: AppUpdateInfo?,
     appLanguage: AppLanguage,
+    hcAvailability: HealthConnectAvailability = HealthConnectAvailability.UNAVAILABLE,
+    hcConnected: Boolean = false,
+    hcSyncBusy: Boolean = false,
+    hcWriteEnabled: Boolean = true,
+    eatBackExerciseKcal: Boolean = false,
+    hcPermissions: Set<String> = emptySet(),
+    onBuildHcManageIntent: () -> android.content.Intent? = { null },
+    onRefreshHealthConnect: (Boolean) -> Unit = {},
+    onSyncHealthConnect: () -> Unit = {},
+    onToggleHcWriteEnabled: (Boolean) -> Unit = {},
+    onToggleEatBackExerciseKcal: (Boolean) -> Unit = {},
     aiSkills: List<AiSkillPlugin> = emptyList(),
     activeSkillId: String? = null,
     externalAiUrl: String = "",
@@ -125,6 +142,7 @@ fun SettingsScreen(
     onImportBitePalCsvUris: (List<android.net.Uri>) -> Unit,
     onExportCsvUri: (android.net.Uri) -> Unit,
     onExportJsonBackupUri: (android.net.Uri) -> Unit,
+    onRestoreJsonBackupUri: (android.net.Uri) -> Unit = {},
     onCheckForUpdates: () -> Unit,
     onDownloadUpdate: (AppUpdateInfo) -> Unit
 ) {
@@ -184,6 +202,18 @@ fun SettingsScreen(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) onExportJsonBackupUri(uri)
+    }
+
+    val restoreJsonLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onRestoreJsonBackupUri(uri)
+    }
+
+    val hcPermissionLauncher = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract()
+    ) { _ ->
+        onRefreshHealthConnect(true)
     }
 
     var pendingReminderAfterPerm by remember { mutableStateOf<ReminderSettings?>(null) }
@@ -749,12 +779,117 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            if (s.isItalian) "Google Health Connect (Locale)" else "Google Health Connect (On-Device)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    val statusLabel = when {
+                        hcAvailability == HealthConnectAvailability.UNAVAILABLE ->
+                            if (s.isItalian) "Non disponibile su questo dispositivo" else "Unavailable on this device"
+                        hcAvailability == HealthConnectAvailability.UPDATE_REQUIRED ->
+                            if (s.isItalian) "Aggiornamento Health Connect richiesto" else "Health Connect update/install required"
+                        hcConnected ->
+                            if (s.isItalian) "✓ Connesso (passi, calorie attive, allenamenti, peso)" else "✓ Connected (steps, active kcal, workouts, weight)"
+                        else ->
+                            if (s.isItalian) "Pronto da collegare — sincronizzazione solo in locale" else "Ready to connect — strictly 100% local on-device sync"
+                    }
+                    Text(
+                        statusLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = if (hcConnected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (hcConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (hcAvailability == HealthConnectAvailability.AVAILABLE) {
+                            Button(
+                                enabled = !hcSyncBusy,
+                                onClick = {
+                                    if (hcConnected) onSyncHealthConnect()
+                                    else if (hcPermissions.isNotEmpty()) hcPermissionLauncher.launch(hcPermissions)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    when {
+                                        hcSyncBusy -> if (s.isItalian) "Sinc…" else "Syncing…"
+                                        hcConnected -> if (s.isItalian) "Sincronizza Ora" else "Sync Now"
+                                        else -> if (s.isItalian) "Collega Health Connect" else "Connect Health Connect"
+                                    }
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        onBuildHcManageIntent()?.let { context.startActivity(it) }
+                                    }
+                                }
+                            ) {
+                                Text(if (s.isItalian) "Permessi" else "Manage")
+                            }
+                        } else if (hcAvailability == HealthConnectAvailability.UPDATE_REQUIRED) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        onBuildHcManageIntent()?.let { context.startActivity(it) }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (s.isItalian) "Installa / Aggiorna Health Connect" else "Install / Update Health Connect")
+                            }
+                        }
+                    }
+                    ReminderToggleRow(
+                        label = if (s.isItalian) {
+                            "Scrivi pasti, caffeina, acqua, peso e allenamenti su Health Connect"
+                        } else {
+                            "Write meals, caffeine, water, weight & workouts to Health Connect"
+                        },
+                        checked = hcWriteEnabled,
+                        onCheckedChange = onToggleHcWriteEnabled
+                    )
+                    ReminderToggleRow(
+                        label = if (s.isItalian) {
+                            "Somma calorie bruciate al budget giornaliero (opzionale)"
+                        } else {
+                            "Add burned exercise calories to daily target (optional)"
+                        },
+                        checked = eatBackExerciseKcal,
+                        onCheckedChange = onToggleEatBackExerciseKcal
+                    )
+                    Text(
+                        if (s.isItalian) {
+                            "Consiglio: disattivalo se i tuoi obiettivi includono già il livello di attività (evita stime doppie da smartwatch)."
+                        } else {
+                            "Tip: keep off if your TDEE targets already include your weekly exercise level (prevents wearable overestimation)."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(s.exportBackupTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         if (s.isItalian) {
-                            "Esporta lo storico pasti, macro, sodio e vitamine in CSV oppure salva un backup JSON completo (pasti, acqua, peso, ricette e dispensa)."
+                            "Esporta lo storico pasti, macro, sodio e vitamine in CSV, salva un backup JSON completo oppure ripristinalo su un nuovo telefono."
                         } else {
-                            "Export your complete meal history, macros, sodium & vitamins as CSV, or save a full portable JSON backup (meals, water, weight, recipes & custom pantry)."
+                            "Export your complete meal history, macros, sodium & vitamins as CSV, save a full portable JSON backup (incl. workouts), or restore one on a new phone."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -780,6 +915,21 @@ fun SettingsScreen(
                         Icon(Icons.Default.Download, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(s.exportJsonBtn)
+                    }
+                    OutlinedButton(
+                        enabled = !restoreBusy,
+                        onClick = { restoreJsonLauncher.launch(arrayOf("application/json", "*/*")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Restore, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (restoreBusy) {
+                                if (s.isItalian) "Ripristino backup…" else "Restoring backup…"
+                            } else {
+                                if (s.isItalian) "Ripristina Backup (.json)" else "Restore Full Backup (.json)"
+                            }
+                        )
                     }
                 }
             }

@@ -6,9 +6,12 @@ import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
+import com.aftab234.yakitate.data.db.RecipeEntity
+import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.WaterLogEntity
 import com.aftab234.yakitate.data.db.WeightEntryEntity
+import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -103,6 +106,19 @@ private data class BackupRecipeDto(
 )
 
 @Serializable
+private data class BackupWorkoutDto(
+    val dateIso: String,
+    val startEpochMs: Long,
+    val workoutType: String,
+    val durationMinutes: Double,
+    val caloriesBurned: Double,
+    val steps: Int = 0,
+    val distanceKm: Double = 0.0,
+    val source: String = "MANUAL",
+    val externalKey: String
+)
+
+@Serializable
 private data class YakitateFullBackupDto(
     val app: String = "Yakitate Calorie Tracker",
     val versionName: String,
@@ -112,11 +128,25 @@ private data class YakitateFullBackupDto(
     val waterLogs: List<BackupWaterDto>,
     val weightEntries: List<BackupWeightDto>,
     val pantryFoods: List<BackupPantryFoodDto>,
-    val recipes: List<BackupRecipeDto>
+    val recipes: List<BackupRecipeDto>,
+    val workouts: List<BackupWorkoutDto> = emptyList()
+)
+
+data class ParsedBackupData(
+    val goal: DailyGoalEntity,
+    val logs: List<FoodLogEntity>,
+    val waterLogs: List<WaterLogEntity>,
+    val weightEntries: List<WeightEntryEntity>,
+    val pantryFoods: List<FoodItemEntity>,
+    val recipes: List<Pair<RecipeEntity, List<RecipeIngredientEntity>>>,
+    val workouts: List<WorkoutLogEntity>
 )
 
 object YakitateExporter {
-    private val prettyJson = Json { prettyPrint = true }
+    private val prettyJson = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+    }
 
     fun buildMealHistoryCsv(logs: List<FoodLogEntity>): String {
         val sb = StringBuilder()
@@ -152,6 +182,7 @@ object YakitateExporter {
         weightEntries: List<WeightEntryEntity>,
         userFoods: List<FoodItemEntity>,
         recipes: List<RecipeWithIngredients>,
+        workouts: List<WorkoutLogEntity> = emptyList(),
         exportedAtEpochMs: Long = System.currentTimeMillis()
     ): String {
         val dto = YakitateFullBackupDto(
@@ -230,9 +261,127 @@ object YakitateExporter {
                         )
                     }
                 )
+            },
+            workouts = workouts.map {
+                BackupWorkoutDto(
+                    dateIso = it.dateIso,
+                    startEpochMs = it.startEpochMs,
+                    workoutType = it.workoutType,
+                    durationMinutes = it.durationMinutes,
+                    caloriesBurned = it.caloriesBurned,
+                    steps = it.steps,
+                    distanceKm = it.distanceKm,
+                    source = it.source,
+                    externalKey = it.externalKey
+                )
             }
         )
         return prettyJson.encodeToString(dto)
+    }
+
+    fun parseFullBackupJson(rawJson: String): ParsedBackupData {
+        val dto = prettyJson.decodeFromString<YakitateFullBackupDto>(rawJson)
+        val goal = DailyGoalEntity(
+            id = 1,
+            kcalTarget = dto.goals.kcalTarget,
+            proteinTarget = dto.goals.proteinTarget,
+            carbsTarget = dto.goals.carbsTarget,
+            fatTarget = dto.goals.fatTarget,
+            fiberTarget = dto.goals.fiberTarget,
+            waterTargetMl = dto.goals.waterTargetMl,
+            fastingTargetHours = dto.goals.fastingTargetHours,
+            targetWeightKg = dto.goals.targetWeightKg
+        )
+        val logs = dto.mealLogs.map {
+            FoodLogEntity(
+                dateIso = it.dateIso,
+                mealSlot = it.mealSlot,
+                foodItemId = null,
+                name = it.name,
+                grams = it.grams,
+                kcal = it.kcal,
+                protein = it.protein,
+                carbs = it.carbs,
+                fat = it.fat,
+                fiber = it.fiber,
+                sugars = it.sugars,
+                saturatedFat = it.saturatedFat,
+                salt = it.salt,
+                sodiumMg = it.sodiumMg,
+                extraNutrientsJson = it.extraNutrientsJson,
+                loggedAtEpochMs = it.loggedAtEpochMs,
+                entryOrigin = it.entryOrigin
+            )
+        }
+        val water = dto.waterLogs.map { WaterLogEntity(dateIso = it.dateIso, totalMl = it.totalMl) }
+        val weights = dto.weightEntries.map {
+            WeightEntryEntity(dateIso = it.dateIso, weightKg = it.weightKg, note = it.note)
+        }
+        val foods = dto.pantryFoods.map {
+            FoodItemEntity(
+                barcode = it.barcode,
+                name = it.name,
+                brand = it.brand,
+                kcalPer100g = it.kcalPer100g,
+                proteinPer100g = it.proteinPer100g,
+                carbsPer100g = it.carbsPer100g,
+                fatPer100g = it.fatPer100g,
+                fiberPer100g = it.fiberPer100g,
+                sugarsPer100g = it.sugarsPer100g,
+                saturatedFatPer100g = it.saturatedFatPer100g,
+                saltPer100g = it.saltPer100g,
+                sodiumMgPer100g = it.sodiumMgPer100g,
+                extraNutrientsJson = it.extraNutrientsJson,
+                servingSizeGrams = it.servingSizeGrams,
+                servingLabel = it.servingLabel,
+                source = it.source,
+                isVerifiedPantry = it.isVerifiedPantry
+            )
+        }
+        val recipes = dto.recipes.map { r ->
+            val entity = RecipeEntity(
+                name = r.name,
+                servings = r.servings,
+                totalCookedGrams = r.totalCookedGrams,
+                notes = r.notes
+            )
+            val ings = r.ingredients.map { ing ->
+                RecipeIngredientEntity(
+                    recipeId = 0L,
+                    foodItemId = null,
+                    ingredientName = ing.name,
+                    grams = ing.grams,
+                    kcalPer100g = ing.kcalPer100g,
+                    proteinPer100g = ing.proteinPer100g,
+                    carbsPer100g = ing.carbsPer100g,
+                    fatPer100g = ing.fatPer100g,
+                    fiberPer100g = ing.fiberPer100g
+                )
+            }
+            entity to ings
+        }
+        val workouts = dto.workouts.map { w ->
+            WorkoutLogEntity(
+                dateIso = w.dateIso,
+                startEpochMs = w.startEpochMs,
+                workoutType = w.workoutType,
+                durationMinutes = w.durationMinutes,
+                caloriesBurned = w.caloriesBurned,
+                steps = w.steps,
+                distanceKm = w.distanceKm,
+                source = w.source,
+                externalKey = w.externalKey
+            )
+        }
+        return ParsedBackupData(
+            goal = goal,
+            logs = logs,
+            waterLogs = water,
+            weightEntries = weights,
+            pantryFoods = foods,
+            recipes = recipes,
+            workouts = workouts
+        )
     }
 
     suspend fun writeTextToUri(context: Context, uri: Uri, content: String) = withContext(Dispatchers.IO) {
@@ -240,6 +389,11 @@ object YakitateExporter {
             out.write(content.toByteArray(Charsets.UTF_8))
             out.flush()
         } ?: error("Unable to open destination file")
+    }
+
+    suspend fun readTextFromUri(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            ?: error("Unable to read selected backup file")
     }
 
     private fun fmt(v: Double): String = String.format(Locale.US, "%.2f", v)

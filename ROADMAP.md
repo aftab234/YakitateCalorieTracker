@@ -4,6 +4,13 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.8.0`
+- **🏃 Two-Way Google Health Connect (`HealthConnectManager` + `HealthConnectMapper` + `SettingsScreen`):** On-device sync reading Steps, Active Burned Calories, Workouts (`ExerciseSessionRecord`), and Weight; optional writes for Meals (`NutritionRecord` incl. caffeine & sodium), Water, Weight, and Workouts; and opt-in **Add burned exercise calories to daily target** without double-counting.
+- **💪 Unified Activity & Workouts (`Room v5`, `MIGRATION_4_5`, Diary + Insights):** Migrates previously imported workouts + supports manual Workout logging and Health Connect exercise sessions inside a new Diary **Activity & Workouts** card and **Insights → Activity** tab.
+- **📦 Full JSON Backup `v2` & Restore (`.json`) (`YakitateExporter` + `FoodRepository`):** Exports `workouts` alongside goals, meals, water, weight, pantry foods, and recipes, and restores `v1`/`v2` `.json` backups directly in **Settings**.
+
+---
+
 ## ✅ Shipped in `v1.7.0`
 - **🥗 Half & Half (`½ + ½`) Contorni & Veg Sides (`MensaTrayBuilderDialog` + `MensaTrayMatcher` + `PantryMealPlanner`):** Pair any two Mensa side dishes or planner vegetables at `50%` weight each, with bilingual phrase recognition.
 - **☕ Dedicated `Beverages` (`Bevande`) Slot & 32-Drink Categorized Coffee/Caffeine Counter (`CoffeeCaffeineCatalog` + `CoffeeCounterDialog`):** Full Beans/Decaf/Orzo/Ginseng/Hot Chocolate/Other catalog, Sugar Level chips (`0/+10/+20/+30 kcal`), caffeine-only toggle, categorized cup badges, and `400 mg` daily caffeine gauge.
@@ -75,7 +82,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.7.0`)
+## 🚀 Upcoming (Post-`v1.8.0`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

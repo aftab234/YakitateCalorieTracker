@@ -19,9 +19,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WeightEntryEntity::class,
         FastingSessionEntity::class,
         MealPresetEntity::class,
-        MealPresetItemEntity::class
+        MealPresetItemEntity::class,
+        WorkoutLogEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class YakitateDatabase : RoomDatabase() {
@@ -121,6 +122,29 @@ abstract class YakitateDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS workout_logs (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        dateIso TEXT NOT NULL,
+                        startEpochMs INTEGER NOT NULL,
+                        workoutType TEXT NOT NULL,
+                        durationMinutes REAL NOT NULL,
+                        caloriesBurned REAL NOT NULL,
+                        steps INTEGER NOT NULL,
+                        distanceKm REAL NOT NULL,
+                        source TEXT NOT NULL,
+                        externalKey TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_workout_logs_dateIso ON workout_logs(dateIso)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_workout_logs_externalKey ON workout_logs(externalKey)")
+            }
+        }
+
         fun getInstance(context: Context): YakitateDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -128,7 +152,7 @@ abstract class YakitateDatabase : RoomDatabase() {
                     YakitateDatabase::class.java,
                     "yakitate.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

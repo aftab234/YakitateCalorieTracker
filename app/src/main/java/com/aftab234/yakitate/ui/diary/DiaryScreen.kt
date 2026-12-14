@@ -47,12 +47,14 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
@@ -107,6 +109,7 @@ import com.aftab234.yakitate.data.db.MealPresetEntity
 import com.aftab234.yakitate.data.db.MealPresetWithItems
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.WeightEntryEntity
+import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.SkillAssistantReply
@@ -121,6 +124,8 @@ import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CoffeeCaffeineCatalog
 import com.aftab234.yakitate.domain.wellness.CoffeeDrinkSpec
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.DailyActivitySnapshot
+import com.aftab234.yakitate.domain.wellness.HealthConnectMapper
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.ParsedDishLine
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
@@ -138,6 +143,7 @@ import com.aftab234.yakitate.ui.components.CalorieArcGauge
 import com.aftab234.yakitate.ui.components.CoffeeCounterDialog
 import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
 import com.aftab234.yakitate.ui.components.ImportAiMealBlockDialog
+import com.aftab234.yakitate.ui.components.LogWorkoutDialog
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MacroProgressTile
 import com.aftab234.yakitate.ui.components.MascotCheerStudioDialog
@@ -201,6 +207,16 @@ fun DiaryScreen(
     onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean) -> Unit = { _, _, _ -> },
     onLogCoffeeDrink: (CoffeeDrinkSpec, SugarLevel, Boolean) -> Unit = { _, _, _ -> },
     onDescribeMensaTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
+    todayWorkouts: List<WorkoutLogEntity> = emptyList(),
+    recentWorkouts: List<WorkoutLogEntity> = emptyList(),
+    hcDailyActivity: DailyActivitySnapshot = DailyActivitySnapshot(""),
+    hcConnected: Boolean = false,
+    hcSyncBusy: Boolean = false,
+    eatBackExerciseKcal: Boolean = false,
+    onSyncHealthConnect: () -> Unit = {},
+    onLogManualWorkout: (String, Double, Double, Int, Double) -> Unit = { _, _, _, _, _ -> },
+    onDeleteWorkout: (WorkoutLogEntity) -> Unit = {},
+    onOpenHealthConnectSettings: () -> Unit = {},
     calendarMonth: YearMonth,
     monthSummaries: Map<String, DailySummaryRow>,
     last30DaysSummaries: List<DailySummaryRow>,
@@ -265,6 +281,7 @@ fun DiaryScreen(
     var showCheerStudio by remember { mutableStateOf(false) }
     var showCoffeeCounterDialog by remember { mutableStateOf(false) }
     var showSkillsHubDialog by remember { mutableStateOf(false) }
+    var showLogWorkoutDialog by remember { mutableStateOf(false) }
     var pasteMealDialogPrefill by remember { mutableStateOf<String?>(null) }
     var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
@@ -305,6 +322,15 @@ fun DiaryScreen(
     }
     val extraNutrientTotals = remember(logs) {
         NutrientCatalog.mergeNutrientMaps(logs.map { NutrientCatalog.decodeNutrientMap(it.extraNutrientsJson) })
+    }
+    val displayedSteps = remember(hcDailyActivity, todayWorkouts) {
+        HealthConnectMapper.resolveDisplayedSteps(hcDailyActivity.steps, todayWorkouts)
+    }
+    val displayedBurnedKcal = remember(hcDailyActivity, todayWorkouts) {
+        HealthConnectMapper.resolveDisplayedBurnedKcal(hcDailyActivity.activeKcal, todayWorkouts)
+    }
+    val effectiveKcalTarget = remember(goal.kcalTarget, displayedBurnedKcal, eatBackExerciseKcal) {
+        HealthConnectMapper.effectiveCalorieTarget(goal.kcalTarget, displayedBurnedKcal, eatBackExerciseKcal)
     }
 
     val today = LocalDate.now()
@@ -410,7 +436,7 @@ fun DiaryScreen(
                 ) {
                     CalorieArcGauge(
                         consumedKcal = totalKcal,
-                        targetKcal = goal.kcalTarget,
+                        targetKcal = effectiveKcalTarget,
                         size = 138.dp
                     )
                     Column(
@@ -495,7 +521,7 @@ fun DiaryScreen(
                             .clip(CircleShape)
                             .border(2.dp, outfitAccent, CircleShape)
                             .clickable {
-                                insightsInitialTab = 2
+                                insightsInitialTab = 3
                                 showInsightsDialog = true
                             }
                     )
@@ -684,6 +710,131 @@ fun DiaryScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(if (s.isItalian) "Menu (32)" else "Menu (32)", maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        insightsInitialTab = 1
+                        showInsightsDialog = true
+                    }
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.FitnessCenter,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                if (s.isItalian) "Attività e Allenamenti" else "Activity & Workouts",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        if (eatBackExerciseKcal && displayedBurnedKcal > 0.0) {
+                            Text(
+                                "+${displayedBurnedKcal.roundToInt()} kcal",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                if (s.isItalian) "$displayedSteps passi" else "$displayedSteps steps",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                if (s.isItalian) "${displayedBurnedKcal.roundToInt()} kcal attive" else "${displayedBurnedKcal.roundToInt()} active kcal",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                if (s.isItalian) "${todayWorkouts.size} allenam." else "${todayWorkouts.size} workout(s)",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showLogWorkoutDialog = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (s.isItalian) "Allenamento" else "Log Workout", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                        OutlinedButton(
+                            enabled = !hcSyncBusy,
+                            onClick = {
+                                if (hcConnected) onSyncHealthConnect() else onOpenHealthConnectSettings()
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                if (hcSyncBusy) {
+                                    if (s.isItalian) "Sinc…" else "Syncing…"
+                                } else if (hcConnected) {
+                                    "Health Connect"
+                                } else {
+                                    if (s.isItalian) "Collega HC" else "Connect HC"
+                                },
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -1023,15 +1174,32 @@ fun DiaryScreen(
             initialTab = insightsInitialTab,
             last30DaysSummaries = last30DaysSummaries,
             last30DaysLogs = last30DaysLogs,
+            recentWorkouts = recentWorkouts,
+            dailySteps = displayedSteps,
+            dailyActiveKcal = displayedBurnedKcal,
+            hcConnected = hcConnected,
             goal = goal,
             streakStats = streakStats,
             weightEntries = weightEntries,
             selectedOutfit = selectedOutfit,
             onSaveWeight = onSaveWeight,
             onDeleteWeight = onDeleteWeight,
+            onOpenLogWorkout = { showLogWorkoutDialog = true },
+            onDeleteWorkout = onDeleteWorkout,
+            onSyncHealthConnect = onSyncHealthConnect,
             onSelectOutfit = onSelectOutfit,
             onExportPdfReportUri = onExportPdfReportUri,
             onDismiss = { showInsightsDialog = false }
+        )
+    }
+
+    if (showLogWorkoutDialog) {
+        LogWorkoutDialog(
+            onDismiss = { showLogWorkoutDialog = false },
+            onConfirm = { type, mins, kcalBurn, steps, dist ->
+                onLogManualWorkout(type, mins, kcalBurn, steps, dist)
+                showLogWorkoutDialog = false
+            }
         )
     }
 
@@ -1146,7 +1314,7 @@ fun DiaryScreen(
             logs.mapNotNull { runCatching { MealSlot.valueOf(it.mealSlot) }.getOrNull() }.toSet()
         }
         MealPlannerDialog(
-            remainingKcal = goal.kcalTarget - totalKcal,
+            remainingKcal = effectiveKcalTarget - totalKcal,
             remainingProtein = goal.proteinTarget - totalProtein,
             goal = goal,
             pantryFoods = referenceFoods,
@@ -1172,7 +1340,7 @@ fun DiaryScreen(
             voiceEnabled = mascotVoiceEnabled,
             onToggleVoice = onToggleMascotVoice,
             onOpenWardrobe = {
-                insightsInitialTab = 2
+                insightsInitialTab = 3
                 showInsightsDialog = true
             },
             onDismiss = { showCheerStudio = false }
