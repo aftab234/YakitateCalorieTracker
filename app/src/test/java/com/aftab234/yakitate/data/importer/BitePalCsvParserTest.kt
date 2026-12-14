@@ -66,4 +66,56 @@ class BitePalCsvParserTest {
         assertEquals("Besan Chilla", result.entries.first().title)
         assertEquals(MealSlot.LUNCH, result.entries.first().mealSlot)
     }
+
+    @Test
+    fun autoDetectsAll4ExportSchemasAndParsesWeightsProfileWorkoutsAndGenericLabels() {
+        val weightsCsv = """
+            created_date,weight,unit
+            2026-11-18,89.3,kg
+            2026-11-20,196.0,lb
+        """.trimIndent()
+        val wRows = BitePalCsvParser.parseRfc4180Rows(BufferedReader(StringReader(weightsCsv)))
+        assertEquals(ExternalCsvKind.WEIGHTS, BitePalCsvParser.detectCsvKind(wRows))
+        val weights = BitePalCsvParser.parseWeights(wRows)
+        assertEquals(2, weights.size)
+        assertEquals("2026-11-18", weights[0].dateIso)
+        assertEquals(89.3, weights[0].weightKg, 0.05)
+        assertEquals(88.9, weights[1].weightKg, 0.1)
+
+        val profileCsv = """
+            registered_at,gender,age_years,height_cm,current_weight,target_weight,weight_unit,main_goal,additional_goals,diet,activity_level,weight_change_speed,daily_meals_count,daily_meals_start_time,daily_meals_end_time,excluded_ingredients,timezone,language,pet_name,current_streak_days,available_streak_savers
+            2026-04-28 08:47:50.850980,MALE,30,173,89.3,68.0,kg,LOSE_WEIGHT,"[""IMPROVE_OVERALL_WELLBEING""]",BALANCED,NOT_ACTIVE,0.8,3,12:00:00,20:00:00,"[""pork"",""peanuts""]",Europe/Rome,ENGLISH,Mochi,231,2
+        """.trimIndent()
+        val pRows = BitePalCsvParser.parseRfc4180Rows(BufferedReader(StringReader(profileCsv)))
+        assertEquals(ExternalCsvKind.PROFILE, BitePalCsvParser.detectCsvKind(pRows))
+        val profile = BitePalCsvParser.parseProfile(pRows)!!
+        assertEquals("MALE", profile.gender)
+        assertEquals(30, profile.ageYears)
+        assertEquals(173.0, profile.heightCm!!, 0.01)
+        assertEquals(68.0, profile.targetWeightKg!!, 0.01)
+        assertEquals(16, profile.fastingHours)
+        assertEquals(listOf("pork", "peanuts"), profile.excludedIngredients)
+        assertEquals("Mochi", profile.mascotName)
+
+        val workoutsCsv = """
+            start_at,workout_type,duration_minutes,calories,heart_rate,distance_km,steps,pace,speed_kmh
+            2026-12-10 18:10:00,Running,32,310,148,5.1,5400,6.2,9.5
+        """.trimIndent()
+        val woRows = BitePalCsvParser.parseRfc4180Rows(BufferedReader(StringReader(workoutsCsv)))
+        assertEquals(ExternalCsvKind.WORKOUTS, BitePalCsvParser.detectCsvKind(woRows))
+        val workouts = BitePalCsvParser.parseWorkouts(woRows)
+        assertEquals(1, workouts.size)
+        assertEquals("Running", workouts[0].workoutType)
+        assertEquals(310.0, workouts[0].calories, 0.01)
+        assertEquals(5400, workouts[0].steps)
+
+        val lidlLabelCsv = """
+            dish_id,created_date,log_type,food_type,title,prompts,calories,carbs_pct,proteins_pct,fats_pct,carbs_g,proteins_g,fats_g,fiber_g,score,macro_balance_grade,ingredients
+            a1,2026-12-01 12:30:00,LABEL,main,Lidl nutrition information,[],250,40,30,30,25,18,8,4,80,balanced,"[{""name"": ""skyr bianco ad alto contenuto proteico"", ""brand"": ""Milbona"", ""weight_g"": 150, ""calories"": 250}]"
+        """.trimIndent()
+        val dRows = BitePalCsvParser.parseRfc4180Rows(BufferedReader(StringReader(lidlLabelCsv)))
+        assertEquals(ExternalCsvKind.DISHES, BitePalCsvParser.detectCsvKind(dRows))
+        val dRes = BitePalCsvParser.parseDishes(dRows)
+        assertEquals("Skyr bianco ad alto contenuto proteico", dRes.entries.first().title)
+    }
 }

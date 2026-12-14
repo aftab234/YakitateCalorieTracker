@@ -4,10 +4,13 @@ import android.content.Context
 import android.net.Uri
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
+import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.db.YakitateDao
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -15,79 +18,134 @@ data class BitePalImportResult(
     val importedLogs: Int,
     val skippedDuplicates: Int,
     val skippedMalformed: Int,
-    val addedPantryFoods: Int
+    val addedPantryFoods: Int,
+    val importedWeights: Int = 0,
+    val importedProfile: ExternalProfileImport? = null,
+    val importedWorkouts: Int = 0,
+    val detectedSchemas: Set<ExternalCsvKind> = emptySet()
 )
 
 class BitePalImporter(
     private val context: Context,
     private val dao: YakitateDao
 ) {
-    suspend fun importFromUri(uri: Uri): BitePalImportResult = withContext(Dispatchers.IO) {
-        val parseSummary = context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitePalCsvParser.parse(stream)
-        } ?: error("Unable to open selected CSV file")
+    private val json = Json { ignoreUnknownKeys = true }
+
+    suspend fun importFromUri(uri: Uri): BitePalImportResult =
+        importFromUris(listOf(uri))
+
+    suspend fun importFromUris(uris: List<Uri>): BitePalImportResult = withContext(Dispatchers.IO) {
+        if (uris.isEmpty()) {
+            return@withContext BitePalImportResult(0, 0, 0, 0)
+        }
 
         val existingOrigins = dao.getBitePalEntryOrigins().toHashSet()
         val existingFoodKeys = dao.getAllFoodNames()
             .map { normalizeName(it) }
             .toHashSet()
 
-        val newLogs = ArrayList<FoodLogEntity>(parseSummary.entries.size)
+        val newLogs = ArrayList<FoodLogEntity>()
         val newPantryFoods = ArrayList<FoodItemEntity>()
+        val importedWeightEntries = ArrayList<WeightEntryEntity>()
+        val importedWorkoutEntries = ArrayList<ExternalWorkoutEntry>()
+        var importedProfile: ExternalProfileImport? = null
         var duplicates = 0
+        var malformed = 0
+        val schemas = LinkedHashSet<ExternalCsvKind>()
+        val now = System.currentTimeMillis()
 
-        for (entry in parseSummary.entries) {
-            val originKey = BitePalCsvParser.originKey(entry.dishId)
-            if (!existingOrigins.add(originKey)) {
-                duplicates++
-                continue
-            }
+        for (uri in uris) {
+            val rows = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitePalCsvParser.parseRawRows(stream)
+            } ?: error("Unable to open selected CSV file")
 
-            newLogs += FoodLogEntity(
-                dateIso = entry.dateIso,
-                mealSlot = entry.mealSlot.name,
-                foodItemId = null,
-                name = entry.title,
-                grams = entry.totalGrams,
-                kcal = entry.calories,
-                protein = entry.proteinsG,
-                carbs = entry.carbsG,
-                fat = entry.fatsG,
-                fiber = entry.fiberG,
-                sugars = entry.sugarsG,
-                saturatedFat = entry.saturatedFatG,
-                salt = entry.saltG,
-                sodiumMg = entry.sodiumMg,
-                extraNutrientsJson = NutrientCatalog.encodeNutrientMap(entry.extraNutrients),
-                loggedAtEpochMs = entry.loggedAtEpochMs,
-                entryOrigin = originKey
-            )
+            val kind = BitePalCsvParser.detectCsvKind(rows)
+            schemas += kind
 
-            // Save uniquely named packaged LABEL items into the local Pantry for quick reuse.
-            if (entry.logType == "LABEL" && entry.calories > 0.0 && entry.totalGrams > 0.0) {
-                val key = normalizeName(entry.title)
-                if (key.isNotEmpty() && existingFoodKeys.add(key)) {
-                    val factor = 100.0 / entry.totalGrams
-                    newPantryFoods += FoodItemEntity(
-                        name = entry.title,
-                        brand = entry.brand.ifBlank { "External Import" },
-                        kcalPer100g = round1(entry.calories * factor),
-                        proteinPer100g = round1(entry.proteinsG * factor),
-                        carbsPer100g = round1(entry.carbsG * factor),
-                        fatPer100g = round1(entry.fatsG * factor),
-                        fiberPer100g = round1(entry.fiberG * factor),
-                        sugarsPer100g = round1(entry.sugarsG * factor),
-                        saturatedFatPer100g = round1(entry.saturatedFatG * factor),
-                        saltPer100g = round1(entry.saltG * factor),
-                        sodiumMgPer100g = round1(entry.sodiumMg * factor),
-                        extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
-                            NutrientCatalog.scaleNutrientMap(entry.extraNutrients, factor)
-                        ),
-                        servingSizeGrams = round1(entry.totalGrams),
-                        servingLabel = "${entry.totalGrams.roundToInt()} g",
-                        source = "EXTERNAL_IMPORT",
-                        isVerifiedPantry = false
-                    )
+            when (kind) {
+                ExternalCsvKind.DISHES,
+                ExternalCsvKind.UNKNOWN -> {
+                    val summary = BitePalCsvParser.parseDishes(rows)
+                    malformed += summary.skippedMalformedRows
+                    for (entry in summary.entries) {
+                        val originKey = BitePalCsvParser.originKey(entry.dishId)
+                        if (!existingOrigins.add(originKey)) {
+                            duplicates++
+                            continue
+                        }
+
+                        newLogs += FoodLogEntity(
+                            dateIso = entry.dateIso,
+                            mealSlot = entry.mealSlot.name,
+                            foodItemId = null,
+                            name = entry.title,
+                            grams = entry.totalGrams,
+                            kcal = entry.calories,
+                            protein = entry.proteinsG,
+                            carbs = entry.carbsG,
+                            fat = entry.fatsG,
+                            fiber = entry.fiberG,
+                            sugars = entry.sugarsG,
+                            saturatedFat = entry.saturatedFatG,
+                            salt = entry.saltG,
+                            sodiumMg = entry.sodiumMg,
+                            extraNutrientsJson = NutrientCatalog.encodeNutrientMap(entry.extraNutrients),
+                            loggedAtEpochMs = entry.loggedAtEpochMs,
+                            entryOrigin = originKey
+                        )
+
+                        // Save uniquely named packaged LABEL items into Pantry, excluding generic placeholder names.
+                        val key = normalizeName(entry.title)
+                        if (entry.logType == "LABEL" &&
+                            entry.calories > 0.0 &&
+                            entry.totalGrams > 0.0 &&
+                            key.isNotEmpty() &&
+                            key !in BitePalCsvParser.genericTitleSet &&
+                            existingFoodKeys.add(key)
+                        ) {
+                            val factor = 100.0 / entry.totalGrams
+                            newPantryFoods += FoodItemEntity(
+                                name = entry.title,
+                                brand = entry.brand.ifBlank { "External Import" },
+                                kcalPer100g = round1(entry.calories * factor),
+                                proteinPer100g = round1(entry.proteinsG * factor),
+                                carbsPer100g = round1(entry.carbsG * factor),
+                                fatPer100g = round1(entry.fatsG * factor),
+                                fiberPer100g = round1(entry.fiberG * factor),
+                                sugarsPer100g = round1(entry.sugarsG * factor),
+                                saturatedFatPer100g = round1(entry.saturatedFatG * factor),
+                                saltPer100g = round1(entry.saltG * factor),
+                                sodiumMgPer100g = round1(entry.sodiumMg * factor),
+                                extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
+                                    NutrientCatalog.scaleNutrientMap(entry.extraNutrients, factor)
+                                ),
+                                servingSizeGrams = round1(entry.totalGrams),
+                                servingLabel = "${entry.totalGrams.roundToInt()} g",
+                                source = "EXTERNAL_IMPORT",
+                                isVerifiedPantry = false
+                            )
+                        }
+                    }
+                }
+
+                ExternalCsvKind.WEIGHTS -> {
+                    val weights = BitePalCsvParser.parseWeights(rows)
+                    weights.forEach { w ->
+                        importedWeightEntries += WeightEntryEntity(
+                            dateIso = w.dateIso,
+                            weightKg = w.weightKg,
+                            note = "External Import",
+                            updatedAtEpochMs = now
+                        )
+                    }
+                }
+
+                ExternalCsvKind.PROFILE -> {
+                    BitePalCsvParser.parseProfile(rows)?.let { importedProfile = it }
+                }
+
+                ExternalCsvKind.WORKOUTS -> {
+                    importedWorkoutEntries += BitePalCsvParser.parseWorkouts(rows)
                 }
             }
         }
@@ -100,12 +158,28 @@ class BitePalImporter(
         if (newPantryFoods.isNotEmpty()) {
             dao.insertFoodsIgnore(newPantryFoods)
         }
+        importedWeightEntries.forEach { entry ->
+            dao.upsertWeightEntry(entry)
+        }
+        if (importedWorkoutEntries.isNotEmpty()) {
+            val prefs = context.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
+            val existingRaw = prefs.getString("external_imported_workouts", null)
+            val existing = existingRaw?.let {
+                runCatching { json.decodeFromString<List<ExternalWorkoutEntry>>(it) }.getOrDefault(emptyList())
+            }.orEmpty()
+            val merged = (existing + importedWorkoutEntries).distinctBy { "${it.startAt}_${it.workoutType}" }
+            prefs.edit().putString("external_imported_workouts", json.encodeToString(merged)).apply()
+        }
 
         BitePalImportResult(
             importedLogs = newLogs.size,
             skippedDuplicates = duplicates,
-            skippedMalformed = parseSummary.skippedMalformedRows,
-            addedPantryFoods = newPantryFoods.size
+            skippedMalformed = malformed,
+            addedPantryFoods = newPantryFoods.size,
+            importedWeights = importedWeightEntries.size,
+            importedProfile = importedProfile,
+            importedWorkouts = importedWorkoutEntries.size,
+            detectedSchemas = schemas
         )
     }
 

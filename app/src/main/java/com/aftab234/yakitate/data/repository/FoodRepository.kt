@@ -31,10 +31,15 @@ import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
 import com.aftab234.yakitate.data.exporter.NutritionPdfReportExporter
+import com.aftab234.yakitate.domain.nutrition.ActivityLevel
+import com.aftab234.yakitate.domain.nutrition.BiologicalSex
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.GoalPace
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutritionTargetCalculator
+import com.aftab234.yakitate.domain.nutrition.TargetCalculatorInput
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
@@ -224,7 +229,77 @@ class FoodRepository(
 
     suspend fun importOfflineBundle(uri: Uri): ImportResult = bundleImporter.importFromUri(uri)
 
-    suspend fun importBitePalCsv(uri: Uri): BitePalImportResult = bitePalImporter.importFromUri(uri)
+    suspend fun importBitePalCsv(uri: Uri): BitePalImportResult = importBitePalCsvs(listOf(uri))
+
+    suspend fun importBitePalCsvs(uris: List<Uri>): BitePalImportResult {
+        val result = bitePalImporter.importFromUris(uris)
+        result.importedProfile?.let { profile ->
+            profile.mascotName?.takeIf { it.isNotBlank() }?.let { saveMascotName(it) }
+            if (profile.excludedIngredients.isNotEmpty()) {
+                val merged = (loadPlannerExcludedIngredients() + profile.excludedIngredients)
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinctBy { it.lowercase() }
+                savePlannerExcludedIngredients(merged)
+            }
+            if (result.importedWeights == 0 && profile.currentWeightKg != null) {
+                saveWeightEntry(LocalDate.now().toString(), profile.currentWeightKg, "Profile import")
+            }
+            val currentGoal = getDailyGoalSnapshot()
+            val age = profile.ageYears
+            val height = profile.heightCm
+            val currWt = profile.currentWeightKg
+            val goalWt = profile.targetWeightKg ?: currentGoal.targetWeightKg
+            val sex = if (profile.gender == "FEMALE") BiologicalSex.FEMALE else BiologicalSex.MALE
+            val activity = when (profile.activityLevel) {
+                "LIGHT", "LIGHTLY_ACTIVE" -> ActivityLevel.LIGHT
+                "MODERATE", "MODERATELY_ACTIVE" -> ActivityLevel.MODERATE
+                "VERY_ACTIVE", "ACTIVE" -> ActivityLevel.VERY_ACTIVE
+                "ATHLETE", "EXTRA_ACTIVE" -> ActivityLevel.ATHLETE
+                else -> ActivityLevel.SEDENTARY
+            }
+            val pace = when {
+                (profile.weeklyPaceKg ?: 0.5) <= 0.35 -> GoalPace.GENTLE
+                (profile.weeklyPaceKg ?: 0.5) >= 0.7 -> GoalPace.FOCUSED
+                else -> GoalPace.STEADY
+            }
+            val calculated = if (age != null && height != null && currWt != null && goalWt != null) {
+                NutritionTargetCalculator.calculateOrNull(
+                    TargetCalculatorInput(
+                        sex = sex,
+                        ageYears = age,
+                        heightCm = height,
+                        currentWeightKg = currWt,
+                        goalWeightKg = goalWt,
+                        activityLevel = activity,
+                        pace = pace
+                    )
+                )
+            } else null
+            if (calculated != null) {
+                saveDailyGoal(
+                    currentGoal.copy(
+                        kcalTarget = calculated.targetKcal,
+                        proteinTarget = calculated.proteinG,
+                        carbsTarget = calculated.carbsG,
+                        fatTarget = calculated.fatG,
+                        fiberTarget = calculated.fiberG,
+                        waterTargetMl = calculated.waterMl,
+                        fastingTargetHours = profile.fastingHours ?: currentGoal.fastingTargetHours,
+                        targetWeightKg = goalWt
+                    )
+                )
+            } else if (profile.targetWeightKg != null || profile.fastingHours != null) {
+                saveDailyGoal(
+                    currentGoal.copy(
+                        fastingTargetHours = profile.fastingHours ?: currentGoal.fastingTargetHours,
+                        targetWeightKg = profile.targetWeightKg ?: currentGoal.targetWeightKg
+                    )
+                )
+            }
+        }
+        return result
+    }
 
     fun loadVisionProviders(): List<ProviderConfig> = keyStore.loadProviderConfigs()
 
@@ -409,6 +484,33 @@ class FoodRepository(
 
     fun setLastCelebratedDate(kindKey: String, dateIso: String) {
         companionPrefs?.edit()?.putString("last_celebrated_$kindKey", dateIso)?.apply()
+    }
+
+    fun loadPlannerIncludeIndian(): Boolean =
+        companionPrefs?.getBoolean("planner_include_indian", true) ?: true
+
+    fun savePlannerIncludeIndian(include: Boolean) {
+        companionPrefs?.edit()?.putBoolean("planner_include_indian", include)?.apply()
+    }
+
+    fun loadMascotName(): String =
+        companionPrefs?.getString("mascot_custom_name", "Yakitate")?.takeIf { it.isNotBlank() } ?: "Yakitate"
+
+    fun saveMascotName(name: String) {
+        val clean = name.trim().ifBlank { "Yakitate" }
+        companionPrefs?.edit()?.putString("mascot_custom_name", clean)?.apply()
+    }
+
+    fun loadPlannerExcludedIngredients(): List<String> =
+        companionPrefs?.getString("planner_excluded_ingredients", "")
+            .orEmpty()
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+    fun savePlannerExcludedIngredients(items: List<String>) {
+        val encoded = items.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.joinToString(", ")
+        companionPrefs?.edit()?.putString("planner_excluded_ingredients", encoded)?.apply()
     }
 
     suspend fun getStreakStatsSnapshot(): StreakStats =

@@ -90,6 +90,7 @@ fun SettingsScreen(
     selectedOutfit: CompanionOutfit = CompanionOutfit.CLASSIC,
     reminderSettings: ReminderSettings = ReminderSettings(),
     mascotVoiceEnabled: Boolean = false,
+    mascotName: String = "Yakitate",
     providers: List<ProviderConfig>,
     verifiedCount: Int,
     sourceCounts: List<SourceCount>,
@@ -102,10 +103,11 @@ fun SettingsScreen(
     onSelectLanguage: (AppLanguage) -> Unit,
     onUpdateReminderSettings: (ReminderSettings) -> Unit = {},
     onToggleMascotVoice: (Boolean) -> Unit = {},
+    onSaveMascotName: (String) -> Unit = {},
     onSaveDailyGoal: (DailyGoalEntity) -> Unit,
     onUpdateProviders: (List<ProviderConfig>) -> Unit,
     onImportBundleUri: (android.net.Uri) -> Unit,
-    onImportBitePalCsvUri: (android.net.Uri) -> Unit,
+    onImportBitePalCsvUris: (List<android.net.Uri>) -> Unit,
     onExportCsvUri: (android.net.Uri) -> Unit,
     onExportJsonBackupUri: (android.net.Uri) -> Unit,
     onCheckForUpdates: () -> Unit,
@@ -120,6 +122,7 @@ fun SettingsScreen(
     var waterStr by remember(dailyGoal) { mutableStateOf(dailyGoal.waterTargetMl.toString()) }
     var fastingStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fastingTargetHours.toString()) }
     var targetWeightStr by remember(dailyGoal) { mutableStateOf(dailyGoal.targetWeightKg?.toString() ?: "") }
+    var mascotNameDraft by remember(mascotName) { mutableStateOf(mascotName) }
     var showTargetCalculator by remember { mutableStateOf(false) }
 
     val dbPickerLauncher = rememberLauncherForActivityResult(
@@ -129,9 +132,9 @@ fun SettingsScreen(
     }
 
     val bitePalCsvLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) onImportBitePalCsvUri(uri)
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) onImportBitePalCsvUris(uris)
     }
 
     val exportCsvLauncher = rememberLauncherForActivityResult(
@@ -293,6 +296,22 @@ fun SettingsScreen(
                         checked = mascotVoiceEnabled,
                         onCheckedChange = onToggleMascotVoice
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = mascotNameDraft,
+                            onValueChange = { mascotNameDraft = it },
+                            label = { Text(s.mascotNameLabel) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { onSaveMascotName(mascotNameDraft) }) {
+                            Text(s.save)
+                        }
+                    }
                     OutlinedButton(
                         onClick = {
                             MascotVoicePlayer.play(
@@ -601,7 +620,7 @@ fun SettingsScreen(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("External Import", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Import exported meal history CSV files from external calorie trackers. Meals map to Breakfast, Lunch, Dinner, and Snack with macros and fiber preserved, and duplicate rows are skipped automatically.",
+                        "Import exported meal history, weight logs, profile targets, or workout logs from external CSV files. Select one or multiple CSV files — columns are auto-detected and duplicate meals are skipped.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -620,7 +639,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (bitePalImportBusy) "Importing External CSV…" else "Import External CSV (.csv)")
+                        Text(if (bitePalImportBusy) "Importing External CSV…" else "Import External CSV(s)")
                     }
                 }
             }

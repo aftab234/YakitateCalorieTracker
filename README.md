@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-C41E3A?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
     <img src="https://img.shields.io/badge/Room%20SQLite-FTS4%20Offline-1B6B3A?style=flat-square&logo=sqlite&logoColor=white" alt="Room SQLite" />
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1B6B3A?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
-    <img src="https://img.shields.io/badge/Curated%20Foods-447-D4AF37?style=flat-square" alt="447 Curated Foods" />
+    <img src="https://img.shields.io/badge/Curated%20Foods-459-D4AF37?style=flat-square" alt="459 Curated Foods" />
     <img src="https://img.shields.io/badge/Starter%20Recipes-29-D4AF37?style=flat-square" alt="29 Starter Recipes" />
     <img src="https://img.shields.io/badge/100%25-Offline%20First-7A3E2D?style=flat-square" alt="Offline First" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-C41E3A?style=flat-square" alt="MIT License" /></a>
@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.6.1-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.6.2-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -71,7 +71,7 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🥐 447 Curated Foods &amp; Mensa Tray Builder</h3>
+      <h3>🥐 459 Curated Foods &amp; Mensa Tray Builder</h3>
       Room FTS4 offline search across <strong>UniBo Canteens</strong> (interactive home-page <em>Menu Completo / Ridotto</em> builder), <strong>Lidl / Coop / In's Bakery &amp; Cafe</strong>, Bologna street eats, and regional Indian kitchens + <strong>29 homemade recipes</strong>.
     </td>
     <td width="50%" valign="top">
@@ -205,13 +205,14 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.6.1` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.6.2` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.6.1` |
+| Area | Status in `v1.6.2` |
 |---|---|
-| **`v1.6.1` New Features** | ✅ **Breakfast Planner** (*Cappuccino / Cornetto / Brioche / Besan Chilla*) • **Opt-in Voiced Anime Baker &amp; Celebration Screens** • **Streak Freezes (`❄️`) &amp; 7-Day Flame Strip** • **Evening Save-Your-Streak Nudge (`20:30`)** • **Meal Planner Role Fix** • **Wardrobe &amp; Narrow-Dialog Wrap Polish** |
+| **`v1.6.2` New Features** | ✅ **Culturally Coherent Italian &amp; Indian Meal Planner** • **Slot-Aware `Today Left` (includes Breakfast until logged)** • **Persisted `Include Indian dishes` &amp; Ingredient Exclusions** • **Separate Mensa UniBo Lunch Card → Build Tray** • **4-Schema Multi-CSV Importer (Meals / Weights / Profile / Workouts)** • **Custom Mascot Name** • **459 Curated Foods (`+12` staples)** |
+| **`v1.6.1` Features** | ✅ **Breakfast Planner** (*Cappuccino / Cornetto / Brioche / Besan Chilla*) • **Opt-in Voiced Anime Baker &amp; Celebration Screens** • **Streak Freezes (`❄️`) &amp; 7-Day Flame Strip** • **Evening Save-Your-Streak Nudge (`20:30`)** • **Meal Planner Role Fix** • **Wardrobe &amp; Narrow-Dialog Wrap Polish** |
 | **`v1.6.0` Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Auto-Guess Mensa Tray (AI + Offline)** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
 | **`v1.5.0` Core Upgrades** | ✅ **Target Calorie &amp; Nutrient Calculator** • **Home-Page Mensa Tray Builder** • **Reuse Previously Eaten** • **Missing Nutrient Extrapolator** • **Full Italian / English UI** |
 | **Export & Calendar** | ✅ **CSV / JSON / PDF Export** • **Monthly Calendar View &amp; Streak Heatmap** |
@@ -226,7 +227,7 @@ See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 YakitateCalorieTracker/
 ├── app/src/main/
 │   ├── assets/
-│   │   ├── curated_foods.json              # 447 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
+│   │   ├── curated_foods.json              # 459 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
 │   │   └── curated_recipes.json            # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
 │   │   ├── data/db/                        # Room v4 (MIGRATION_1_2..3_4), FTS4 search, presets & wellness DAOs
@@ -262,13 +263,13 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (57/57)
+# Run all JUnit unit tests (60/60)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs
 ./gradlew assembleDebug assembleRelease
 
-# Optional: build a sample offline SQLite DB bundle (447 foods)
+# Optional: build a sample offline SQLite DB bundle (459 foods)
 python3 scripts/build_offline_food_db.py --sample-only --output /tmp/yakitate_sample.db
 ```
 

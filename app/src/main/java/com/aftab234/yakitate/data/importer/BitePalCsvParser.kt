@@ -11,11 +11,13 @@ import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.temporal.ChronoField
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Serializable
 data class BitePalIngredientDto(
@@ -66,6 +68,43 @@ data class BitePalParseSummary(
     val skippedMalformedRows: Int
 )
 
+enum class ExternalCsvKind {
+    DISHES,
+    WEIGHTS,
+    PROFILE,
+    WORKOUTS,
+    UNKNOWN
+}
+
+data class ExternalWeightEntry(
+    val dateIso: String,
+    val weightKg: Double
+)
+
+data class ExternalProfileImport(
+    val gender: String?,
+    val ageYears: Int?,
+    val heightCm: Double?,
+    val currentWeightKg: Double?,
+    val targetWeightKg: Double?,
+    val activityLevel: String?,
+    val weeklyPaceKg: Double?,
+    val fastingHours: Int?,
+    val excludedIngredients: List<String>,
+    val mascotName: String?
+)
+
+@Serializable
+data class ExternalWorkoutEntry(
+    val startAt: String,
+    val dateIso: String,
+    val workoutType: String,
+    val durationMinutes: Double,
+    val calories: Double,
+    val steps: Int,
+    val distanceKm: Double
+)
+
 object BitePalCsvParser {
     const val ORIGIN_PREFIX = "EXTERNAL_CSV:"
 
@@ -85,22 +124,50 @@ object BitePalCsvParser {
         .optionalEnd()
         .toFormatter(Locale.US)
 
-    private val genericTitleSet = setOf(
+    internal val genericTitleSet = setOf(
         "label",
         "nutrition label",
         "nutrition information label",
+        "lidl nutrition information",
+        "nutrition information",
+        "nutrition facts",
+        "nutrition facts sauce",
+        "food label",
+        "package label",
+        "imported meal",
         "unknown"
     )
 
     fun originKey(dishId: String): String = "$ORIGIN_PREFIX${dishId.trim()}"
 
-    fun parse(input: InputStream, zoneId: ZoneId = ZoneId.systemDefault()): BitePalParseSummary {
+    fun parseRawRows(input: InputStream): List<List<String>> {
         val reader = BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8))
-        return parse(reader, zoneId)
+        return parseRfc4180Rows(reader)
+    }
+
+    fun detectCsvKind(rows: List<List<String>>): ExternalCsvKind {
+        if (rows.isEmpty()) return ExternalCsvKind.UNKNOWN
+        val headers = rows.first()
+            .map { it.removePrefix("\uFEFF").trim().lowercase(Locale.US) }
+            .toSet()
+        return when {
+            "dish_id" in headers -> ExternalCsvKind.DISHES
+            "workout_type" in headers || ("start_at" in headers && "duration_minutes" in headers) -> ExternalCsvKind.WORKOUTS
+            "weight" in headers && "created_date" in headers -> ExternalCsvKind.WEIGHTS
+            "target_weight" in headers || "age_years" in headers || "pet_name" in headers -> ExternalCsvKind.PROFILE
+            else -> ExternalCsvKind.UNKNOWN
+        }
+    }
+
+    fun parse(input: InputStream, zoneId: ZoneId = ZoneId.systemDefault()): BitePalParseSummary {
+        return parseDishes(parseRawRows(input), zoneId)
     }
 
     fun parse(reader: BufferedReader, zoneId: ZoneId = ZoneId.systemDefault()): BitePalParseSummary {
-        val rows = parseRfc4180Rows(reader)
+        return parseDishes(parseRfc4180Rows(reader), zoneId)
+    }
+
+    fun parseDishes(rows: List<List<String>>, zoneId: ZoneId = ZoneId.systemDefault()): BitePalParseSummary {
         if (rows.isEmpty()) {
             return BitePalParseSummary(entries = emptyList(), skippedMalformedRows = 0)
         }
@@ -214,6 +281,118 @@ object BitePalCsvParser {
         }
 
         return BitePalParseSummary(entries = entries, skippedMalformedRows = skipped)
+    }
+
+    fun parseWeights(rows: List<List<String>>): List<ExternalWeightEntry> {
+        if (rows.size < 2) return emptyList()
+        val header = buildHeaderMap(rows.first())
+        val dateIdx = header["created_date"] ?: 0
+        val weightIdx = header["weight"] ?: 1
+        val unitIdx = header["unit"] ?: 2
+
+        val out = ArrayList<ExternalWeightEntry>(rows.size)
+        for (i in 1 until rows.size) {
+            val row = rows[i]
+            if (row.all { it.isBlank() }) continue
+            val rawDate = row.getOrNull(dateIdx)?.trim().orEmpty()
+            val dateIso = Regex("""^(\d{4}-\d{2}-\d{2})""").find(rawDate)?.groupValues?.get(1) ?: continue
+            val rawWeight = row.getOrNull(weightIdx)?.trim()?.replace(',', '.')?.toDoubleOrNull() ?: continue
+            if (!rawWeight.isFinite() || rawWeight <= 0.0) continue
+            val unit = row.getOrNull(unitIdx)?.trim()?.lowercase(Locale.US).orEmpty()
+            val kg = if ("lb" in unit) rawWeight * 0.45359237 else rawWeight
+            out += ExternalWeightEntry(dateIso = dateIso, weightKg = ((kg * 10.0).roundToInt() / 10.0))
+        }
+        return out
+    }
+
+    fun parseProfile(rows: List<List<String>>): ExternalProfileImport? {
+        if (rows.size < 2) return null
+        val header = buildHeaderMap(rows.first())
+        val row = rows.drop(1).firstOrNull { r -> r.any { it.isNotBlank() } } ?: return null
+
+        fun cell(name: String): String? = header[name]?.let { row.getOrNull(it)?.trim()?.takeIf(String::isNotEmpty) }
+
+        val unit = cell("weight_unit")?.lowercase(Locale.US).orEmpty()
+        fun toKg(raw: Double?): Double? = raw?.takeIf { it.isFinite() && it > 0.0 }?.let {
+            if ("lb" in unit) (it * 0.45359237 * 10.0).roundToInt() / 10.0 else it
+        }
+
+        val excluded = cell("excluded_ingredients")?.let { raw ->
+            runCatching { json.decodeFromString<List<String>>(raw) }
+                .getOrElse {
+                    raw.removePrefix("[").removeSuffix("]")
+                        .split(',')
+                        .map { it.trim().trim('"', '\'') }
+                        .filter { it.isNotEmpty() }
+                }
+        }.orEmpty()
+
+        val startTime = cell("daily_meals_start_time")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val endTime = cell("daily_meals_end_time")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val fastingHours = if (startTime != null && endTime != null) {
+            val startMin = startTime.hour * 60 + startTime.minute
+            val endMin = endTime.hour * 60 + endTime.minute
+            val eatingMin = (endMin - startMin + 1440) % 1440
+            if (eatingMin in 60..1380) {
+                (((1440 - eatingMin) / 60.0).roundToInt()).coerceIn(8, 20)
+            } else null
+        } else null
+
+        return ExternalProfileImport(
+            gender = cell("gender")?.uppercase(Locale.US),
+            ageYears = cell("age_years")?.toIntOrNull(),
+            heightCm = cell("height_cm")?.replace(',', '.')?.toDoubleOrNull(),
+            currentWeightKg = toKg(cell("current_weight")?.replace(',', '.')?.toDoubleOrNull()),
+            targetWeightKg = toKg(cell("target_weight")?.replace(',', '.')?.toDoubleOrNull()),
+            activityLevel = cell("activity_level")?.uppercase(Locale.US),
+            weeklyPaceKg = cell("weight_change_speed")?.replace(',', '.')?.toDoubleOrNull(),
+            fastingHours = fastingHours,
+            excludedIngredients = excluded,
+            mascotName = cell("pet_name")
+        )
+    }
+
+    fun parseWorkouts(rows: List<List<String>>): List<ExternalWorkoutEntry> {
+        if (rows.size < 2) return emptyList()
+        val header = buildHeaderMap(rows.first())
+        val startIdx = header["start_at"] ?: 0
+        val typeIdx = header["workout_type"] ?: 1
+        val durIdx = header["duration_minutes"] ?: 2
+        val kcalIdx = header["calories"] ?: 3
+        val distIdx = header["distance_km"] ?: 5
+        val stepsIdx = header["steps"] ?: 6
+
+        val out = ArrayList<ExternalWorkoutEntry>(rows.size)
+        for (i in 1 until rows.size) {
+            val row = rows[i]
+            if (row.all { it.isBlank() }) continue
+            val startAt = row.getOrNull(startIdx)?.trim().orEmpty()
+            val dateIso = Regex("""^(\d{4}-\d{2}-\d{2})""").find(startAt)?.groupValues?.get(1) ?: continue
+            val workoutType = row.getOrNull(typeIdx)?.trim().orEmpty().ifBlank { "Workout" }
+            val dur = row.getOrNull(durIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val kcal = row.getOrNull(kcalIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val dist = row.getOrNull(distIdx)?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val steps = row.getOrNull(stepsIdx)?.trim()?.toDoubleOrNull()?.roundToInt()?.coerceAtLeast(0) ?: 0
+            out += ExternalWorkoutEntry(
+                startAt = startAt,
+                dateIso = dateIso,
+                workoutType = workoutType,
+                durationMinutes = dur,
+                calories = kcal,
+                steps = steps,
+                distanceKm = dist
+            )
+        }
+        return out
+    }
+
+    private fun buildHeaderMap(headerRow: List<String>): Map<String, Int> {
+        val map = mutableMapOf<String, Int>()
+        headerRow.forEachIndexed { idx, col ->
+            val normalized = col.removePrefix("\uFEFF").trim().lowercase(Locale.US)
+            if (normalized.isNotEmpty()) map[normalized] = idx
+        }
+        return map
     }
 
     private fun resolveTitle(rawTitle: String, ingredients: List<BitePalIngredientDto>): String {

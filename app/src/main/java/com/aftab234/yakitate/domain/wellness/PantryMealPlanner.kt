@@ -8,9 +8,14 @@ import kotlin.math.roundToInt
 
 enum class PlannerCuisine {
     ALL,
-    BOLOGNA_MENSA,
+    ITALIAN_BOLOGNA,
     INDIAN_KITCHEN,
     HIGH_PROTEIN
+}
+
+private enum class MealCulture {
+    ITALIAN,
+    INDIAN
 }
 
 data class PlannedFoodPortion(
@@ -48,7 +53,7 @@ object PantryMealPlanner {
 
     private val BAKERY_BREAD_KEYWORDS = listOf(
         "baguette", "filone", "brezel", "pretzel", "laugenstange", "pan bauletto",
-        "ciabatta", "rosetta", "michetta", "pane ", "panino", "grissini", "taralli"
+        "ciabatta", "rosetta", "michetta", "grissini", "taralli"
     )
 
     private val SWEET_PASTRY_KEYWORDS = listOf(
@@ -63,74 +68,116 @@ object PantryMealPlanner {
     private val DRINK_KEYWORDS = listOf(
         "latte", "tea", "tè", "caffè", "caffe", "cappuccino", "americano", "macchiato",
         "marocchino", "ginseng", "spritz", "birra", "pignoletto", "lambrusco", "spremuta",
-        "ayran", "sharbat", "chai", "bubble", "espresso", "juice"
+        "ayran", "sharbat", "chai", "bubble", "espresso", "juice", "lassi"
     )
+
+    private val EVENING_OR_ALCOHOL_KEYWORDS = listOf(
+        "spritz", "birra", "pignoletto", "lambrusco", "vino", "prosecco", "negroni",
+        "aperol", "campari", "cocktail", "boba", "bubble", "yakult", "beer", "wine"
+    )
+
+    private val INDIAN_BRAND_HINTS = listOf(
+        "indian", "odia", "bengali", "bihari", "north indian", "south indian"
+    )
+
+    private val INDIAN_NAME_HINTS = listOf(
+        "chilla", "poha", "idli", "dosa", "paratha", "dal", "paneer", "sabzi",
+        "roti", "chapati", "biryani", "rajma", "chole", "sattu", "ghugni", "pitha",
+        "masala chai", "lassi", "litti", "chokha", "dalma", "santula", "bhaja",
+        "sambar", "upma", "daliya", "khichdi", "khichuri", "tikka", "tandoori",
+        "bhuna", "dahi", "raita", "keema", "kadhi", "dhuska", "thekua", "pakora",
+        "bhatura", "bhature", "curry", "aloo "
+    )
+
+    fun isMensaFood(food: FoodItemEntity): Boolean {
+        val b = food.brand.lowercase()
+        val n = food.name.lowercase()
+        return "bologna canteens" in b || "(mensa unibo)" in n
+    }
+
+    fun isIndianFood(food: FoodItemEntity): Boolean {
+        val b = food.brand.lowercase()
+        val n = food.name.lowercase()
+        if (INDIAN_BRAND_HINTS.any { it in b }) return true
+        return INDIAN_NAME_HINTS.any { it in n }
+    }
 
     fun suggestForRemainingBudget(
         remainingKcal: Double,
         remainingProtein: Double,
         foods: List<FoodItemEntity>,
         cuisine: PlannerCuisine = PlannerCuisine.ALL,
-        seed: Int = 0
+        seed: Int = 0,
+        loggedSlots: Set<MealSlot> = emptySet(),
+        includeIndian: Boolean = true,
+        excludedIngredients: Set<String> = emptySet()
     ): List<PlannedMeal> {
-        val pool = filterByCuisine(foods, cuisine).filter { it.kcalPer100g > 5.0 }
-        if (pool.isEmpty()) return emptyList()
+        val basePool = buildSafePool(foods, includeIndian, excludedIngredients)
+        if (basePool.isEmpty()) return emptyList()
 
+        val activeCuisine = normalizeCuisine(cuisine, includeIndian)
         val budgetKcal = remainingKcal.coerceAtLeast(180.0)
-        val proteinTarget = remainingProtein.coerceAtLeast(15.0)
+        val proteinBias = remainingProtein.coerceAtLeast(15.0)
+        val unlogged = MealSlot.entries.filter { it !in loggedSlots }
 
-        if (budgetKcal <= 420.0) {
-            return listOfNotNull(
-                buildSnackOrLightMeal(
-                    slot = MealSlot.SNACK,
-                    budgetKcal = budgetKcal,
-                    proteinBias = proteinTarget,
-                    pool = pool,
-                    seed = seed
-                )
-            )
+        if (budgetKcal <= 420.0 || unlogged == listOf(MealSlot.SNACK) || unlogged.isEmpty()) {
+            val culture = pickCulture(activeCuisine, includeIndian, seed)
+            return listOfNotNull(buildSnack(budgetKcal, proteinBias, basePool, culture, activeCuisine, seed))
         }
 
-        if (budgetKcal <= 950.0) {
-            val main = buildBalancedPlate(
-                slot = MealSlot.DINNER,
-                budgetKcal = budgetKcal * 0.78,
-                pool = pool,
-                fallbackAll = foods,
-                seed = seed
-            )
-            val side = buildSnackOrLightMeal(
-                slot = MealSlot.SNACK,
-                budgetKcal = budgetKcal * 0.22,
-                proteinBias = proteinTarget * 0.25,
-                pool = pool,
-                seed = seed + 1
-            )
-            return listOfNotNull(main, side)
+        if (budgetKcal <= 920.0) {
+            if (MealSlot.BREAKFAST in unlogged && budgetKcal <= 620.0) {
+                val culture = pickCulture(activeCuisine, includeIndian, seed)
+                return listOfNotNull(buildBreakfast(budgetKcal, basePool, culture, activeCuisine, seed))
+            }
+            val unloggedMains = unlogged.filter { it != MealSlot.SNACK }
+            if (unloggedMains.size == 1 && (MealSlot.SNACK !in unlogged || budgetKcal <= 620.0)) {
+                val onlySlot = unloggedMains.first()
+                val culture = pickCulture(activeCuisine, includeIndian, seed)
+                val meal = if (onlySlot == MealSlot.BREAKFAST) {
+                    buildBreakfast(budgetKcal, basePool, culture, activeCuisine, seed)
+                } else {
+                    buildMainPlate(onlySlot, budgetKcal, basePool, culture, activeCuisine, seed)
+                }
+                return listOfNotNull(meal)
+            }
+            val mainSlot = unloggedMains.firstOrNull() ?: MealSlot.DINNER
+            val mainCulture = pickCulture(activeCuisine, includeIndian, seed)
+            val mainWeight = if (MealSlot.SNACK in unlogged) 0.76 else 1.0
+            val mainMeal = if (mainSlot == MealSlot.BREAKFAST) {
+                buildBreakfast(budgetKcal * mainWeight, basePool, mainCulture, activeCuisine, seed)
+            } else {
+                buildMainPlate(mainSlot, budgetKcal * mainWeight, basePool, mainCulture, activeCuisine, seed)
+            }
+            val snackMeal = if (MealSlot.SNACK in unlogged) {
+                val snackCulture = pickCulture(activeCuisine, includeIndian, seed + 1)
+                buildSnack(budgetKcal * 0.24, proteinBias * 0.25, basePool, snackCulture, activeCuisine, seed + 1)
+            } else {
+                null
+            }
+            return listOfNotNull(mainMeal, snackMeal)
         }
 
-        val lunch = buildBalancedPlate(
-            slot = MealSlot.LUNCH,
-            budgetKcal = budgetKcal * 0.45,
-            pool = pool,
-            fallbackAll = foods,
-            seed = seed
+        val slotWeights = mapOf(
+            MealSlot.BREAKFAST to 22.0,
+            MealSlot.LUNCH to 35.0,
+            MealSlot.DINNER to 30.0,
+            MealSlot.SNACK to 13.0
         )
-        val dinner = buildBalancedPlate(
-            slot = MealSlot.DINNER,
-            budgetKcal = budgetKcal * 0.40,
-            pool = pool,
-            fallbackAll = foods,
-            seed = seed + 3
-        )
-        val snack = buildSnackOrLightMeal(
-            slot = MealSlot.SNACK,
-            budgetKcal = budgetKcal * 0.15,
-            proteinBias = proteinTarget * 0.2,
-            pool = pool,
-            seed = seed + 5
-        )
-        return listOfNotNull(lunch, dinner, snack)
+        val activeSlots = unlogged.ifEmpty { listOf(MealSlot.LUNCH, MealSlot.DINNER, MealSlot.SNACK) }
+        val totalWeight = activeSlots.sumOf { slotWeights[it] ?: 25.0 }.coerceAtLeast(1.0)
+
+        return activeSlots.mapIndexedNotNull { idx, slot ->
+            val share = (slotWeights[slot] ?: 25.0) / totalWeight
+            val slotBudget = budgetKcal * share
+            val culture = pickCulture(activeCuisine, includeIndian, seed + idx)
+            when (slot) {
+                MealSlot.BREAKFAST -> buildBreakfast(slotBudget, basePool, culture, activeCuisine, seed + idx)
+                MealSlot.LUNCH -> buildMainPlate(MealSlot.LUNCH, slotBudget, basePool, culture, activeCuisine, seed + idx)
+                MealSlot.DINNER -> buildMainPlate(MealSlot.DINNER, slotBudget, basePool, culture, activeCuisine, seed + idx)
+                MealSlot.SNACK -> buildSnack(slotBudget, proteinBias * share, basePool, culture, activeCuisine, seed + idx)
+            }
+        }
     }
 
     fun suggestBreakfastIdeas(
@@ -138,13 +185,17 @@ object PantryMealPlanner {
         foods: List<FoodItemEntity>,
         cuisine: PlannerCuisine = PlannerCuisine.ALL,
         seed: Int = 0,
-        count: Int = 3
+        count: Int = 3,
+        includeIndian: Boolean = true,
+        excludedIngredients: Set<String> = emptySet()
     ): List<PlannedMeal> {
-        val pool = filterByCuisine(foods, cuisine).filter { it.kcalPer100g > 1.0 }
-        if (pool.isEmpty()) return emptyList()
+        val basePool = buildSafePool(foods, includeIndian, excludedIngredients)
+        if (basePool.isEmpty()) return emptyList()
+        val activeCuisine = normalizeCuisine(cuisine, includeIndian)
         val budgetKcal = (goal.kcalTarget * 0.22).coerceIn(300.0, 650.0)
         return (0 until count.coerceIn(1, 5)).mapNotNull { idx ->
-            buildBreakfast(budgetKcal, pool, foods, seed + idx * 2)
+            val culture = pickCulture(activeCuisine, includeIndian, seed + idx)
+            buildBreakfast(budgetKcal, basePool, culture, activeCuisine, seed + idx)
         }.distinctBy { it.title }
     }
 
@@ -153,25 +204,49 @@ object PantryMealPlanner {
         goal: DailyGoalEntity,
         foods: List<FoodItemEntity>,
         cuisine: PlannerCuisine = PlannerCuisine.ALL,
-        seed: Int = 0
+        seed: Int = 0,
+        includeIndian: Boolean = true,
+        excludedIngredients: Set<String> = emptySet()
     ): List<PlannedDay> {
-        val pool = filterByCuisine(foods, cuisine).filter { it.kcalPer100g > 5.0 }
-        if (pool.isEmpty()) return emptyList()
+        val basePool = buildSafePool(foods, includeIndian, excludedIngredients)
+        if (basePool.isEmpty()) return emptyList()
 
+        val activeCuisine = normalizeCuisine(cuisine, includeIndian)
         val targetKcal = goal.kcalTarget.coerceIn(1100, 4500).toDouble()
         val numDays = days.coerceIn(1, 14)
 
         return (1..numDays).map { dayIdx ->
             val offset = seed + (dayIdx - 1) * 5
-            val breakfast = buildBreakfast(targetKcal * 0.22, pool, foods, offset)
-            val lunch = buildBalancedPlate(MealSlot.LUNCH, targetKcal * 0.35, pool, foods, offset + 1)
-            val dinner = buildBalancedPlate(MealSlot.DINNER, targetKcal * 0.30, pool, foods, offset + 2)
-            val snack = buildSnackOrLightMeal(
-                slot = MealSlot.SNACK,
-                budgetKcal = targetKcal * 0.13,
-                proteinBias = goal.proteinTarget * 0.18,
-                pool = pool,
-                seed = offset + 4
+            val breakfast = buildBreakfast(
+                targetKcal * 0.22,
+                basePool,
+                pickCulture(activeCuisine, includeIndian, offset),
+                activeCuisine,
+                offset
+            )
+            val lunch = buildMainPlate(
+                MealSlot.LUNCH,
+                targetKcal * 0.35,
+                basePool,
+                pickCulture(activeCuisine, includeIndian, offset + 1),
+                activeCuisine,
+                offset + 1
+            )
+            val dinner = buildMainPlate(
+                MealSlot.DINNER,
+                targetKcal * 0.30,
+                basePool,
+                pickCulture(activeCuisine, includeIndian, offset + 2),
+                activeCuisine,
+                offset + 2
+            )
+            val snack = buildSnack(
+                targetKcal * 0.13,
+                goal.proteinTarget * 0.18,
+                basePool,
+                pickCulture(activeCuisine, includeIndian, offset + 3),
+                activeCuisine,
+                offset + 3
             )
             val meals = listOfNotNull(breakfast, lunch, dinner, snack)
             PlannedDay(
@@ -186,215 +261,513 @@ object PantryMealPlanner {
         }
     }
 
+    private fun buildSafePool(
+        foods: List<FoodItemEntity>,
+        includeIndian: Boolean,
+        excludedIngredients: Set<String>
+    ): List<FoodItemEntity> {
+        val cleanExcluded = excludedIngredients.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        return foods.filter {
+            !isMensaFood(it) &&
+                (includeIndian || !isIndianFood(it)) &&
+                it.kcalPer100g > 1.0 &&
+                !isCondimentOrRawPrep(it) &&
+                (cleanExcluded.isEmpty() || "${it.name} ${it.brand}".lowercase().let { hay ->
+                    cleanExcluded.none { kw -> kw in hay }
+                })
+        }
+    }
+
+    private fun normalizeCuisine(cuisine: PlannerCuisine, includeIndian: Boolean): PlannerCuisine =
+        if (!includeIndian && cuisine == PlannerCuisine.INDIAN_KITCHEN) PlannerCuisine.ITALIAN_BOLOGNA else cuisine
+
+    private fun pickCulture(cuisine: PlannerCuisine, includeIndian: Boolean, step: Int): MealCulture = when (cuisine) {
+        PlannerCuisine.ITALIAN_BOLOGNA -> MealCulture.ITALIAN
+        PlannerCuisine.INDIAN_KITCHEN -> if (includeIndian) MealCulture.INDIAN else MealCulture.ITALIAN
+        PlannerCuisine.ALL,
+        PlannerCuisine.HIGH_PROTEIN -> if (!includeIndian) {
+            MealCulture.ITALIAN
+        } else if (abs(step) % 2 == 0) {
+            MealCulture.ITALIAN
+        } else {
+            MealCulture.INDIAN
+        }
+    }
+
+    private fun isCondimentOrRawPrep(food: FoodItemEntity): Boolean {
+        val n = food.name.lowercase()
+        val b = food.brand.lowercase()
+        if ("crudo)" in n || "cruda)" in n || "secche" in n || "passata" in n || "pesto" in n) return true
+        if (n == "burro" || n.startsWith("olio")) return true
+        return b == "dispensa" && food.kcalPer100g > 700.0
+    }
+
+    private fun isEveningOrAlcoholDrink(food: FoodItemEntity): Boolean {
+        val n = food.name.lowercase()
+        return EVENING_OR_ALCOHOL_KEYWORDS.any { it in n }
+    }
+
+    private fun isDrink(food: FoodItemEntity): Boolean {
+        val n = food.name.lowercase()
+        val b = food.brand.lowercase()
+        if (isEveningOrAlcoholDrink(food)) return true
+        if ("drink" in b || b == "bar italia" && ("cappuccino" in n || "espresso" in n || "caff" in n)) return true
+        return DRINK_KEYWORDS.any { it in n } && food.kcalPer100g <= 140.0
+    }
+
+    private fun isMorningDrink(food: FoodItemEntity): Boolean =
+        isDrink(food) && !isEveningOrAlcoholDrink(food)
+
     private fun isSweetPastry(food: FoodItemEntity): Boolean {
         val n = food.name.lowercase()
         val b = food.brand.lowercase()
         return "sweet pastries" in b || SWEET_PASTRY_KEYWORDS.any { it in n }
     }
 
-    private fun isBakeryBreadOrPastry(food: FoodItemEntity): Boolean {
+    private fun isBakeryBread(food: FoodItemEntity): Boolean {
         val n = food.name.lowercase()
         val b = food.brand.lowercase()
-        return b.startsWith("bakery") ||
-            "bologna canteens • extra" in b ||
-            isSweetPastry(food) ||
+        return "bakery • breads" in b ||
+            n.startsWith("pane ") ||
+            n.startsWith("panino") ||
             BAKERY_BREAD_KEYWORDS.any { it in n }
     }
 
-    private fun isDrink(food: FoodItemEntity): Boolean {
+    private fun isYogurt(food: FoodItemEntity): Boolean {
         val n = food.name.lowercase()
-        val b = food.brand.lowercase()
-        if ("drink" in b) return true
-        return DRINK_KEYWORDS.any { it in n } && food.kcalPer100g <= 120.0
+        return "yogurt" in n || "skyr" in n || "dahi" in n
     }
 
-    private fun isYogurt(food: FoodItemEntity): Boolean =
-        "yogurt" in food.name.lowercase()
-
-    private fun isSavoryMainProtein(food: FoodItemEntity): Boolean {
-        if (isBakeryBreadOrPastry(food) || isDrink(food) || isYogurt(food)) return false
+    private fun isFruit(food: FoodItemEntity): Boolean {
+        if (isSweetPastry(food) || isDrink(food)) return false
         val n = food.name.lowercase()
         val b = food.brand.lowercase()
-        if ("contorni" in b || "primi" in b) return false
-        if ("secondi" in b || "kebab" in b || "middle eastern" in b || "greek" in b) {
+        return b == "frutta" ||
+            "banana" in n || "mela" in n || "arancia" in n ||
+            "fragol" in n || "mirtill" in n || "apple" in n || "mango" in n
+    }
+
+    private fun isNuts(food: FoodItemEntity): Boolean {
+        val n = food.name.lowercase()
+        val b = food.brand.lowercase()
+        return b == "frutta secca" || "mandorl" in n || "noci" in n || "almond" in n || "walnut" in n
+    }
+
+    private fun isBolognaPrimoOrStreetMain(food: FoodItemEntity): Boolean {
+        val n = food.name.lowercase()
+        val b = food.brand.lowercase()
+        if (isIndianFood(food) || isDrink(food) || isSweetPastry(food) || isYogurt(food)) return false
+        if (b == "bologna") {
+            return "tortellin" in n || "tagliatelle" in n || "lasagn" in n || "gramigna" in n ||
+                "tortelloni" in n || "passatelli" in n || "piadina" in n || "tigella" in n
+        }
+        return "pasta" in n || "risotto" in n || "gnocchi" in n || "ravioli" in n ||
+            "poke" in n || "ramen" in n || "kebab" in n || "shawarma" in n || "gyros" in n
+    }
+
+    private fun isItalianProteinMain(food: FoodItemEntity): Boolean {
+        if (isIndianFood(food) || isDrink(food) || isSweetPastry(food) || isBakeryBread(food) || isYogurt(food) || isFruit(food)) {
+            return false
+        }
+        val n = food.name.lowercase()
+        val b = food.brand.lowercase()
+        if (b == "verdura") return false
+        if ("greek" in b || "middle eastern" in b || "salumi" in b) return food.proteinPer100g >= 7.0
+        if ("cotoletta" in n || "uova" in n || "albume" in n || "pollo" in n || "tacchino" in n ||
+            "salmone" in n || "merluzzo" in n || "orata" in n || "gamberi" in n || "manzo" in n ||
+            "tonno" in n || "mozzarella" in n || "ricotta" in n || "fiocchi" in n ||
+            "lenticchie" in n || "ceci" in n || "fagioli" in n || "tofu" in n
+        ) {
             return food.proteinPer100g >= 6.0
         }
         val proteinShare = if (food.kcalPer100g > 0.0) (food.proteinPer100g * 4.0) / food.kcalPer100g else 0.0
-        if ("pitha" in n || "luchi" in n || "rice" in n || "roti" in n) return false
-        return food.proteinPer100g >= 10.0 || (proteinShare >= 0.22 && food.proteinPer100g >= 7.0)
+        return food.proteinPer100g >= 11.0 && proteinShare >= 0.22
     }
 
-    private fun isSavoryCarbBase(food: FoodItemEntity): Boolean {
-        if (isDrink(food) || isSweetPastry(food) || isYogurt(food)) return false
+    private fun isItalianCarbBase(food: FoodItemEntity): Boolean {
+        if (isIndianFood(food) || isDrink(food) || isSweetPastry(food) || isYogurt(food) || isFruit(food)) return false
         val n = food.name.lowercase()
         val b = food.brand.lowercase()
-        // Never treat Lidl/forno standalone loaves/pretzels/breadsticks/taralli as main lunch pasta/grain base
-        if ("bakery • breads" in b || "baguette" in n || "brezel" in n || "pretzel" in n ||
-            "grissini" in n || "taralli" in n || "pan bauletto" in n || "laugenstange" in n
+        if (isBakeryBread(food) && "pane integrale" !in n && "pane bianco" !in n && "pane comune" !in n && "focaccia" !in n) {
+            return false
+        }
+        return "dispensa italia" in b || "pasta" in n || "riso" in n || "gnocchi" in n ||
+            "piadina" in n || "tigella" in n || "patate" in n || "focaccia" in n ||
+            "pane integrale" in n || "pane comune" in n || "pane bianco" in n
+    }
+
+    private fun isItalianVegSide(food: FoodItemEntity): Boolean {
+        if (isIndianFood(food) || isBakeryBread(food) || isSweetPastry(food) || isDrink(food) || isYogurt(food) || isFruit(food)) {
+            return false
+        }
+        val n = food.name.lowercase()
+        val b = food.brand.lowercase()
+        return b == "verdura" || "insalata" in n || "broccol" in n || "zucchin" in n ||
+            "spinac" in n || "pomodor" in n || "carot" in n || "peperon" in n ||
+            "funghi" in n || "tabbouleh" in n || "fattoush" in n || "horiatiki" in n ||
+            "caponata" in n || (food.fiberPer100g >= 2.2 && food.kcalPer100g <= 120.0 && food.proteinPer100g < 8.0)
+    }
+
+    private fun isIndianSavoryProtein(food: FoodItemEntity): Boolean {
+        if (!isIndianFood(food) || isDrink(food) || isSweetPastry(food) || isYogurt(food)) return false
+        val n = food.name.lowercase()
+        if ("rice" in n || "roti" in n || "chapati" in n || "paratha" in n || "poha" in n ||
+            "sabzi" in n || "bhaja" in n || "santula" in n || "chokha" in n || "bhujia" in n
         ) {
             return false
         }
-        return "primi" in b ||
-            n.contains("pasta") || n.contains("penne") || n.contains("spaghetti") ||
-            n.contains("rigatoni") || n.contains("farfalle") || n.contains("fusilli") ||
-            n.contains("maccheroni") || n.contains("gnocchi") || n.contains("ravioli") ||
-            n.contains("cannelloni") || n.contains("risotto") || n.contains("farrotto") ||
-            n.contains("lasagn") || n.contains("tagliatelle") || n.contains("tortellin") ||
-            n.contains("roti") || n.contains("paratha") || n.contains("rice") ||
-            n.contains("riso") || n.contains("biryani") || n.contains("chilla") ||
-            n.contains("poha") || n.contains("khichuri") || n.contains("pita") ||
-            n.contains("piadina") || n.contains("tigella") || n.contains("pane integrale") ||
-            n.contains("pane bianco")
+        return "dal" in n || "paneer" in n || "rajma" in n || "chole" in n ||
+            "chicken" in n || "egg" in n || "fish" in n || "mutton" in n ||
+            "soya" in n || "ghugni" in n || "kadhi" in n || "dalma" in n || food.proteinPer100g >= 7.0
     }
 
-    private fun isVegSide(food: FoodItemEntity): Boolean {
-        if (isBakeryBreadOrPastry(food) || isDrink(food) || isYogurt(food)) return false
+    private fun isIndianCarbBase(food: FoodItemEntity): Boolean {
+        if (!isIndianFood(food) || isDrink(food) || isSweetPastry(food)) return false
         val n = food.name.lowercase()
-        val b = food.brand.lowercase()
-        return "contorni" in b ||
-            "insalata" in n || "broccol" in n || "carot" in n || "fagiolin" in n ||
-            "spinac" in n || "zucch" in n || "cavolfior" in n || "melanzan" in n ||
-            "finocch" in n || "radicch" in n || "verza" in n || "rape" in n ||
-            "pisell" in n || "caponata" in n || "sabzi" in n || "dalma" in n ||
-            "bhaja" in n || "santula" in n || "chokha" in n || "tabbouleh" in n ||
-            "fattoush" in n || "horiatiki" in n ||
-            (food.fiberPer100g >= 2.2 && food.kcalPer100g <= 145.0)
+        return "rice" in n || "roti" in n || "chapati" in n || "paratha" in n ||
+            "litti" in n || "pitha" in n || "biryani" in n || "khich" in n || "poha" in n
     }
 
-    private fun filterByCuisine(foods: List<FoodItemEntity>, cuisine: PlannerCuisine): List<FoodItemEntity> {
-        val primary = when (cuisine) {
-            PlannerCuisine.ALL -> foods
-            PlannerCuisine.BOLOGNA_MENSA -> foods.filter {
-                val b = it.brand.lowercase()
-                "bologna canteens" in b ||
-                    b == "bologna" ||
-                    b == "bologna drinks" ||
-                    "greek" in b ||
-                    "middle eastern" in b ||
-                    "asian bologna" in b
-            }
-            PlannerCuisine.INDIAN_KITCHEN -> foods.filter {
-                val b = it.brand.lowercase()
-                val n = it.name.lowercase()
-                "odia" in b || "bengali" in b || "bihari" in b || "indian" in b ||
-                    "dal" in n || "paneer" in n || "chilla" in n || "roti" in n || "sabzi" in n
-            }
-            PlannerCuisine.HIGH_PROTEIN -> foods.filter {
-                isSavoryMainProtein(it) || isYogurt(it) || isVegSide(it) || isSavoryCarbBase(it)
-            }
-        }
-        return if (primary.size >= 6) primary else foods
+    private fun isIndianVegSide(food: FoodItemEntity): Boolean {
+        if (!isIndianFood(food) || isDrink(food) || isSweetPastry(food)) return false
+        val n = food.name.lowercase()
+        return "sabzi" in n || "santula" in n || "bhaja" in n || "chokha" in n ||
+            "bhujia" in n || "aloo " in n || "dalma" in n || "raita" in n || "chutney" in n
     }
 
     private fun buildBreakfast(
         budgetKcal: Double,
         pool: List<FoodItemEntity>,
-        fallbackAll: List<FoodItemEntity>,
+        culture: MealCulture,
+        cuisine: PlannerCuisine,
+        seed: Int
+    ): PlannedMeal? = when (culture) {
+        MealCulture.INDIAN -> {
+            val indianPool = pool.filter(::isIndianFood)
+            if (indianPool.isNotEmpty()) {
+                buildIndianBreakfast(budgetKcal, pool, indianPool, cuisine, seed)
+            } else {
+                buildItalianBreakfast(budgetKcal, pool, cuisine, seed)
+            }
+        }
+        MealCulture.ITALIAN -> buildItalianBreakfast(budgetKcal, pool, cuisine, seed)
+    }
+
+    private fun buildItalianBreakfast(
+        budgetKcal: Double,
+        pool: List<FoodItemEntity>,
+        cuisine: PlannerCuisine,
         seed: Int
     ): PlannedMeal? {
-        val sourceFoods = (pool + fallbackAll.filter {
-            "bakery • sweet" in it.brand.lowercase() ||
-                it.brand == "Bologna" ||
-                it.brand == "Bar Italia"
-        }).distinctBy { it.id }
-
-        val breakfastFoods = sourceFoods.filter {
-            if (isDrink(it)) return@filter false
-            val hay = "${it.name} ${it.brand}".lowercase()
-            "cornetto" in hay || "brioche" in hay || "plumcake" in hay || "muffin" in hay ||
-                "pain au chocolat" in hay || "yogurt" in hay || "chilla" in hay || "idli" in hay ||
-                "dosa" in hay || "poha" in hay || "paratha" in hay || "oats" in hay || "egg" in hay ||
-                "toast" in hay || "sattu" in hay || "pane integrale" in hay || "focaccia" in hay
-        }.ifEmpty { pool.filter { !isDrink(it) }.ifEmpty { pool } }
-
-        val drinksOrYogurt = (pool + fallbackAll.filter {
-            val b = it.brand.lowercase()
+        val itPool = pool.filter { !isIndianFood(it) }
+        val morningDrinks = itPool.filter(::isMorningDrink)
+        val pastries = itPool.filter {
             val n = it.name.lowercase()
-            b == "bologna drinks" || b == "bar italia" || "cappuccino" in n || "chai" in n || "matcha" in n || "spremuta" in n
-        }).distinctBy { it.id }.filter {
-            isDrink(it) || isYogurt(it)
-        }.ifEmpty { fallbackAll.filter { isDrink(it) || isYogurt(it) } }
+            isSweetPastry(it) || "fette biscottate" in n
+        }
+        val yogurts = itPool.filter { isYogurt(it) && !isDrink(it) }
+        val fruits = itPool.filter(::isFruit)
+        val nuts = itPool.filter(::isNuts)
+        val savoryItems = itPool.filter {
+            val n = it.name.lowercase()
+            !isDrink(it) && ("toast" in n || "caprese" in n || "uova" in n || "albume" in n || "ricotta" in n || "pane integrale" in n)
+        }
 
-        val anchor = breakfastFoods[abs(seed) % breakfastFoods.size]
-        val pairCandidates = drinksOrYogurt.filter { it.id != anchor.id }
-        val second = pairCandidates.getOrNull(abs(seed + 1) % pairCandidates.size.coerceAtLeast(1))
+        val pattern = when {
+            cuisine == PlannerCuisine.HIGH_PROTEIN -> if (abs(seed) % 2 == 0) 1 else 2
+            else -> abs(seed) % 3
+        }
 
-        val portions = if (second != null) {
-            val isSecDrink = isDrink(second)
-            val secondShare = if (isSecDrink) 0.28 else 0.35
-            val secMin = if (isSecDrink) (second.servingSizeGrams.takeIf { it > 0.0 } ?: 150.0).coerceIn(100.0, 180.0) else 120.0
-            val secMax = if (isSecDrink) (second.servingSizeGrams.takeIf { it > 0.0 } ?: 250.0).coerceIn(180.0, 350.0) else 220.0
-            listOfNotNull(
-                fitPortion(anchor, budgetKcal * (1.0 - secondShare), minG = 60.0, maxG = 240.0),
-                fitPortion(second, budgetKcal * secondShare, minG = secMin, maxG = secMax)
-            )
-        } else {
-            listOfNotNull(fitPortion(anchor, budgetKcal, minG = 60.0, maxG = 280.0))
+        val portions: List<PlannedFoodPortion> = when {
+            // 0: Classic Bar Italia (Cornetto / Brioche / Pain au chocolat + Cappuccino / Matcha Latte / Spremuta)
+            pattern == 0 && pastries.isNotEmpty() -> {
+                val pastry = pastries[abs(seed) % pastries.size]
+                val drink = morningDrinks.filter { it.id != pastry.id }.let { list ->
+                    list.getOrNull(abs(seed + 1) % list.size.coerceAtLeast(1))
+                }
+                if (drink != null) {
+                    listOfNotNull(
+                        fitPortion(pastry, budgetKcal * 0.72, minG = 55.0, maxG = 140.0),
+                        fitDrinkPortion(drink, budgetKcal * 0.28)
+                    )
+                } else {
+                    listOfNotNull(fitPortion(pastry, budgetKcal, minG = 60.0, maxG = 180.0))
+                }
+            }
+            // 1: High-Protein / Light Greek Yogurt + Fruit (+ Nuts if budget allows)
+            pattern == 1 && yogurts.isNotEmpty() && fruits.isNotEmpty() -> {
+                val yog = yogurts[abs(seed) % yogurts.size]
+                val fruit = fruits.filter { it.id != yog.id }.let { it[abs(seed + 1) % it.size] }
+                val nut = nuts.firstOrNull { it.id != yog.id && it.id != fruit.id }
+                if (nut != null && budgetKcal >= 320.0) {
+                    listOfNotNull(
+                        fitPortion(yog, budgetKcal * 0.45, minG = 125.0, maxG = 250.0),
+                        fitPortion(fruit, budgetKcal * 0.30, minG = 100.0, maxG = 180.0),
+                        fitPortion(nut, budgetKcal * 0.25, minG = 15.0, maxG = 35.0)
+                    )
+                } else {
+                    listOfNotNull(
+                        fitPortion(yog, budgetKcal * 0.60, minG = 125.0, maxG = 280.0),
+                        fitPortion(fruit, budgetKcal * 0.40, minG = 100.0, maxG = 220.0)
+                    )
+                }
+            }
+            // 2: Savory Cafe / Eggs / Toast + Morning Drink
+            else -> {
+                val anchor = savoryItems.ifEmpty { yogurts }.ifEmpty { pastries }
+                    .let { list -> list.getOrNull(abs(seed) % list.size.coerceAtLeast(1)) }
+                    ?: return null
+                val drink = morningDrinks.filter { it.id != anchor.id }.let { list ->
+                    list.getOrNull(abs(seed + 1) % list.size.coerceAtLeast(1))
+                }
+                val sideFruit = if (isYogurt(anchor)) fruits.firstOrNull { it.id != anchor.id } else null
+                when {
+                    sideFruit != null -> listOfNotNull(
+                        fitPortion(anchor, budgetKcal * 0.62, minG = 125.0, maxG = 260.0),
+                        fitPortion(sideFruit, budgetKcal * 0.38, minG = 100.0, maxG = 200.0)
+                    )
+                    drink != null -> listOfNotNull(
+                        fitPortion(anchor, budgetKcal * 0.72, minG = 70.0, maxG = 240.0),
+                        fitDrinkPortion(drink, budgetKcal * 0.28)
+                    )
+                    else -> listOfNotNull(fitPortion(anchor, budgetKcal, minG = 80.0, maxG = 260.0))
+                }
+            }
         }
         return assembleMeal(MealSlot.BREAKFAST, portions)
     }
 
-    private fun buildBalancedPlate(
+    private fun buildIndianBreakfast(
+        budgetKcal: Double,
+        fullPool: List<FoodItemEntity>,
+        indianPool: List<FoodItemEntity>,
+        cuisine: PlannerCuisine,
+        seed: Int
+    ): PlannedMeal? {
+        val indianBreakfastFoods = indianPool.filter {
+            if (isDrink(it)) return@filter false
+            val n = it.name.lowercase()
+            "chilla" in n || "poha" in n || "idli" in n || "dosa" in n || "paratha" in n ||
+                "daliya" in n || "upma" in n || "chura dahi" in n || "sattu" in n || "pitha" in n
+        }.ifEmpty {
+            indianPool.filter { !isDrink(it) && !isIndianVegSide(it) }
+        }.ifEmpty { indianPool.filter { !isDrink(it) } }
+
+        val rankedAnchors = if (cuisine == PlannerCuisine.HIGH_PROTEIN) {
+            indianBreakfastFoods.sortedByDescending { it.proteinPer100g }
+                .take((indianBreakfastFoods.size / 2).coerceAtLeast(3))
+        } else {
+            indianBreakfastFoods
+        }
+        val anchor = rankedAnchors.getOrNull(abs(seed) % rankedAnchors.size.coerceAtLeast(1)) ?: return null
+
+        val indianMorningDrinks = fullPool.filter {
+            isMorningDrink(it) && (isIndianFood(it) || "espresso" in it.name.lowercase() || "tè" in it.name.lowercase())
+        }
+        val plainDahiOrYogurt = if ("dahi" !in anchor.name.lowercase()) {
+            fullPool.filter { isYogurt(it) && !isDrink(it) }
+        } else {
+            emptyList()
+        }
+
+        val pair = indianMorningDrinks.firstOrNull { it.id != anchor.id }
+            ?: plainDahiOrYogurt.firstOrNull { it.id != anchor.id }
+
+        val portions = if (pair != null && isMorningDrink(pair)) {
+            listOfNotNull(
+                fitPortion(anchor, budgetKcal * 0.78, minG = 90.0, maxG = 260.0),
+                fitDrinkPortion(pair, budgetKcal * 0.22)
+            )
+        } else if (pair != null) {
+            listOfNotNull(
+                fitPortion(anchor, budgetKcal * 0.72, minG = 90.0, maxG = 250.0),
+                fitPortion(pair, budgetKcal * 0.28, minG = 80.0, maxG = 160.0)
+            )
+        } else {
+            listOfNotNull(fitPortion(anchor, budgetKcal, minG = 100.0, maxG = 280.0))
+        }
+        return assembleMeal(MealSlot.BREAKFAST, portions)
+    }
+
+    private fun buildMainPlate(
         slot: MealSlot,
         budgetKcal: Double,
         pool: List<FoodItemEntity>,
-        fallbackAll: List<FoodItemEntity>,
+        culture: MealCulture,
+        cuisine: PlannerCuisine,
+        seed: Int
+    ): PlannedMeal? = when (culture) {
+        MealCulture.INDIAN -> {
+            val indianPool = pool.filter(::isIndianFood)
+            if (indianPool.isNotEmpty()) {
+                buildIndianMainPlate(slot, budgetKcal, indianPool, cuisine, seed)
+            } else {
+                buildItalianMainPlate(slot, budgetKcal, pool, cuisine, seed)
+            }
+        }
+        MealCulture.ITALIAN -> buildItalianMainPlate(slot, budgetKcal, pool, cuisine, seed)
+    }
+
+    private fun buildItalianMainPlate(
+        slot: MealSlot,
+        budgetKcal: Double,
+        pool: List<FoodItemEntity>,
+        cuisine: PlannerCuisine,
         seed: Int
     ): PlannedMeal? {
-        val proteinAnchors = pool.filter(::isSavoryMainProtein)
-            .ifEmpty { fallbackAll.filter(::isSavoryMainProtein) }
-            .ifEmpty { pool.filter { !isBakeryBreadOrPastry(it) && !isDrink(it) } }
-            .ifEmpty { pool }
+        val itPool = pool.filter { !isIndianFood(it) }
+        val vegSides = itPool.filter(::isItalianVegSide)
+        val bolognaPrimi = itPool.filter(::isBolognaPrimoOrStreetMain)
+        val usePrimoPattern = cuisine != PlannerCuisine.HIGH_PROTEIN &&
+            bolognaPrimi.isNotEmpty() &&
+            abs(seed) % 2 == 1
 
-        val carbBases = pool.filter(::isSavoryCarbBase)
-            .ifEmpty { fallbackAll.filter(::isSavoryCarbBase) }
-            .ifEmpty { pool.filter { !isDrink(it) && !isSweetPastry(it) } }
-            .ifEmpty { pool }
+        if (usePrimoPattern) {
+            val primo = bolognaPrimi[abs(seed) % bolognaPrimi.size]
+            val veg = vegSides.firstOrNull { it.id != primo.id }
+            val items = if (veg != null) {
+                listOfNotNull(
+                    fitPortion(primo, budgetKcal * 0.82, minG = 140.0, maxG = 340.0),
+                    fitPortion(veg, budgetKcal * 0.18, minG = 90.0, maxG = 220.0)
+                )
+            } else {
+                listOfNotNull(fitPortion(primo, budgetKcal, minG = 160.0, maxG = 360.0))
+            }
+            return assembleMeal(slot, items)
+        }
 
-        val vegSides = pool.filter(::isVegSide)
-            .ifEmpty { fallbackAll.filter(::isVegSide) }
-            .ifEmpty { pool.filter { !isBakeryBreadOrPastry(it) && !isDrink(it) } }
-            .ifEmpty { pool }
+        val proteins = itPool.filter(::isItalianProteinMain)
+            .ifEmpty { itPool.filter { !isDrink(it) && !isSweetPastry(it) && !isFruit(it) && !isItalianVegSide(it) } }
+        val carbs = itPool.filter(::isItalianCarbBase)
+            .ifEmpty { itPool.filter { !isDrink(it) && !isSweetPastry(it) } }
 
-        val main = proteinAnchors[abs(seed) % proteinAnchors.size]
-        val base = carbBases.filter { it.id != main.id }.ifEmpty { carbBases }
-            .let { list -> list[abs(seed + 2) % list.size] }
-        val veg = vegSides.filter { it.id != main.id && it.id != base.id }.ifEmpty { vegSides }
-            .let { list -> list[abs(seed + 4) % list.size] }
+        val main = proteins.getOrNull(abs(seed) % proteins.size.coerceAtLeast(1)) ?: return null
+        val base = carbs.filter { it.id != main.id }
+            .let { list -> list.getOrNull(abs(seed + 1) % list.size.coerceAtLeast(1)) }
+        val veg = vegSides.filter { it.id != main.id && it.id != base?.id }
+            .let { list -> list.getOrNull(abs(seed + 2) % list.size.coerceAtLeast(1)) }
 
-        val items = listOfNotNull(
-            fitPortion(main, budgetKcal * 0.44, minG = 100.0, maxG = 280.0),
-            fitPortion(base, budgetKcal * 0.38, minG = 80.0, maxG = 260.0),
-            fitPortion(veg, budgetKcal * 0.18, minG = 90.0, maxG = 220.0)
-        ).distinctBy { it.food.id }
+        val items = when {
+            base != null && veg != null -> listOfNotNull(
+                fitPortion(main, budgetKcal * 0.44, minG = 100.0, maxG = 260.0),
+                fitPortion(base, budgetKcal * 0.38, minG = 70.0, maxG = 240.0),
+                fitPortion(veg, budgetKcal * 0.18, minG = 90.0, maxG = 220.0)
+            )
+            base != null -> listOfNotNull(
+                fitPortion(main, budgetKcal * 0.54, minG = 100.0, maxG = 280.0),
+                fitPortion(base, budgetKcal * 0.46, minG = 80.0, maxG = 260.0)
+            )
+            veg != null -> listOfNotNull(
+                fitPortion(main, budgetKcal * 0.78, minG = 120.0, maxG = 300.0),
+                fitPortion(veg, budgetKcal * 0.22, minG = 100.0, maxG = 240.0)
+            )
+            else -> listOfNotNull(fitPortion(main, budgetKcal, minG = 120.0, maxG = 340.0))
+        }.distinctBy { it.food.id }
 
         return assembleMeal(slot, items)
     }
 
-    private fun buildSnackOrLightMeal(
+    private fun buildIndianMainPlate(
         slot: MealSlot,
+        budgetKcal: Double,
+        indianPool: List<FoodItemEntity>,
+        cuisine: PlannerCuisine,
+        seed: Int
+    ): PlannedMeal? {
+        val proteins = indianPool.filter(::isIndianSavoryProtein)
+            .let { list ->
+                if (cuisine == PlannerCuisine.HIGH_PROTEIN) list.sortedByDescending { it.proteinPer100g } else list
+            }
+            .ifEmpty { indianPool.filter { !isDrink(it) && !isSweetPastry(it) } }
+        val bases = indianPool.filter(::isIndianCarbBase)
+            .ifEmpty { indianPool.filter { !isDrink(it) && !isSweetPastry(it) } }
+        val vegSides = indianPool.filter(::isIndianVegSide)
+
+        val main = proteins.getOrNull(abs(seed) % proteins.size.coerceAtLeast(1)) ?: return null
+        val base = bases.filter { it.id != main.id }
+            .let { list -> list.getOrNull(abs(seed + 1) % list.size.coerceAtLeast(1)) }
+        val veg = vegSides.filter { it.id != main.id && it.id != base?.id }
+            .let { list -> list.getOrNull(abs(seed + 2) % list.size.coerceAtLeast(1)) }
+
+        val items = when {
+            base != null && veg != null -> listOfNotNull(
+                fitPortion(main, budgetKcal * 0.44, minG = 120.0, maxG = 280.0),
+                fitPortion(base, budgetKcal * 0.36, minG = 80.0, maxG = 260.0),
+                fitPortion(veg, budgetKcal * 0.20, minG = 80.0, maxG = 200.0)
+            )
+            base != null -> listOfNotNull(
+                fitPortion(main, budgetKcal * 0.55, minG = 120.0, maxG = 300.0),
+                fitPortion(base, budgetKcal * 0.45, minG = 90.0, maxG = 260.0)
+            )
+            else -> listOfNotNull(fitPortion(main, budgetKcal, minG = 140.0, maxG = 340.0))
+        }.distinctBy { it.food.id }
+
+        return assembleMeal(slot, items)
+    }
+
+    private fun buildSnack(
         budgetKcal: Double,
         proteinBias: Double,
         pool: List<FoodItemEntity>,
+        culture: MealCulture,
+        cuisine: PlannerCuisine,
         seed: Int
     ): PlannedMeal? {
-        val nonDinnerMains = pool.filter {
-            isYogurt(it) || isDrink(it) || "bakery • sweet" in it.brand.lowercase() ||
-                it.kcalPer100g in 40.0..280.0
-        }.ifEmpty { pool }
-
-        val ranked = if (proteinBias >= 12.0) {
-            nonDinnerMains
-                .filter { !isSweetPastry(it) }
-                .ifEmpty { nonDinnerMains }
-                .sortedByDescending { it.proteinPer100g / (it.kcalPer100g.coerceAtLeast(30.0) / 100.0) }
-                .take((nonDinnerMains.size / 3).coerceAtLeast(6))
-        } else {
-            nonDinnerMains
+        val scoped = when (culture) {
+            MealCulture.INDIAN -> pool.filter(::isIndianFood).ifEmpty { pool }
+            MealCulture.ITALIAN -> pool.filter { !isIndianFood(it) }.ifEmpty { pool }
         }
-        val pick = ranked[abs(seed) % ranked.size]
-        val portion = fitPortion(pick, budgetKcal, minG = 40.0, maxG = 250.0) ?: return null
-        return assembleMeal(slot, listOf(portion))
+        val yogurts = scoped.filter { isYogurt(it) && !isDrink(it) }
+        val fruits = pool.filter { !isIndianFood(it) && isFruit(it) }
+        val nuts = pool.filter { !isIndianFood(it) && isNuts(it) }
+
+        if (culture == MealCulture.ITALIAN) {
+            if ((cuisine == PlannerCuisine.HIGH_PROTEIN || proteinBias >= 12.0) && yogurts.isNotEmpty()) {
+                val yog = yogurts[abs(seed) % yogurts.size]
+                val fruit = fruits.firstOrNull { it.id != yog.id }
+                val items = if (fruit != null) {
+                    listOfNotNull(
+                        fitPortion(yog, budgetKcal * 0.62, minG = 125.0, maxG = 220.0),
+                        fitPortion(fruit, budgetKcal * 0.38, minG = 90.0, maxG = 180.0)
+                    )
+                } else {
+                    listOfNotNull(fitPortion(yog, budgetKcal, minG = 125.0, maxG = 250.0))
+                }
+                return assembleMeal(MealSlot.SNACK, items)
+            }
+            if (fruits.isNotEmpty() && nuts.isNotEmpty() && abs(seed) % 2 == 0) {
+                val fruit = fruits[abs(seed) % fruits.size]
+                val nut = nuts[abs(seed + 1) % nuts.size]
+                return assembleMeal(
+                    MealSlot.SNACK,
+                    listOfNotNull(
+                        fitPortion(fruit, budgetKcal * 0.45, minG = 100.0, maxG = 200.0),
+                        fitPortion(nut, budgetKcal * 0.55, minG = 15.0, maxG = 35.0)
+                    )
+                )
+            }
+        }
+
+        val candidates = scoped.filter {
+            !isEveningOrAlcoholDrink(it) &&
+                (isYogurt(it) || isFruit(it) || isNuts(it) || isMorningDrink(it) ||
+                    (it.kcalPer100g in 60.0..340.0 && !isItalianProteinMain(it)))
+        }.ifEmpty { scoped.filter { !isEveningOrAlcoholDrink(it) } }.ifEmpty { scoped }
+
+        val pick = candidates[abs(seed) % candidates.size]
+        val portion = if (isDrink(pick)) {
+            fitDrinkPortion(pick, budgetKcal)
+        } else {
+            fitPortion(pick, budgetKcal, minG = 40.0, maxG = 220.0)
+        } ?: return null
+        return assembleMeal(MealSlot.SNACK, listOf(portion))
+    }
+
+    private fun fitDrinkPortion(food: FoodItemEntity, targetKcal: Double): PlannedFoodPortion? {
+        val defaultServ = food.servingSizeGrams.takeIf { it > 0.0 } ?: 200.0
+        val minG = defaultServ.coerceIn(100.0, 180.0)
+        val maxG = (defaultServ * 1.25).coerceIn(180.0, 320.0)
+        return fitPortion(food, targetKcal, minG = minG, maxG = maxG)
     }
 
     private fun fitPortion(
@@ -405,7 +778,7 @@ object PantryMealPlanner {
     ): PlannedFoodPortion? {
         if (food.kcalPer100g <= 1.0) return null
         val idealG = (targetKcal / food.kcalPer100g) * 100.0
-        val roundedG = (((idealG.coerceIn(minG, maxG)) / 10.0).roundToInt() * 10.0).coerceAtLeast(20.0)
+        val roundedG = (((idealG.coerceIn(minG, maxG)) / 10.0).roundToInt() * 10.0).coerceAtLeast(15.0)
         val ratio = roundedG / 100.0
         return PlannedFoodPortion(
             food = food,

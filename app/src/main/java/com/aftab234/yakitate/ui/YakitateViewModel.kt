@@ -175,6 +175,15 @@ class YakitateViewModel(
     private val _pendingCelebration = MutableStateFlow<MascotCelebrationEvent?>(null)
     val pendingCelebration: StateFlow<MascotCelebrationEvent?> = _pendingCelebration.asStateFlow()
 
+    private val _plannerIncludeIndian = MutableStateFlow(repository.loadPlannerIncludeIndian())
+    val plannerIncludeIndian: StateFlow<Boolean> = _plannerIncludeIndian.asStateFlow()
+
+    private val _mascotName = MutableStateFlow(repository.loadMascotName())
+    val mascotName: StateFlow<String> = _mascotName.asStateFlow()
+
+    private val _plannerExcludedIngredients = MutableStateFlow(repository.loadPlannerExcludedIngredients())
+    val plannerExcludedIngredients: StateFlow<List<String>> = _plannerExcludedIngredients.asStateFlow()
+
     init {
         checkForUpdates(manual = false)
     }
@@ -612,17 +621,26 @@ class YakitateViewModel(
         }
     }
 
-    fun importBitePalCsv(uri: Uri) {
-        if (_bitePalImportBusy.value) return
+    fun importBitePalCsv(uri: Uri) = importBitePalCsvs(listOf(uri))
+
+    fun importBitePalCsvs(uris: List<Uri>) {
+        if (_bitePalImportBusy.value || uris.isEmpty()) return
         viewModelScope.launch {
             _bitePalImportBusy.value = true
             runCatching {
-                repository.importBitePalCsv(uri)
+                repository.importBitePalCsvs(uris)
             }.onSuccess { result ->
-                val parts = mutableListOf("${result.importedLogs} meals")
+                _mascotName.value = repository.loadMascotName()
+                _plannerExcludedIngredients.value = repository.loadPlannerExcludedIngredients()
+                val parts = mutableListOf<String>()
+                if (result.importedLogs > 0) parts += "${result.importedLogs} meals"
                 if (result.addedPantryFoods > 0) parts += "${result.addedPantryFoods} pantry items"
+                if (result.importedWeights > 0) parts += "${result.importedWeights} weights"
+                if (result.importedProfile != null) parts += "profile applied"
+                if (result.importedWorkouts > 0) parts += "${result.importedWorkouts} workouts"
                 if (result.skippedDuplicates > 0) parts += "${result.skippedDuplicates} duplicates skipped"
-                _statusBanner.value = "External import: ${parts.joinToString(", ")}"
+                val summary = if (parts.isNotEmpty()) parts.joinToString(", ") else "processed ${result.detectedSchemas.size} file(s) (0 new rows)"
+                _statusBanner.value = "External import: $summary"
             }.onFailure { err ->
                 _statusBanner.value = "External import failed: ${err.message}"
             }
@@ -1019,6 +1037,27 @@ class YakitateViewModel(
 
     fun dismissCelebration() {
         _pendingCelebration.value = null
+    }
+
+    fun setPlannerIncludeIndian(include: Boolean) {
+        _plannerIncludeIndian.value = include
+        repository.savePlannerIncludeIndian(include)
+    }
+
+    fun setMascotName(name: String) {
+        val clean = name.trim().ifBlank { "Yakitate" }
+        _mascotName.value = clean
+        repository.saveMascotName(clean)
+    }
+
+    fun setPlannerExcludedIngredients(rawCommaSeparated: String) {
+        val parsed = rawCommaSeparated
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+        _plannerExcludedIngredients.value = parsed
+        repository.savePlannerExcludedIngredients(parsed)
     }
 
     private suspend fun checkMealCelebrationsIfToday() {

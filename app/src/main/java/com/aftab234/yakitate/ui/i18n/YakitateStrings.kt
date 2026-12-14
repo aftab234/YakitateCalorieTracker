@@ -262,7 +262,14 @@ data class YakitateStrings(
     val replayCheerBtn: String,
     val streakNudgeLabel: String,
     val streakFreezesLabel: String,
-    val mascotStudioTitle: String
+    val mascotStudioTitle: String,
+    val plannerIncludeIndianLabel: String,
+    val plannerMensaCardTitle: String,
+    val plannerMensaCardBody: String,
+    val plannerMensaCardCta: String,
+    val mascotNameLabel: String,
+    val plannerExcludeLabel: String,
+    val plannerExcludePlaceholder: String
 )
 
 val EnglishStrings = YakitateStrings(
@@ -492,7 +499,14 @@ val EnglishStrings = YakitateStrings(
     replayCheerBtn = "Replay Cheer",
     streakNudgeLabel = "Save-Your-Streak Nudge (20:30)",
     streakFreezesLabel = "Streak Freezes",
-    mascotStudioTitle = "Baker Cheer Studio"
+    mascotStudioTitle = "Baker Cheer Studio",
+    plannerIncludeIndianLabel = "Include Indian dishes",
+    plannerMensaCardTitle = "🍽️ Eating at Mensa UniBo for Lunch?",
+    plannerMensaCardBody = "Mensa menus rotate daily — compose your live UniBo tray separately instead of guessing.",
+    plannerMensaCardCta = "Build Mensa Tray",
+    mascotNameLabel = "Companion Name",
+    plannerExcludeLabel = "Exclude ingredients",
+    plannerExcludePlaceholder = "e.g. pork, mushroom, peanuts"
 )
 
 val ItalianStrings = YakitateStrings(
@@ -722,7 +736,14 @@ val ItalianStrings = YakitateStrings(
     replayCheerBtn = "Riascolta Tifo",
     streakNudgeLabel = "Avviso Salva-Serie (20:30)",
     streakFreezesLabel = "Congelamenti Serie",
-    mascotStudioTitle = "Angolo Tifo della Mascotte"
+    mascotStudioTitle = "Angolo Tifo della Mascotte",
+    plannerIncludeIndianLabel = "Includi piatti indiani",
+    plannerMensaCardTitle = "🍽️ Pranzi in Mensa UniBo?",
+    plannerMensaCardBody = "Il menu Mensa cambia ogni giorno — componi il tuo vassoio dal menu UniBo invece di indovinarlo.",
+    plannerMensaCardCta = "Componi Vassoio",
+    mascotNameLabel = "Nome Mascotte",
+    plannerExcludeLabel = "Escludi ingredienti",
+    plannerExcludePlaceholder = "es. maiale, funghi, arachidi"
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }

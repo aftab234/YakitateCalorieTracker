@@ -4,6 +4,22 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.6.2` — Culturally Coherent Meal Planner, 4-Schema External Importer, Custom Mascot Name & Everyday Staples
+- **Slot-Aware `Today Left` & Realistic Culture Pairing (`PantryMealPlanner`):**
+  - `Today Left` now automatically includes **Breakfast** whenever Breakfast has not been logged yet (skipping it once logged), and splits into realistic remaining slots throughout the day.
+  - Enforces **culturally coherent plates** so Italian/Bologna meals (*Tagliatelle al Ragù*, *Grilled Chicken + Pasta + Zucchine*, *Cornetto / Brioche + Cappuccino*, *Greek Yogurt + Fruit + Almonds*) never randomly mix with Indian meals (*Palak Paneer / Besan Chilla / Basmati Rice / Masala Chai*).
+  - Fixes breakfast drink & yogurt/fruit rules: blocks evening/alcohol/boba drinks (`Spritz`, `Birra`, etc.) from Breakfast, prevents duplicate yogurts, and pairs yogurt cleanly with fresh fruit & nuts.
+- **Separate Mensa UniBo Option, `Include Indian dishes` & Excluded Ingredients Filter (`MealPlannerDialog`):**
+  - Removed rotating Mensa UniBo items from auto-shuffled plans and added a dedicated **"🍽️ Eating at Mensa UniBo for Lunch?"** card right inside the planner linking straight into **Create Your Mensa Menu** (`MensaTrayBuilderDialog`).
+  - Replaced `Bologna & Mensa` with **`Italian & Bologna`** and added persisted **`Include Indian dishes`** and **`Exclude ingredients`** filters (`FoodRepository` `SharedPreferences`) applied across every planning mode.
+- **4-Schema Multi-File External CSV Importer & Generic Title Fix (`BitePalCsvParser` + `BitePalImporter`):**
+  - Auto-detects all 4 external export schemas for meal history, weight check-ins, profile targets, and workout logs across single or multi-file selection: imports meals, upserts weight check-ins (`kg`/`lb`), stores workouts, and applies profile goals (Mifflin-St Jeor target recalculation, fasting window, companion name, and excluded ingredients).
+  - Resolves generic placeholder names (*"Lidl nutrition information"*, *"Nutrition facts"*, *"Label"*) to the primary ingredient before logging or saving to Pantry.
+- **Custom Mascot Name (`SettingsScreen` + `DiaryScreen` + `MascotVoiceDialogs`):** Rename Yakitate's baker mascot anytime in Settings (persisted across Companion Card, Cheer Studio, and celebration dialogs).
+- **12 Missing Everyday Italian & Student Staples (`+12` → `459` curated foods):** Added *Bauli Cornetto / Brioche*, *Honey Cheerios*, *Crispy Muesli & Berries*, *8 Cereals & Soy Pan Bauletto*, *Perugina Dark (70%) & Milk Chocolate*, *Fruit & Fibre Bar*, *Jam-Filled Cookies*, *Indomie Mi Goreng*, *Isabgol / Psyllium Husk*, *Mango Fresco*, and *Senape / Mustard*.
+
+---
+
 ## `v1.6.1` — Breakfast Planner, Voiced Anime Baker & Streak Freezes + Wardrobe & Bologna `Cornetto / Brioche`
 - **Dedicated Breakfast Planner (`PantryMealPlanner` + `MealPlannerDialog`):** Added a **Breakfast / Colazione** planning mode with realistic drink caps featuring *Cappuccino*, *Oat Cappuccino*, *Matcha Latte*, *Masala Chai*, *Spremuta*, *Cornetto / Brioche*, and *Besan Chilla* pairings with 1-tap **Log Now**.
 - **Voiced Cute Anime Baker Companion & Celebration Screens (`MascotVoicePlayer` + `MascotVoiceDialogs`):** Added 8 offline bilingual (**English** & **Italian**) anime baker voice cheer clips + 2 custom celebration scene cards (`mascot_celebrate_streak`, `mascot_cheer_hydration`) for Streak Kept, Milestone Outfit Unlock, Golden Crust Goal, Hydration Goal, and Fasting Complete celebrations, plus an interactive **Baker Cheer Studio**. Opt-in prompt appears on first launch and `v1.6.1` upgrades, with live toggles in **Settings**, celebration modals, and Cheer Studio (respecting silent/vibrate mode cleanly).

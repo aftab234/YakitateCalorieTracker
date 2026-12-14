@@ -85,6 +85,7 @@ fun YakitateNavHost(
     val showMascotVoicePrompt by viewModel.showMascotVoicePrompt.collectAsState()
     val pendingCelebration by viewModel.pendingCelebration.collectAsState()
     val globalSelectedOutfit by viewModel.selectedOutfit.collectAsState()
+    val mascotName by viewModel.mascotName.collectAsState()
     var pendingMensaFromWidget by remember { mutableStateOf(false) }
     val isItalian = appLanguage.isItalianResolved()
     val strings = if (isItalian) ItalianStrings else EnglishStrings
@@ -195,6 +196,8 @@ fun YakitateNavHost(
                     val describeMealResult by viewModel.describeMealResult.collectAsState()
                     val describeMealError by viewModel.describeMealError.collectAsState()
                     val providers by viewModel.visionProviders.collectAsState()
+                    val plannerIncludeIndian by viewModel.plannerIncludeIndian.collectAsState()
+                    val plannerExcludedIngredients by viewModel.plannerExcludedIngredients.collectAsState()
 
                     DiaryScreen(
                         selectedDate = selectedDate,
@@ -206,7 +209,12 @@ fun YakitateNavHost(
                         streakStats = streakStats,
                         selectedOutfit = selectedOutfit,
                         mascotVoiceEnabled = mascotVoiceEnabled,
+                        mascotName = mascotName,
                         onToggleMascotVoice = viewModel::setMascotVoiceEnabled,
+                        plannerIncludeIndian = plannerIncludeIndian,
+                        onTogglePlannerIncludeIndian = viewModel::setPlannerIncludeIndian,
+                        plannerExcludedIngredients = plannerExcludedIngredients,
+                        onUpdatePlannerExcludedIngredients = viewModel::setPlannerExcludedIngredients,
                         calendarMonth = calendarMonth,
                         monthSummaries = monthSummaries,
                         last30DaysSummaries = last30DaysSummaries,
@@ -366,6 +374,7 @@ fun YakitateNavHost(
                         selectedOutfit = selectedOutfit,
                         reminderSettings = reminderSettings,
                         mascotVoiceEnabled = mascotVoiceEnabled,
+                        mascotName = mascotName,
                         providers = providers,
                         verifiedCount = verifiedCount,
                         sourceCounts = sourceCounts,
@@ -378,10 +387,11 @@ fun YakitateNavHost(
                         onSelectLanguage = viewModel::setAppLanguage,
                         onUpdateReminderSettings = viewModel::updateReminderSettings,
                         onToggleMascotVoice = viewModel::setMascotVoiceEnabled,
+                        onSaveMascotName = viewModel::setMascotName,
                         onSaveDailyGoal = viewModel::saveDailyGoal,
                         onUpdateProviders = viewModel::updateVisionProviders,
                         onImportBundleUri = viewModel::importOfflineBundle,
-                        onImportBitePalCsvUri = viewModel::importBitePalCsv,
+                        onImportBitePalCsvUris = viewModel::importBitePalCsvs,
                         onExportCsvUri = { uri -> viewModel.exportCsvToUri(context, uri) },
                         onExportJsonBackupUri = { uri -> viewModel.exportJsonBackupToUri(context, uri) },
                         onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
@@ -456,6 +466,7 @@ fun YakitateNavHost(
                 MascotCelebrationDialog(
                     event = event,
                     selectedOutfit = globalSelectedOutfit,
+                    mascotName = mascotName,
                     voiceEnabled = mascotVoiceEnabled,
                     onToggleVoice = viewModel::setMascotVoiceEnabled,
                     onDismiss = viewModel::dismissCelebration

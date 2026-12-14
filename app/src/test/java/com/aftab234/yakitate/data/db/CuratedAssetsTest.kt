@@ -56,7 +56,7 @@ class CuratedAssetsTest {
         val raw = resolveAsset("curated_foods.json").readText(Charsets.UTF_8)
         val foods = json.decodeFromString<List<TestFoodDto>>(raw)
 
-        assertTrue("Expected at least 445 curated foods", foods.size >= 445)
+        assertTrue("Expected at least 458 curated foods", foods.size >= 458)
         val names = foods.map { it.name.trim() }
         assertEquals("Duplicate food names found", names.size, names.toSet().size)
 
@@ -129,6 +129,12 @@ class CuratedAssetsTest {
         assertTrue("Missing Treccia Noci Pecan", lowerNames.any { it.contains("treccia noci pecan") })
         assertTrue("Missing Pastel de Nata", lowerNames.any { it.contains("pastel de nata") })
         assertTrue("Missing Raviola Bolognese", lowerNames.any { it.contains("raviola bolognese") })
+        assertTrue("Missing Bauli Cornetto", lowerNames.any { it.contains("bauli") })
+        assertTrue("Missing Honey Cheerios", lowerNames.any { it.contains("cheerios") })
+        assertTrue("Missing Perugina Chocolate", lowerNames.any { it.contains("perugina") })
+        assertTrue("Missing Indomie", lowerNames.any { it.contains("indomie") })
+        assertTrue("Missing Isabgol", lowerNames.any { it.contains("isabgol") })
+        assertTrue("Missing Mango Fresco", lowerNames.contains("mango fresco"))
         assertTrue("Missing Pane integrale (Mensa UniBo)", lowerNames.contains("pane integrale (mensa unibo)"))
         assertTrue("Missing Pane bianco (Mensa UniBo)", lowerNames.contains("pane bianco (mensa unibo)"))
     }

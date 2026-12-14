@@ -16,17 +16,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
+import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.domain.wellness.PantryMealPlanner
 import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PlannerCuisine
@@ -59,6 +65,12 @@ fun MealPlannerDialog(
     remainingProtein: Double,
     goal: DailyGoalEntity,
     pantryFoods: List<FoodItemEntity>,
+    loggedSlots: Set<MealSlot> = emptySet(),
+    includeIndian: Boolean = true,
+    excludedIngredients: List<String> = emptyList(),
+    onToggleIncludeIndian: (Boolean) -> Unit = {},
+    onUpdateExcludedIngredients: (String) -> Unit = {},
+    onOpenMensaBuilder: () -> Unit = {},
     onDismiss: () -> Unit,
     onLogPlannedMeal: (PlannedMeal) -> Unit
 ) {
@@ -66,32 +78,69 @@ fun MealPlannerDialog(
     var mode by remember { mutableStateOf(PlannerMode.REMAINING_TODAY) }
     var cuisine by remember { mutableStateOf(PlannerCuisine.ALL) }
     var seed by remember { mutableIntStateOf(0) }
+    var excludedText by remember(excludedIngredients) { mutableStateOf(excludedIngredients.joinToString(", ")) }
+    val excludedSet = remember(excludedText) {
+        excludedText.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+    }
 
-    val remainingSuggestions = remember(mode, cuisine, seed, remainingKcal, remainingProtein, pantryFoods) {
+    LaunchedEffect(includeIndian) {
+        if (!includeIndian && cuisine == PlannerCuisine.INDIAN_KITCHEN) {
+            cuisine = PlannerCuisine.ALL
+        }
+    }
+
+    val remainingSuggestions = remember(mode, cuisine, seed, remainingKcal, remainingProtein, pantryFoods, loggedSlots, includeIndian, excludedSet) {
         if (mode == PlannerMode.REMAINING_TODAY) {
             PantryMealPlanner.suggestForRemainingBudget(
                 remainingKcal = remainingKcal,
                 remainingProtein = remainingProtein,
                 foods = pantryFoods,
                 cuisine = cuisine,
-                seed = seed
+                seed = seed,
+                loggedSlots = loggedSlots,
+                includeIndian = includeIndian,
+                excludedIngredients = excludedSet
             )
         } else {
             emptyList()
         }
     }
 
-    val multiDayPlan = remember(mode, cuisine, seed, goal, pantryFoods) {
+    val multiDayPlan = remember(mode, cuisine, seed, goal, pantryFoods, includeIndian, excludedSet) {
         when (mode) {
-            PlannerMode.THREE_DAY -> PantryMealPlanner.generateMultiDayPlan(3, goal, pantryFoods, cuisine, seed)
-            PlannerMode.SEVEN_DAY -> PantryMealPlanner.generateMultiDayPlan(7, goal, pantryFoods, cuisine, seed)
+            PlannerMode.THREE_DAY -> PantryMealPlanner.generateMultiDayPlan(
+                days = 3,
+                goal = goal,
+                foods = pantryFoods,
+                cuisine = cuisine,
+                seed = seed,
+                includeIndian = includeIndian,
+                excludedIngredients = excludedSet
+            )
+            PlannerMode.SEVEN_DAY -> PantryMealPlanner.generateMultiDayPlan(
+                days = 7,
+                goal = goal,
+                foods = pantryFoods,
+                cuisine = cuisine,
+                seed = seed,
+                includeIndian = includeIndian,
+                excludedIngredients = excludedSet
+            )
             else -> emptyList()
         }
     }
 
-    val breakfastIdeas = remember(mode, cuisine, seed, goal, pantryFoods) {
+    val breakfastIdeas = remember(mode, cuisine, seed, goal, pantryFoods, includeIndian, excludedSet) {
         if (mode == PlannerMode.BREAKFAST) {
-            PantryMealPlanner.suggestBreakfastIdeas(goal, pantryFoods, cuisine, seed, count = 3)
+            PantryMealPlanner.suggestBreakfastIdeas(
+                goal = goal,
+                foods = pantryFoods,
+                cuisine = cuisine,
+                seed = seed,
+                count = 3,
+                includeIndian = includeIndian,
+                excludedIngredients = excludedSet
+            )
         } else {
             emptyList()
         }
@@ -150,12 +199,82 @@ fun MealPlannerDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    PlannerCuisine.entries.forEach { c ->
-                        FilterChip(
-                            selected = cuisine == c,
-                            onClick = { cuisine = c },
-                            label = { Text(c.localizedLabel(s.isItalian)) }
-                        )
+                    PlannerCuisine.entries
+                        .filter { includeIndian || it != PlannerCuisine.INDIAN_KITCHEN }
+                        .forEach { c ->
+                            FilterChip(
+                                selected = cuisine == c,
+                                onClick = { cuisine = c },
+                                label = { Text(c.localizedLabel(s.isItalian)) }
+                            )
+                        }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        s.plannerIncludeIndianLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = includeIndian,
+                        onCheckedChange = onToggleIncludeIndian
+                    )
+                }
+
+                OutlinedTextField(
+                    value = excludedText,
+                    onValueChange = {
+                        excludedText = it
+                        onUpdateExcludedIngredients(it)
+                    },
+                    label = { Text(s.plannerExcludeLabel) },
+                    placeholder = { Text(s.plannerExcludePlaceholder) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                val showMensaCard = mode != PlannerMode.BREAKFAST &&
+                    cuisine != PlannerCuisine.INDIAN_KITCHEN &&
+                    (mode != PlannerMode.REMAINING_TODAY || MealSlot.LUNCH !in loggedSlots)
+                if (showMensaCard) {
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                s.plannerMensaCardTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                s.plannerMensaCardBody,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    onDismiss()
+                                    onOpenMensaBuilder()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.RestaurantMenu, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(s.plannerMensaCardCta)
+                            }
+                        }
                     }
                 }
 
@@ -268,7 +387,7 @@ private fun PlannedMealCard(
 
 private fun PlannerCuisine.localizedLabel(isItalian: Boolean): String = when (this) {
     PlannerCuisine.ALL -> if (isItalian) "Tutto" else "All Pantry"
-    PlannerCuisine.BOLOGNA_MENSA -> if (isItalian) "Bologna / Mensa" else "Bologna & Mensa"
+    PlannerCuisine.ITALIAN_BOLOGNA -> if (isItalian) "Italiano & Bologna" else "Italian & Bologna"
     PlannerCuisine.INDIAN_KITCHEN -> if (isItalian) "Cucina Indiana" else "Indian Kitchen"
     PlannerCuisine.HIGH_PROTEIN -> if (isItalian) "Alto Proteico" else "High Protein"
 }

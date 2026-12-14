@@ -4,6 +4,14 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.6.2`
+- **🥗 Culturally Coherent Italian & Indian Meal Planner (`PantryMealPlanner` + `MealPlannerDialog`):** Keeps Italian/Bologna and Indian meals in coherent regional plates, excludes evening alcohol from Breakfast, pairs Yogurt + Fruit/Nuts cleanly, and makes **`Today Left` slot-aware** (including Breakfast until logged).
+- **🍽️ Dedicated Mensa UniBo Lunch Card, `Include Indian dishes` & Ingredient Exclusions:** Separates rotating Mensa UniBo trays into a direct **Build Mensa Tray** shortcut card and adds persisted **`Include Indian dishes`** and **`Exclude ingredients`** filters.
+- **📥 4-Schema Multi-File External CSV Importer & Custom Mascot Name:** Auto-detects meal history, weight, profile, and workout CSV files across multi-select imports (applying targets, weight check-ins, fasting hours, exclusions, and custom mascot name, plus resolving generic `"Label"` / `"Lidl nutrition information"` titles), and lets users rename their baker companion in **Settings**.
+- **🥐 12 Everyday Supermarket & Student Staples (`459` curated foods):** Added *Bauli Cornetto / Brioche*, *Honey Cheerios*, *Crispy Muesli & Berries*, *8 Cereals & Soy Pan Bauletto*, *Perugina Chocolate*, *Fruit & Fibre Bar*, *Jam-Filled Cookies*, *Indomie Mi Goreng*, *Isabgol (Psyllium Husk)*, *Mango Fresco*, and *Mustard / Senape*.
+
+---
+
 ## ✅ Shipped in `v1.6.1`
 - **☕ Dedicated Breakfast Planner (`PantryMealPlanner`):** Adds a **Breakfast / Colazione** planning mode featuring *Cappuccino*, *Oat Cappuccino*, *Matcha Latte*, *Masala Chai*, *Cornetto / Brioche*, and *Besan Chilla* ideas with realistic drink caps.
 - **🎙️ Voiced Anime Baker & Celebration Screens (`MascotVoicePlayer` + `MascotVoiceDialogs`):** Opt-in offline EN/IT anime baker voice cheers + custom celebration scene cards for streaks, milestone outfit unlocks, Golden Crust goals, hydration, and completed fasts — toggleable on first launch/upgrade, in **Settings**, and in **Baker Cheer Studio**.
@@ -58,7 +66,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.6.1`)
+## 🚀 Upcoming (Post-`v1.6.2`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

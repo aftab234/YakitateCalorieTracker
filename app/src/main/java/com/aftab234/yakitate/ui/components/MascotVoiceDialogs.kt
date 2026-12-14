@@ -245,6 +245,7 @@ fun MascotVoiceOnboardingDialog(
 fun MascotCelebrationDialog(
     event: MascotCelebrationEvent,
     selectedOutfit: CompanionOutfit,
+    mascotName: String = "Yakitate",
     voiceEnabled: Boolean,
     onToggleVoice: (Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -282,7 +283,7 @@ fun MascotCelebrationDialog(
         MascotMomentKind.GOLDEN_CRUST_GOAL -> "🥐 ${s.goldenCrustCelebrationTitle}"
         MascotMomentKind.HYDRATION_GOAL -> "💧 ${s.hydrationCelebrationTitle}"
         MascotMomentKind.FASTING_COMPLETE -> "⏱️ ${s.fastingCelebrationTitle}"
-    }
+    }.let { base -> if (mascotName != "Yakitate") "$mascotName: $base" else base }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -412,6 +413,7 @@ fun MascotCelebrationDialog(
 fun MascotCheerStudioDialog(
     streakStats: StreakStats,
     selectedOutfit: CompanionOutfit,
+    mascotName: String = "Yakitate",
     voiceEnabled: Boolean,
     onToggleVoice: (Boolean) -> Unit,
     onOpenWardrobe: () -> Unit,
@@ -422,7 +424,12 @@ fun MascotCheerStudioDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(s.mascotStudioTitle, fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                if (mascotName != "Yakitate") "$mascotName — ${s.mascotStudioTitle}" else s.mascotStudioTitle,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

@@ -173,7 +173,12 @@ fun DiaryScreen(
     streakStats: StreakStats,
     selectedOutfit: CompanionOutfit,
     mascotVoiceEnabled: Boolean = false,
+    mascotName: String = "Yakitate",
     onToggleMascotVoice: (Boolean) -> Unit = {},
+    plannerIncludeIndian: Boolean = true,
+    onTogglePlannerIncludeIndian: (Boolean) -> Unit = {},
+    plannerExcludedIngredients: List<String> = emptyList(),
+    onUpdatePlannerExcludedIngredients: (String) -> Unit = {},
     calendarMonth: YearMonth,
     monthSummaries: Map<String, DailySummaryRow>,
     last30DaysSummaries: List<DailySummaryRow>,
@@ -471,7 +476,8 @@ fun DiaryScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            "${selectedOutfit.emoji} ${companionStatus.moodTitle}",
+                            if (mascotName != "Yakitate") "${selectedOutfit.emoji} $mascotName • ${companionStatus.moodTitle}"
+                            else "${selectedOutfit.emoji} ${companionStatus.moodTitle}",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
@@ -921,11 +927,20 @@ fun DiaryScreen(
     }
 
     if (showPlannerDialog) {
+        val loggedSlotsToday = remember(logs) {
+            logs.mapNotNull { runCatching { MealSlot.valueOf(it.mealSlot) }.getOrNull() }.toSet()
+        }
         MealPlannerDialog(
             remainingKcal = goal.kcalTarget - totalKcal,
             remainingProtein = goal.proteinTarget - totalProtein,
             goal = goal,
             pantryFoods = referenceFoods,
+            loggedSlots = loggedSlotsToday,
+            includeIndian = plannerIncludeIndian,
+            excludedIngredients = plannerExcludedIngredients,
+            onToggleIncludeIndian = onTogglePlannerIncludeIndian,
+            onUpdateExcludedIngredients = onUpdatePlannerExcludedIngredients,
+            onOpenMensaBuilder = { showMensaBuilderDialog = true },
             onDismiss = { showPlannerDialog = false },
             onLogPlannedMeal = { planned ->
                 onLogPlannedMeal(planned)
@@ -938,6 +953,7 @@ fun DiaryScreen(
         MascotCheerStudioDialog(
             streakStats = streakStats,
             selectedOutfit = selectedOutfit,
+            mascotName = mascotName,
             voiceEnabled = mascotVoiceEnabled,
             onToggleVoice = onToggleMascotVoice,
             onOpenWardrobe = {
