@@ -20,6 +20,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,15 +38,29 @@ import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
 import com.aftab234.yakitate.ui.diary.DiaryScreen
+import com.aftab234.yakitate.ui.i18n.EnglishStrings
+import com.aftab234.yakitate.ui.i18n.ItalianStrings
+import com.aftab234.yakitate.ui.i18n.LocalAppLocale
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
+import com.aftab234.yakitate.ui.i18n.YakitateStrings
+import com.aftab234.yakitate.ui.i18n.isItalianResolved
 import com.aftab234.yakitate.ui.pantry.PantryRecipesScreen
 import com.aftab234.yakitate.ui.scanner.ScannerScreen
 import com.aftab234.yakitate.ui.settings.SettingsScreen
+import java.util.Locale
 
-enum class TopRoute(val route: String, val label: String, @DrawableRes val iconRes: Int) {
-    DIARY("diary", "Diary", R.drawable.icon_nav_diary),
-    SCAN("scan", "Scan", R.drawable.icon_nav_scan),
-    PANTRY("pantry", "Pantry", R.drawable.icon_nav_pantry),
-    SETTINGS("settings", "Settings", R.drawable.icon_nav_settings)
+enum class TopRoute(val route: String, @DrawableRes val iconRes: Int) {
+    DIARY("diary", R.drawable.icon_nav_diary),
+    SCAN("scan", R.drawable.icon_nav_scan),
+    PANTRY("pantry", R.drawable.icon_nav_pantry),
+    SETTINGS("settings", R.drawable.icon_nav_settings);
+
+    fun localizedLabel(s: YakitateStrings): String = when (this) {
+        DIARY -> s.navDiary
+        SCAN -> s.navScan
+        PANTRY -> s.navPantry
+        SETTINGS -> s.navSettings
+    }
 }
 
 @Composable
@@ -56,6 +71,10 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
     val statusBanner by viewModel.statusBanner.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val showUpdateDialog by viewModel.showUpdateDialog.collectAsState()
+    val appLanguage by viewModel.appLanguage.collectAsState()
+    val isItalian = appLanguage.isItalianResolved()
+    val strings = if (isItalian) ItalianStrings else EnglishStrings
+    val locale = if (isItalian) Locale.ITALIAN else Locale.ENGLISH
 
     LaunchedEffect(statusBanner) {
         val msg = statusBanner ?: return@LaunchedEffect
@@ -76,271 +95,290 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            androidx.compose.foundation.layout.Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp
-                ) {
-                    TopRoute.entries.forEach { tab ->
-                        val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navigateTop(tab) },
-                            icon = {
-                                AnimeStickerIcon(
-                                    resId = tab.iconRes,
-                                    contentDescription = tab.label,
-                                    size = 30.dp,
-                                    selected = selected
+    CompositionLocalProvider(
+        LocalAppStrings provides strings,
+        LocalAppLocale provides locale
+    ) {
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                androidx.compose.foundation.layout.Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 2.dp
+                    ) {
+                        TopRoute.entries.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            val tabLabel = tab.localizedLabel(strings)
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateTop(tab) },
+                                icon = {
+                                    AnimeStickerIcon(
+                                        resId = tab.iconRes,
+                                        contentDescription = tabLabel,
+                                        size = 30.dp,
+                                        selected = selected
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        tabLabel,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            },
-                            label = {
-                                Text(
-                                    tab.label,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = TopRoute.DIARY.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(TopRoute.DIARY.route) {
-                val selectedDate by viewModel.selectedDate.collectAsState()
-                val logs by viewModel.dailyLogs.collectAsState()
-                val goal by viewModel.dailyGoal.collectAsState()
-                val mealSlot by viewModel.selectedMealSlot.collectAsState()
-                val waterMl by viewModel.selectedDateWaterMl.collectAsState()
-                val activeFast by viewModel.activeFast.collectAsState()
-                val streakStats by viewModel.streakStats.collectAsState()
-                val selectedOutfit by viewModel.selectedOutfit.collectAsState()
-                val calendarMonth by viewModel.calendarMonth.collectAsState()
-                val monthSummaries by viewModel.monthSummaries.collectAsState()
-                val last30DaysSummaries by viewModel.last30DaysSummaries.collectAsState()
-                val weightEntries by viewModel.weightEntries.collectAsState()
-                val describeMealBusy by viewModel.describeMealBusy.collectAsState()
-                val describeMealResult by viewModel.describeMealResult.collectAsState()
-                val describeMealError by viewModel.describeMealError.collectAsState()
-                val providers by viewModel.visionProviders.collectAsState()
-
-                DiaryScreen(
-                    selectedDate = selectedDate,
-                    logs = logs,
-                    goal = goal,
-                    defaultMealSlot = mealSlot,
-                    waterMl = waterMl,
-                    activeFast = activeFast,
-                    streakStats = streakStats,
-                    selectedOutfit = selectedOutfit,
-                    calendarMonth = calendarMonth,
-                    monthSummaries = monthSummaries,
-                    last30DaysSummaries = last30DaysSummaries,
-                    weightEntries = weightEntries,
-                    describeMealBusy = describeMealBusy,
-                    describeMealResult = describeMealResult,
-                    describeMealError = describeMealError,
-                    hasReadyVisionProvider = providers.any { it.isReady() },
-                    onShiftDate = viewModel::shiftDate,
-                    onPickDate = viewModel::setDate,
-                    onShiftCalendarMonth = viewModel::shiftCalendarMonth,
-                    onSetCalendarMonth = viewModel::setCalendarMonth,
-                    onOpenScanner = { mode ->
-                        viewModel.setScanMode(mode)
-                        navigateTop(TopRoute.SCAN)
-                    },
-                    onOpenPantrySearch = { navigateTop(TopRoute.PANTRY) },
-                    onOpenAiSettings = { navigateTop(TopRoute.SETTINGS) },
-                    onQuickAdd = viewModel::quickAddDirect,
-                    onParseNaturalMeal = viewModel::parseNaturalMeal,
-                    onLogParsedMealClauses = viewModel::logParsedMealClauses,
-                    onAnalyzeMealDescription = viewModel::analyzeMealDescription,
-                    onDismissDescribeMealDialogs = viewModel::dismissDescribeMealDialogs,
-                    onLogDescribedMealItems = viewModel::logDescribedMealItems,
-                    onAddWater = viewModel::addWater,
-                    onStartFast = viewModel::startFast,
-                    onEndFast = viewModel::endActiveFast,
-                    onSaveWeight = viewModel::saveWeight,
-                    onDeleteWeight = viewModel::deleteWeight,
-                    onSelectOutfit = viewModel::selectOutfit,
-                    onExportCsvToUri = { uri -> viewModel.exportCsvToUri(context, uri) },
-                    onUpdateLog = viewModel::updateLog,
-                    onDeleteLog = viewModel::deleteLog
-                )
-            }
-
-            composable(TopRoute.SCAN.route) {
-                val scanMode by viewModel.scanMode.collectAsState()
-                val pendingBarcode by viewModel.pendingBarcodeForOcr.collectAsState()
-                val barcodeBusy by viewModel.barcodeBusy.collectAsState()
-                val scannedFood by viewModel.scannedFoodForLog.collectAsState()
-                val missingBarcode by viewModel.missingBarcodePrompt.collectAsState()
-                val labelVerification by viewModel.labelVerification.collectAsState()
-                val plateBusy by viewModel.plateBusy.collectAsState()
-                val plateResult by viewModel.plateResult.collectAsState()
-                val plateError by viewModel.plateError.collectAsState()
-                val lastPlateJpeg by viewModel.lastPlateJpeg.collectAsState()
-                val mealSlot by viewModel.selectedMealSlot.collectAsState()
-                val providers by viewModel.visionProviders.collectAsState()
-
-                ScannerScreen(
-                    scanMode = scanMode,
-                    pendingBarcodeForOcr = pendingBarcode,
-                    barcodeBusy = barcodeBusy,
-                    scannedFoodForLog = scannedFood,
-                    missingBarcodePrompt = missingBarcode,
-                    labelVerification = labelVerification,
-                    plateBusy = plateBusy,
-                    plateResult = plateResult,
-                    plateError = plateError,
-                    lastPlateJpeg = lastPlateJpeg,
-                    hasReadyVisionProvider = providers.any { it.isReady() },
-                    defaultMealSlot = mealSlot,
-                    onSelectScanMode = viewModel::setScanMode,
-                    onBarcodeDetected = viewModel::onBarcodeDetected,
-                    onDismissBarcodeDialogs = viewModel::dismissBarcodeDialogs,
-                    onLogScannedFood = viewModel::logFood,
-                    onStartLabelVerifyForExisting = viewModel::startLabelVerifyForExisting,
-                    onSwitchToOcrForMissingBarcode = viewModel::switchToOcrForMissingBarcode,
-                    onOpenBlankLabelVerify = viewModel::openBlankLabelVerify,
-                    onProcessOcrBoxes = { boxes -> viewModel.processOcrBoxes(boxes) },
-                    onDismissLabelVerification = viewModel::dismissLabelVerification,
-                    onSaveVerifiedLabel = viewModel::saveVerifiedLabelAndOptionallyLog,
-                    onAnalyzePlateBytes = viewModel::analyzePlatePhoto,
-                    onDismissPlateDialogs = viewModel::dismissPlateDialogs,
-                    onLogPlateItems = viewModel::logPlateItems,
-                    onOpenVisionSettings = { navigateTop(TopRoute.SETTINGS) }
-                )
-            }
-
-            composable(TopRoute.PANTRY.route) {
-                val query by viewModel.searchQuery.collectAsState()
-                val verifiedOnly by viewModel.verifiedOnly.collectAsState()
-                val foods by viewModel.searchResults.collectAsState()
-                val recipes by viewModel.recipes.collectAsState()
-                val mealSlot by viewModel.selectedMealSlot.collectAsState()
-
-                PantryRecipesScreen(
-                    searchQuery = query,
-                    verifiedOnly = verifiedOnly,
-                    foods = foods,
-                    recipes = recipes,
-                    defaultMealSlot = mealSlot,
-                    onSearchQueryChange = viewModel::setSearchQuery,
-                    onVerifiedOnlyChange = viewModel::setVerifiedOnly,
-                    onLogFood = viewModel::logFood,
-                    onSaveFood = viewModel::saveFood,
-                    onDeleteFood = viewModel::deleteFood,
-                    onVerifyFoodViaOcr = { food ->
-                        viewModel.startLabelVerifyForExisting(food)
-                        navigateTop(TopRoute.SCAN)
-                    },
-                    onSaveRecipe = viewModel::saveRecipe,
-                    onDeleteRecipe = viewModel::deleteRecipe,
-                    onLogRecipe = viewModel::logRecipeServings,
-                    onImportRecipeUrl = viewModel::importRecipeUrl,
-                    onParsePastedRecipe = viewModel::parsePastedRecipe
-                )
-            }
-
-            composable(TopRoute.SETTINGS.route) {
-                val goal by viewModel.dailyGoal.collectAsState()
-                val providers by viewModel.visionProviders.collectAsState()
-                val verifiedCount by viewModel.verifiedCount.collectAsState()
-                val sourceCounts by viewModel.sourceCounts.collectAsState()
-                val bitePalImportBusy by viewModel.bitePalImportBusy.collectAsState()
-                val exportBusy by viewModel.exportBusy.collectAsState()
-                val updateCheckBusy by viewModel.updateCheckBusy.collectAsState()
-                val updateStatusText by viewModel.updateStatusText.collectAsState()
-
-                SettingsScreen(
-                    dailyGoal = goal,
-                    providers = providers,
-                    verifiedCount = verifiedCount,
-                    sourceCounts = sourceCounts,
-                    bitePalImportBusy = bitePalImportBusy,
-                    exportBusy = exportBusy,
-                    updateCheckBusy = updateCheckBusy,
-                    updateStatusText = updateStatusText,
-                    availableUpdate = availableUpdate,
-                    onSaveDailyGoal = viewModel::saveDailyGoal,
-                    onUpdateProviders = viewModel::updateVisionProviders,
-                    onImportBundleUri = viewModel::importOfflineBundle,
-                    onImportBitePalCsvUri = viewModel::importBitePalCsv,
-                    onExportCsvUri = { uri -> viewModel.exportCsvToUri(context, uri) },
-                    onExportJsonBackupUri = { uri -> viewModel.exportJsonBackupToUri(context, uri) },
-                    onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
-                    onDownloadUpdate = { info ->
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl))
                             )
                         }
                     }
-                )
+                }
             }
-        }
-    }
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = TopRoute.DIARY.route,
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable(TopRoute.DIARY.route) {
+                    val selectedDate by viewModel.selectedDate.collectAsState()
+                    val logs by viewModel.dailyLogs.collectAsState()
+                    val goal by viewModel.dailyGoal.collectAsState()
+                    val mealSlot by viewModel.selectedMealSlot.collectAsState()
+                    val waterMl by viewModel.selectedDateWaterMl.collectAsState()
+                    val activeFast by viewModel.activeFast.collectAsState()
+                    val streakStats by viewModel.streakStats.collectAsState()
+                    val selectedOutfit by viewModel.selectedOutfit.collectAsState()
+                    val calendarMonth by viewModel.calendarMonth.collectAsState()
+                    val monthSummaries by viewModel.monthSummaries.collectAsState()
+                    val last30DaysSummaries by viewModel.last30DaysSummaries.collectAsState()
+                    val weightEntries by viewModel.weightEntries.collectAsState()
+                    val mensaFoods by viewModel.mensaFoods.collectAsState()
+                    val previousFoods by viewModel.previousFoods.collectAsState()
+                    val describeMealBusy by viewModel.describeMealBusy.collectAsState()
+                    val describeMealResult by viewModel.describeMealResult.collectAsState()
+                    val describeMealError by viewModel.describeMealError.collectAsState()
+                    val providers by viewModel.visionProviders.collectAsState()
 
-    val pendingUpdate = availableUpdate
-    if (showUpdateDialog && pendingUpdate != null) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissUpdateDialog,
-            title = { Text("Update Available: v${pendingUpdate.version}", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Installed: v${BuildConfig.VERSION_NAME} → Latest: v${pendingUpdate.version}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
+                    DiaryScreen(
+                        selectedDate = selectedDate,
+                        logs = logs,
+                        goal = goal,
+                        defaultMealSlot = mealSlot,
+                        waterMl = waterMl,
+                        activeFast = activeFast,
+                        streakStats = streakStats,
+                        selectedOutfit = selectedOutfit,
+                        calendarMonth = calendarMonth,
+                        monthSummaries = monthSummaries,
+                        last30DaysSummaries = last30DaysSummaries,
+                        weightEntries = weightEntries,
+                        mensaFoods = mensaFoods,
+                        previousFoods = previousFoods,
+                        describeMealBusy = describeMealBusy,
+                        describeMealResult = describeMealResult,
+                        describeMealError = describeMealError,
+                        hasReadyVisionProvider = providers.any { it.isReady() },
+                        onShiftDate = viewModel::shiftDate,
+                        onPickDate = viewModel::setDate,
+                        onShiftCalendarMonth = viewModel::shiftCalendarMonth,
+                        onSetCalendarMonth = viewModel::setCalendarMonth,
+                        onOpenScanner = { mode ->
+                            viewModel.setScanMode(mode)
+                            navigateTop(TopRoute.SCAN)
+                        },
+                        onOpenPantrySearch = { navigateTop(TopRoute.PANTRY) },
+                        onOpenAiSettings = { navigateTop(TopRoute.SETTINGS) },
+                        onQuickAdd = viewModel::quickAddDirect,
+                        onLogPreviousFood = viewModel::logPreviousFood,
+                        onLogMensaTray = viewModel::logMensaTray,
+                        onParseNaturalMeal = viewModel::parseNaturalMeal,
+                        onLogParsedMealClauses = viewModel::logParsedMealClauses,
+                        onAnalyzeMealDescription = viewModel::analyzeMealDescription,
+                        onDismissDescribeMealDialogs = viewModel::dismissDescribeMealDialogs,
+                        onLogDescribedMealItems = viewModel::logDescribedMealItems,
+                        onAddWater = viewModel::addWater,
+                        onStartFast = viewModel::startFast,
+                        onEndFast = viewModel::endActiveFast,
+                        onSaveWeight = viewModel::saveWeight,
+                        onDeleteWeight = viewModel::deleteWeight,
+                        onSelectOutfit = viewModel::selectOutfit,
+                        onExportCsvToUri = { uri -> viewModel.exportCsvToUri(context, uri) },
+                        onUpdateLog = viewModel::updateLog,
+                        onDeleteLog = viewModel::deleteLog
                     )
-                    if (pendingUpdate.notes.isNotBlank()) {
-                        Text(
-                            pendingUpdate.notes,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.dismissUpdateDialog()
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(pendingUpdate.apkUrl))
+
+                composable(TopRoute.SCAN.route) {
+                    val scanMode by viewModel.scanMode.collectAsState()
+                    val pendingBarcode by viewModel.pendingBarcodeForOcr.collectAsState()
+                    val barcodeBusy by viewModel.barcodeBusy.collectAsState()
+                    val scannedFood by viewModel.scannedFoodForLog.collectAsState()
+                    val missingBarcode by viewModel.missingBarcodePrompt.collectAsState()
+                    val labelVerification by viewModel.labelVerification.collectAsState()
+                    val plateBusy by viewModel.plateBusy.collectAsState()
+                    val plateResult by viewModel.plateResult.collectAsState()
+                    val plateError by viewModel.plateError.collectAsState()
+                    val lastPlateJpeg by viewModel.lastPlateJpeg.collectAsState()
+                    val mealSlot by viewModel.selectedMealSlot.collectAsState()
+                    val providers by viewModel.visionProviders.collectAsState()
+                    val previousFoods by viewModel.previousFoods.collectAsState()
+
+                    ScannerScreen(
+                        scanMode = scanMode,
+                        pendingBarcodeForOcr = pendingBarcode,
+                        barcodeBusy = barcodeBusy,
+                        scannedFoodForLog = scannedFood,
+                        missingBarcodePrompt = missingBarcode,
+                        labelVerification = labelVerification,
+                        plateBusy = plateBusy,
+                        plateResult = plateResult,
+                        plateError = plateError,
+                        lastPlateJpeg = lastPlateJpeg,
+                        previousFoods = previousFoods,
+                        hasReadyVisionProvider = providers.any { it.isReady() },
+                        defaultMealSlot = mealSlot,
+                        onSelectScanMode = viewModel::setScanMode,
+                        onBarcodeDetected = viewModel::onBarcodeDetected,
+                        onDismissBarcodeDialogs = viewModel::dismissBarcodeDialogs,
+                        onLogScannedFood = viewModel::logFood,
+                        onStartLabelVerifyForExisting = viewModel::startLabelVerifyForExisting,
+                        onSwitchToOcrForMissingBarcode = viewModel::switchToOcrForMissingBarcode,
+                        onOpenBlankLabelVerify = viewModel::openBlankLabelVerify,
+                        onProcessOcrBoxes = { boxes -> viewModel.processOcrBoxes(boxes) },
+                        onDismissLabelVerification = viewModel::dismissLabelVerification,
+                        onSaveVerifiedLabel = viewModel::saveVerifiedLabelAndOptionallyLog,
+                        onAnalyzePlateBytes = viewModel::analyzePlatePhoto,
+                        onDismissPlateDialogs = viewModel::dismissPlateDialogs,
+                        onLogPlateItems = viewModel::logPlateItems,
+                        onOpenVisionSettings = { navigateTop(TopRoute.SETTINGS) }
+                    )
+                }
+
+                composable(TopRoute.PANTRY.route) {
+                    val query by viewModel.searchQuery.collectAsState()
+                    val verifiedOnly by viewModel.verifiedOnly.collectAsState()
+                    val foods by viewModel.searchResults.collectAsState()
+                    val recipes by viewModel.recipes.collectAsState()
+                    val mealSlot by viewModel.selectedMealSlot.collectAsState()
+                    val mensaFoods by viewModel.mensaFoods.collectAsState()
+
+                    PantryRecipesScreen(
+                        searchQuery = query,
+                        verifiedOnly = verifiedOnly,
+                        foods = foods,
+                        recipes = recipes,
+                        mensaFoods = mensaFoods,
+                        defaultMealSlot = mealSlot,
+                        onSearchQueryChange = viewModel::setSearchQuery,
+                        onVerifiedOnlyChange = viewModel::setVerifiedOnly,
+                        onLogFood = viewModel::logFood,
+                        onLogMensaTray = viewModel::logMensaTray,
+                        onSaveFood = viewModel::saveFood,
+                        onDeleteFood = viewModel::deleteFood,
+                        onVerifyFoodViaOcr = { food ->
+                            viewModel.startLabelVerifyForExisting(food)
+                            navigateTop(TopRoute.SCAN)
+                        },
+                        onSaveRecipe = viewModel::saveRecipe,
+                        onDeleteRecipe = viewModel::deleteRecipe,
+                        onLogRecipe = viewModel::logRecipeServings,
+                        onImportRecipeUrl = viewModel::importRecipeUrl,
+                        onParsePastedRecipe = viewModel::parsePastedRecipe
+                    )
+                }
+
+                composable(TopRoute.SETTINGS.route) {
+                    val goal by viewModel.dailyGoal.collectAsState()
+                    val providers by viewModel.visionProviders.collectAsState()
+                    val verifiedCount by viewModel.verifiedCount.collectAsState()
+                    val sourceCounts by viewModel.sourceCounts.collectAsState()
+                    val bitePalImportBusy by viewModel.bitePalImportBusy.collectAsState()
+                    val exportBusy by viewModel.exportBusy.collectAsState()
+                    val updateCheckBusy by viewModel.updateCheckBusy.collectAsState()
+                    val updateStatusText by viewModel.updateStatusText.collectAsState()
+
+                    SettingsScreen(
+                        dailyGoal = goal,
+                        providers = providers,
+                        verifiedCount = verifiedCount,
+                        sourceCounts = sourceCounts,
+                        bitePalImportBusy = bitePalImportBusy,
+                        exportBusy = exportBusy,
+                        updateCheckBusy = updateCheckBusy,
+                        updateStatusText = updateStatusText,
+                        availableUpdate = availableUpdate,
+                        appLanguage = appLanguage,
+                        onSelectLanguage = viewModel::setAppLanguage,
+                        onSaveDailyGoal = viewModel::saveDailyGoal,
+                        onUpdateProviders = viewModel::updateVisionProviders,
+                        onImportBundleUri = viewModel::importOfflineBundle,
+                        onImportBitePalCsvUri = viewModel::importBitePalCsv,
+                        onExportCsvUri = { uri -> viewModel.exportCsvToUri(context, uri) },
+                        onExportJsonBackupUri = { uri -> viewModel.exportJsonBackupToUri(context, uri) },
+                        onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+                        onDownloadUpdate = { info ->
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl))
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        val pendingUpdate = availableUpdate
+        if (showUpdateDialog && pendingUpdate != null) {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissUpdateDialog,
+                title = { Text("${strings.updateAvailableTitle}: v${pendingUpdate.version}", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "v${BuildConfig.VERSION_NAME} → v${pendingUpdate.version}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (pendingUpdate.notes.isNotBlank()) {
+                            Text(
+                                pendingUpdate.notes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                ) {
-                    Text("Download APK")
-                }
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = viewModel::skipAvailableUpdate) {
-                        Text("Skip v${pendingUpdate.version}")
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            viewModel.dismissUpdateDialog()
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(pendingUpdate.apkUrl))
+                                )
+                            }
+                        }
+                    ) {
+                        Text(strings.downloadApkBtn)
                     }
-                    TextButton(onClick = viewModel::dismissUpdateDialog) {
-                        Text("Later")
+                },
+                dismissButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = viewModel::skipAvailableUpdate) {
+                            Text("${strings.skipVersionBtn} v${pendingUpdate.version}")
+                        }
+                        TextButton(onClick = viewModel::dismissUpdateDialog) {
+                            Text(strings.notNowBtn)
+                        }
                     }
                 }
-            }
-        )
+            )
+        }
     }
 }

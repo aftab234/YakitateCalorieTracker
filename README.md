@@ -24,7 +24,7 @@
     <img src="https://img.shields.io/badge/Room%20SQLite-FTS4%20Offline-1B6B3A?style=flat-square&logo=sqlite&logoColor=white" alt="Room SQLite" />
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1B6B3A?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
     <img src="https://img.shields.io/badge/Curated%20Foods-447-D4AF37?style=flat-square" alt="447 Curated Foods" />
-    <img src="https://img.shields.io/badge/Starter%20Recipes-34-D4AF37?style=flat-square" alt="34 Starter Recipes" />
+    <img src="https://img.shields.io/badge/Starter%20Recipes-29-D4AF37?style=flat-square" alt="29 Starter Recipes" />
     <img src="https://img.shields.io/badge/100%25-Offline%20First-7A3E2D?style=flat-square" alt="Offline First" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-C41E3A?style=flat-square" alt="MIT License" /></a>
   </p>
@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.4.2-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.5.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -71,8 +71,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🥐 447 Curated Foods &amp; 34 Recipes</h3>
-      Room FTS4 offline search with smart category + course sub-filters for <strong>UniBo Canteens</strong> (<em>Primi</em>, <em>Secondi</em>, <em>Contorni</em>, <em>Extra</em>), <strong>Lidl / Coop / In's Bakery &amp; Cafe</strong>, Bologna street eats, and regional Indian kitchens.
+      <h3>🥐 447 Curated Foods &amp; Mensa Tray Builder</h3>
+      Room FTS4 offline search across <strong>UniBo Canteens</strong> (interactive home-page <em>Menu Completo / Ridotto</em> builder), <strong>Lidl / Coop / In's Bakery &amp; Cafe</strong>, Bologna street eats, and regional Indian kitchens + <strong>29 homemade recipes</strong>.
     </td>
     <td width="50%" valign="top">
       <h3>🎀 Warm Anime Bakery UI</h3>
@@ -85,8 +85,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
       Interactive <strong>Monthly Calendar Heatmap</strong> with streak tracking, Daily Balance Score (<code>0–100</code>), unlockable baker outfits, <strong>Hydration</strong> &amp; <strong>Fasting</strong> timers, and a Canvas <strong>Weight Trend Graph</strong>.
     </td>
     <td width="50%" valign="top">
-      <h3>📤 Export, Describe AI &amp; Update Checker</h3>
-      One-tap <strong>CSV &amp; JSON Export</strong>, <strong>Search Foods</strong> shortcut, BYOK <strong>Describe Meal to AI</strong> (text or voice), offline sentence logging, <strong>Recipe URL Importer</strong>, <strong>External Import</strong>, and automatic <strong>Update Checker</strong> via <code>anunfatediteration.me</code>.
+      <h3>📤 Export, Reuse &amp; Bilingual UI (EN / IT)</h3>
+      <strong>CSV &amp; JSON Export</strong>, <strong>Reuse Previously Eaten Foods</strong> (AI + normal modes), <strong>Describe Meal to AI</strong>, <strong>Search Foods</strong>, full <strong>Italian / English</strong> UI, plus automatic startup <strong>Update Checker</strong> via <code>anunfatediteration.me</code>.
     </td>
   </tr>
 </table>
@@ -154,7 +154,7 @@ Every barcode lookup, OCR label scan, pantry item, and portion edit scales both 
 
 ---
 
-## 🍱 Curated Offline Foods (`447`) & Starter Recipes (`34`)
+## 🍱 Curated Offline Foods (`447`) & Homemade Recipes (`29`)
 
 <details>
 <summary><strong>🥐 Bakery &amp; Cafe — Lidl <em>Il Forno</em>, Coop, In's Mercato &amp; Italian Cafes (55 Items)</strong></summary>
@@ -167,14 +167,14 @@ Filterable in **Kitchen & Pantry** with the `Bakery & Cafe` chip and its 3 sub-c
 </details>
 
 <details>
-<summary><strong>🍽️ Bologna University Canteens — Mensa UniBo / ER.GO (83 Items + 5 Meal Combos)</strong></summary>
+<summary><strong>🍽️ Bologna University Canteens — Mensa UniBo / ER.GO (83 Items + Tray Builder)</strong></summary>
 
 Categorized cleanly in **Kitchen & Pantry** via the `UniBo Canteens` chip and course sub-filters (`All Mensa`, `Primi Piatti`, `Secondi Piatti`, `Contorni`, `Pane & Extra`):
 - **Primi Piatti (`23`):** *Spaghetti aglio, olio e peperoncino*, *Ravioli di magro pasticciati*, *Mezzi rigatoni all'amatriciana*, *Risotto funghi e piselli*, *Penne pesto di radicchio rosso, ricotta e pomodori secchi*, *Risotto speck e funghi*, *Farfalle con broccoli*, *Rigatoni alla pancetta*, *Sedani, zucchine e mandorle tostate*, *Gnocchetti sardi prosciutto e formaggio*, *Farfalle alle cozze / vongole*, *Risotto alla milanese*, *Orecchiette con cime di rapa e pancetta*, *Penne al ragù di lenticchie*, *Maccheroni zucca e salsiccia*, *Farrotto radicchio e asiago*, *Maccheroni manzo e carciofi*, *Cannelloni ricotta e spinaci*, *Raviolini di magro burro e salvia*, *Fusilli cavolfiore, prosciutto e mandorle*, *Mezzi rigatoni prosciutto e noci*, *Gnocchi alla sorrentina*, and *Penne alle vongole*.
 - **Secondi Piatti (`30`):** Vegetarian bakes & mains (*Sformato legumi e cereali*, *Sformato di spinaci e patate*, *Sformato di zucchine*, *Sformato di zola e zucca*, *Gâteau di ceci con zucca*, *Sfogliata vegetariana*, *Feta al forno con olive nere*, *Frittata di peperoni e scamorza*, *Frittata di cipolle*, *Hamburger vegetariano di legumi e formaggi*, *Hamburger vegetariano di verdure e funghi*, *Falafel di ceci*, *Polpette di verdure*), fish (*Impanata di pesce*, *Merluzzo in crosta*, *Filetto di trota alla mugnaia*, *Filetto di persico impanato*), and meat/grill (*Hamburger di manzo alla griglia*, *Salsiccia in umido*, *Arrosto di vitello / tacchino alle erbe*, *Porchetta / Maiale alla griglia*, *Spiedini di carne tacchino e suino*, *Bocconcini di pollo alle erbe e pomodoro*, *Carne mista con funghi e zucca*, *Spezzatino di tacchino, curcuma e peperoni*, *Spezzatino di manzo con funghi*, *Sovracosce di pollo alla paprika*, *Lonza mele e cipolle*, *Arrosto di lonza con crema di zucca*, *Lonza al latte*).
 - **Contorni (`26`):** *Carote brasate / al vapore*, *Carote al sesamo*, *Fagiolini cotti con olio d'oliva*, *Fagiolini e patate lessi*, *Broccoli al vapore / gratinati / con acciughe*, *Broccoli e cavolfiore*, *Cavolfiore arrosto*, *Cavolini di Bruxelles*, *Bieta coste al vapore / al burro*, *Misto legumi (fagioli, ceci e mais)*, *Caponata di verdure*, *Zucca arrosto al timo*, *Zucca e patate*, *Verza stufata*, *Finocchi all'olio*, *Radicchio stufato / grigliato*, *Melanzane all'olio*, *Rape rosse con olio*, *Piselli brasati / con pancetta*, *Insalata saltata*, *Patate arrosto al rosmarino*, *Patatine fritte*, and *Insalatona Mensa*.
 - **Pane & Extra (`4`):** *Pane integrale*, *Pane bianco*, and organic *Yogurt intero biologico Vipiteno* (*bianco* & *alla frutta*).
-- **`5` UniBo Canteen Meal Combos (`[Bologna Canteens]` filter):** *Mensa Ridotto Secondo — Trota alla Mugnaia & Verza*, *Mensa Ridotto Secondo — Sformato Legumi & Carote*, *Mensa Ridotto Secondo — Feta al Forno & Misto Legumi*, *Mensa Ridotto Secondo — Falafel di Ceci & Zucca*, and *Mensa Completo — Spaghetti Aglio Olio & Filetto di Persico*.
+- **Home-Page Mensa Tray Builder:** Compose custom **Menu Completo**, **Ridotto Primo**, or **Ridotto Secondo** trays with full portions (including full `60 g` bread rolls) directly from **Diary** or the **UniBo Canteens** filter.
 
 </details>
 
@@ -199,7 +199,7 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 - **Bengali (`18`):** *Luchi*, *Aloor Torkari*, *Beguni*, *Aloo Posto*, *Shukto*, *Cholar Dal*, *Mochar Ghonto*, *Dhokar Dalna*, *Macher Jhol*, *Shorshe Ilish*, *Chingri Malai Curry*, *Kosha Mangsho*, *Dim Kosha*, *Bhuna Khichuri*, *Kolkata Egg Roll*, *Jhal Muri*, *Mishti Doi*, *Rosogolla / Sandesh*.
 - **Bihari (`16`):** *Litti*, *Aloo Baingan Chokha*, *Sattu Paratha*, *Sattu Sharbat*, *Ghugni*, *Dal Pitha*, *Chura Dahi*, *Kadhi Bari*, *Chana Dal Tadka*, *Kala Chana Ghugni*, *Champaran Mutton Handi*, *Bihari Chicken Bhuna*, *Aloo Bhujia Sabzi*, *Tisi / Alsi Chutney*, *Dhuska*, *Thekua*.
 - **North Indian & Indian (`72`):** *Besan Chilla*, *Moong Dal Chilla*, *Suji / Oats / Paneer-Stuffed Chilla*, *Poha*, *Veg Daliya*, *Soya Keema Matar*, *Palak & Kadai Paneer*, *Tandoori Chicken*, *Chicken Tikka*, *Aloo Jeera / Matar*, *Gobi / Paneer / Aloo Paratha*, *Chole Bhature*, *Idli*, *Dosa*, *Sambar*, *Biryani*, *Dal Tadka / Makhani*, *Rajma*, *Masala Chai*, etc.
-- **Indian-Italian & Supermarket Staples (`88`):** *Conad / Esselunga* staples (*Parmigiano Reggiano DOP*, *Mozzarella*, *Ricotta*, *Bresaola*, *Olio EVO*, *Passata*), *Italian-Spiced Paneer & Lentil Bolognese*, *Palak Ricotta Penne*, *Desi Masala Chicken Pasta*, plus *Primo Sale / Fiocchi di Latte* paneer swaps across **34 multi-serving starter recipes**.
+- **Indian-Italian & Supermarket Staples (`88`):** *Conad / Esselunga* staples (*Parmigiano Reggiano DOP*, *Mozzarella*, *Ricotta*, *Bresaola*, *Olio EVO*, *Passata*), *Italian-Spiced Paneer & Lentil Bolognese*, *Palak Ricotta Penne*, *Desi Masala Chicken Pasta*, plus *Primo Sale / Fiocchi di Latte* paneer swaps across **29 multi-serving starter recipes**.
 
 </details>
 
@@ -225,7 +225,7 @@ YakitateCalorieTracker/
 ├── app/src/main/
 │   ├── assets/
 │   │   ├── curated_foods.json              # 447 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
-│   │   └── curated_recipes.json            # 34 multi-serving regional, Bologna, Mensa & fusion starter recipes
+│   │   └── curated_recipes.json            # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
 │   │   ├── data/db/                        # Room v3 (MIGRATION_1_2, MIGRATION_2_3), FTS4 search, wellness DAOs
 │   │   ├── data/exporter/                  # RFC-4180 CSV & full JSON portable backup exporter
@@ -260,7 +260,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (32/32)
+# Run all JUnit unit tests (36/36)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

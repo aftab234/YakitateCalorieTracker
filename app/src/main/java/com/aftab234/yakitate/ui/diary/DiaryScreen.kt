@@ -42,8 +42,10 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.WaterDrop
@@ -89,6 +91,7 @@ import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.DailySummaryRow
 import com.aftab234.yakitate.data.db.FastingSessionEntity
+import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.WeightEntryEntity
@@ -99,6 +102,8 @@ import com.aftab234.yakitate.domain.nutrition.NutrientCategory
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
+import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.domain.wellness.StreakStats
 import com.aftab234.yakitate.ui.ScanMode
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
@@ -107,7 +112,11 @@ import com.aftab234.yakitate.ui.components.CalendarOverviewDialog
 import com.aftab234.yakitate.ui.components.CalorieArcGauge
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MacroProgressTile
+import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
 import com.aftab234.yakitate.ui.components.ProgressInsightsDialog
+import com.aftab234.yakitate.ui.i18n.LocalAppLocale
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
+import com.aftab234.yakitate.ui.i18n.localizedLabel
 import com.aftab234.yakitate.ui.scanner.PlateResultDialog
 import com.aftab234.yakitate.ui.theme.AmberBorder
 import com.aftab234.yakitate.ui.theme.AmberText
@@ -146,6 +155,8 @@ fun DiaryScreen(
     monthSummaries: Map<String, DailySummaryRow>,
     last30DaysSummaries: List<DailySummaryRow>,
     weightEntries: List<WeightEntryEntity>,
+    mensaFoods: List<FoodItemEntity>,
+    previousFoods: List<PreviousFoodMatch>,
     describeMealBusy: Boolean,
     describeMealResult: PlateVisionResult?,
     describeMealError: String?,
@@ -158,6 +169,8 @@ fun DiaryScreen(
     onOpenPantrySearch: () -> Unit,
     onOpenAiSettings: () -> Unit,
     onQuickAdd: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot) -> Unit,
+    onLogPreviousFood: (PreviousFoodMatch, Double, MealSlot) -> Unit,
+    onLogMensaTray: (List<FoodItemEntity>, MealSlot) -> Unit,
     onParseNaturalMeal: suspend (String) -> List<ParsedMealClause>,
     onLogParsedMealClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
     onAnalyzeMealDescription: (String) -> Unit,
@@ -173,11 +186,14 @@ fun DiaryScreen(
     onUpdateLog: (FoodLogEntity) -> Unit,
     onDeleteLog: (FoodLogEntity) -> Unit
 ) {
+    val s = LocalAppStrings.current
+    val appLocale = LocalAppLocale.current
     var showCalendarDialog by remember { mutableStateOf(false) }
     var showInsightsDialog by remember { mutableStateOf(false) }
     var insightsInitialTab by remember { mutableIntStateOf(0) }
     var showQuickAddDialog by remember { mutableStateOf(false) }
     var showDescribeAiDialog by remember { mutableStateOf(false) }
+    var showMensaBuilderDialog by remember { mutableStateOf(false) }
     var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
 
@@ -211,10 +227,11 @@ fun DiaryScreen(
     }
 
     val today = LocalDate.now()
+    val yesterdayWord = if (s.isItalian) "Ieri" else "Yesterday"
     val dateLabel = when (selectedDate) {
-        today -> "Today, ${selectedDate.format(DateTimeFormatter.ofPattern("d MMM"))}"
-        today.minusDays(1) -> "Yesterday, ${selectedDate.format(DateTimeFormatter.ofPattern("d MMM"))}"
-        else -> selectedDate.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy"))
+        today -> "${s.today}, ${selectedDate.format(DateTimeFormatter.ofPattern("d MMM", appLocale))}"
+        today.minusDays(1) -> "$yesterdayWord, ${selectedDate.format(DateTimeFormatter.ofPattern("d MMM", appLocale))}"
+        else -> selectedDate.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", appLocale))
     }
 
     LazyColumn(
@@ -226,7 +243,11 @@ fun DiaryScreen(
             AnimeHeroHeader(
                 bannerRes = R.drawable.diary_hero_banner,
                 title = "Yakitate",
-                subtitle = if (selectedDate == today) "Freshly baked calorie & macro diary" else "Backlog entry view",
+                subtitle = if (selectedDate == today) {
+                    s.diarySubtitle
+                } else {
+                    if (s.isItalian) "Storico giornaliero" else "Backlog entry view"
+                },
                 height = 156.dp
             ) {
                 Surface(
@@ -317,14 +338,14 @@ fun DiaryScreen(
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MacroProgressTile(
-                                label = "Protein",
+                                label = s.protein,
                                 grams = totalProtein,
                                 targetGrams = goal.proteinTarget.toDouble(),
                                 accentColor = ProteinColor,
                                 modifier = Modifier.weight(1f)
                             )
                             MacroProgressTile(
-                                label = "Carbs",
+                                label = s.carbs,
                                 grams = totalCarbs,
                                 targetGrams = goal.carbsTarget.toDouble(),
                                 accentColor = CarbsColor,
@@ -333,14 +354,14 @@ fun DiaryScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             MacroProgressTile(
-                                label = "Fat",
+                                label = s.fat,
                                 grams = totalFat,
                                 targetGrams = goal.fatTarget.toDouble(),
                                 accentColor = FatColor,
                                 modifier = Modifier.weight(1f)
                             )
                             MacroProgressTile(
-                                label = "Fiber",
+                                label = s.fiber,
                                 grams = totalFiber,
                                 targetGrams = null,
                                 accentColor = FiberColor,
@@ -353,7 +374,7 @@ fun DiaryScreen(
         }
 
         item {
-            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, goal, streakStats) {
+            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, goal, streakStats, s.isItalian) {
                 BakeryCompanionEngine.evaluateDailyCompanion(
                     totalKcal = totalKcal,
                     totalProtein = totalProtein,
@@ -361,7 +382,8 @@ fun DiaryScreen(
                     totalSodiumMg = totalSodiumMg,
                     waterMl = waterMl,
                     goal = goal,
-                    streak = streakStats
+                    streak = streakStats,
+                    isItalian = s.isItalian
                 )
             }
             val outfitAccent = Color(selectedOutfit.accentHex)
@@ -466,13 +488,13 @@ fun DiaryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DiaryActionTile("Barcode", Icons.Default.QrCodeScanner, Modifier.weight(1f)) {
+                    DiaryActionTile(s.actionBarcode, Icons.Default.QrCodeScanner, Modifier.weight(1f)) {
                         onOpenScanner(ScanMode.BARCODE)
                     }
-                    DiaryActionTile("Label OCR", Icons.Default.DocumentScanner, Modifier.weight(1f)) {
+                    DiaryActionTile(s.actionLabelOcr, Icons.Default.DocumentScanner, Modifier.weight(1f)) {
                         onOpenScanner(ScanMode.LABEL_OCR)
                     }
-                    DiaryActionTile("Plate AI", Icons.Default.CameraAlt, Modifier.weight(1f)) {
+                    DiaryActionTile(s.actionPlateAi, Icons.Default.CameraAlt, Modifier.weight(1f)) {
                         onOpenScanner(ScanMode.PLATE_AI)
                     }
                 }
@@ -480,15 +502,64 @@ fun DiaryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DiaryActionTile("Search Foods", Icons.Default.Search, Modifier.weight(1f)) {
+                    DiaryActionTile(s.actionSearchFoods, Icons.Default.Search, Modifier.weight(1f)) {
                         onOpenPantrySearch()
                     }
-                    DiaryActionTile("Describe AI", Icons.Default.AutoAwesome, Modifier.weight(1f)) {
+                    DiaryActionTile(s.actionDescribeAi, Icons.Default.AutoAwesome, Modifier.weight(1f)) {
                         describeAiPrefill = ""
                         showDescribeAiDialog = true
                     }
-                    DiaryActionTile("Quick Add", Icons.Default.Add, Modifier.weight(1f)) {
+                    DiaryActionTile(s.actionQuickAdd, Icons.Default.Add, Modifier.weight(1f)) {
                         showQuickAddDialog = true
+                    }
+                }
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showMensaBuilderDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.RestaurantMenu,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                s.mensaCardTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                s.mensaCardSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        ) {
+                            Text(
+                                s.mensaCardCta,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -497,6 +568,7 @@ fun DiaryScreen(
         MealSlot.entries.forEach { slot ->
             val slotLogs = logs.filter { it.mealSlot == slot.name }
             val slotKcal = slotLogs.sumOf { it.kcal }.roundToInt()
+            val slotTitle = slot.localizedLabel(s)
 
             item(key = "header_${slot.name}") {
                 Row(
@@ -512,11 +584,11 @@ fun DiaryScreen(
                     ) {
                         AnimeStickerIcon(
                             resId = mealIconRes(slot),
-                            contentDescription = slot.label,
+                            contentDescription = slotTitle,
                             size = 32.dp
                         )
                         Text(
-                            slot.label,
+                            slotTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -544,8 +616,13 @@ fun DiaryScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
+                        val emptySlotMsg = if (s.isItalian) {
+                            "Nessun alimento in ${slotTitle.lowercase()}"
+                        } else {
+                            "No ${slotTitle.lowercase()} entries yet"
+                        }
                         Text(
-                            "No ${slot.label.lowercase()} entries yet",
+                            emptySlotMsg,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -654,10 +731,15 @@ fun DiaryScreen(
     if (showQuickAddDialog) {
         QuickAddDialog(
             initialSlot = defaultMealSlot,
+            previousFoods = previousFoods,
             onDismiss = { showQuickAddDialog = false },
             onParseSentence = onParseNaturalMeal,
             onLogParsedClauses = { clauses, slot ->
                 onLogParsedMealClauses(clauses, slot)
+                showQuickAddDialog = false
+            },
+            onReusePreviousFood = { match, grams, slot ->
+                onLogPreviousFood(match, grams, slot)
                 showQuickAddDialog = false
             },
             onBrowsePantry = {
@@ -673,6 +755,18 @@ fun DiaryScreen(
             onSave = { name, kcal, p, c, f, grams, slot ->
                 onQuickAdd(name, kcal, p, c, f, grams, slot)
                 showQuickAddDialog = false
+            }
+        )
+    }
+
+    if (showMensaBuilderDialog) {
+        MensaTrayBuilderDialog(
+            mensaFoods = mensaFoods,
+            defaultMealSlot = defaultMealSlot,
+            onDismiss = { showMensaBuilderDialog = false },
+            onConfirmLogTray = { items, slot ->
+                onLogMensaTray(items, slot)
+                showMensaBuilderDialog = false
             }
         )
     }
@@ -698,7 +792,8 @@ fun DiaryScreen(
         PlateResultDialog(
             result = result,
             defaultMealSlot = defaultMealSlot,
-            dialogTitle = "AI Meal Estimate",
+            previousFoods = previousFoods,
+            dialogTitle = s.aiMealEstimateTitle,
             onDismiss = onDismissDescribeMealDialogs,
             onConfirmLog = onLogDescribedMealItems
         )
@@ -707,7 +802,7 @@ fun DiaryScreen(
     describeMealError?.let { err ->
         AlertDialog(
             onDismissRequest = onDismissDescribeMealDialogs,
-            title = { Text("AI Meal Estimate Error") },
+            title = { Text(s.aiMealEstimateErrorTitle) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(err, style = MaterialTheme.typography.bodySmall)
@@ -718,11 +813,11 @@ fun DiaryScreen(
                     onDismissDescribeMealDialogs()
                     onOpenAiSettings()
                 }) {
-                    Text("Open AI Settings")
+                    Text(s.openAiSettingsBtn)
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissDescribeMealDialogs) { Text("Close") }
+                TextButton(onClick = onDismissDescribeMealDialogs) { Text(s.close) }
             }
         )
     }
@@ -780,13 +875,16 @@ private fun DiaryActionTile(
 @Composable
 private fun QuickAddDialog(
     initialSlot: MealSlot,
+    previousFoods: List<PreviousFoodMatch>,
     onDismiss: () -> Unit,
     onParseSentence: suspend (String) -> List<ParsedMealClause>,
     onLogParsedClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
+    onReusePreviousFood: (PreviousFoodMatch, Double, MealSlot) -> Unit,
     onBrowsePantry: () -> Unit,
     onAskAi: (String) -> Unit,
     onSave: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var modeTab by remember { mutableIntStateOf(0) } // 0 = Sentence / Voice, 1 = Manual Macros
     var sentence by remember { mutableStateOf("") }
     var parsedPreview by remember { mutableStateOf<List<ParsedMealClause>>(emptyList()) }
@@ -825,22 +923,27 @@ private fun QuickAddDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Quick Log") },
+        title = { Text(s.quickLogTitle) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TabRow(selectedTabIndex = modeTab) {
-                    Tab(selected = modeTab == 0, onClick = { modeTab = 0 }, text = { Text("Voice / Sentence") })
-                    Tab(selected = modeTab == 1, onClick = { modeTab = 1 }, text = { Text("Manual Macros") })
+                    Tab(selected = modeTab == 0, onClick = { modeTab = 0 }, text = { Text(s.tabVoiceSentence) })
+                    Tab(selected = modeTab == 1, onClick = { modeTab = 1 }, text = { Text(s.tabManualMacros) })
                 }
 
                 if (modeTab == 0) {
                     OutlinedTextField(
                         value = sentence,
                         onValueChange = { sentence = it },
-                        label = { Text("Describe meal (e.g. 200g besan chilla and cappuccino)") },
+                        label = {
+                            Text(
+                                if (s.isItalian) "Descrivi pasto (es. 200g besan chilla e cappuccino)"
+                                else "Describe meal (e.g. 200g besan chilla and cappuccino)"
+                            )
+                        },
                         trailingIcon = {
                             IconButton(
                                 onClick = {
@@ -889,7 +992,11 @@ private fun QuickAddDialog(
                         }
                     } else {
                         Text(
-                            "Tap the mic or type ingredients separated by commas or 'and'. Works 100% offline against your pantry.",
+                            if (s.isItalian) {
+                                "Tocca il microfono o scrivi gli ingredienti separati da virgole o 'e'. Funziona 100% offline."
+                            } else {
+                                "Tap the mic or type ingredients separated by commas or 'and'. Works 100% offline against your pantry."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -904,7 +1011,7 @@ private fun QuickAddDialog(
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Search Pantry")
+                            Text(s.searchPantryBtn)
                         }
                         if (sentence.isNotBlank()) {
                             OutlinedButton(
@@ -913,7 +1020,7 @@ private fun QuickAddDialog(
                             ) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Ask AI Instead")
+                                Text(s.askAiInsteadBtn)
                             }
                         }
                     }
@@ -921,7 +1028,7 @@ private fun QuickAddDialog(
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Food / Meal Name") },
+                        label = { Text(if (s.isItalian) "Nome cibo / pasto" else "Food / Meal Name") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -937,7 +1044,7 @@ private fun QuickAddDialog(
                         OutlinedTextField(
                             value = gramsText,
                             onValueChange = { gramsText = it },
-                            label = { Text("Grams") },
+                            label = { Text(if (s.isItalian) "Grammi" else "Grams") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -971,9 +1078,64 @@ private fun QuickAddDialog(
                     }
                 }
 
+                val historySuggestions = remember(modeTab, sentence, name, previousFoods) {
+                    val q = if (modeTab == 0) sentence else name
+                    PreviousMealMatcher.searchHistory(q, previousFoods, limit = 3)
+                }
+                if (historySuggestions.isNotEmpty()) {
+                    Text(
+                        s.reuseMealQuestion,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    historySuggestions.forEach { prev ->
+                        val prevKcal = (prev.kcalPer100g * prev.typicalGrams / 100.0).roundToInt()
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onReusePreviousFood(prev, prev.typicalGrams, slot) }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text(
+                                        "${prev.name} (${prev.typicalGrams.roundToInt()}g • $prevKcal kcal)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    "${prev.timesEaten}×",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MealSlot.entries.forEach { s ->
-                        FilterChip(selected = slot == s, onClick = { slot = s }, label = { Text(s.label) })
+                    MealSlot.entries.forEach { slotOption ->
+                        FilterChip(
+                            selected = slot == slotOption,
+                            onClick = { slot = slotOption },
+                            label = { Text(slotOption.localizedLabel(s)) }
+                        )
                     }
                 }
             }
@@ -990,7 +1152,10 @@ private fun QuickAddDialog(
                         }
                     }
                 ) {
-                    Text(if (validMatches > 0) "Log $validMatches Item(s)" else "Log Items")
+                    Text(
+                        if (validMatches > 0) "${s.logKcalPrefix} ($validMatches)"
+                        else s.logKcalPrefix
+                    )
                 }
             } else {
                 Button(onClick = {
@@ -999,14 +1164,14 @@ private fun QuickAddDialog(
                     val f = fText.replace(',', '.').toDoubleOrNull() ?: 0.0
                     val kcal = kcalText.replace(',', '.').toDoubleOrNull() ?: (4 * p + 4 * c + 9 * f)
                     val g = gramsText.replace(',', '.').toDoubleOrNull() ?: 100.0
-                    onSave(name.ifBlank { "Quick Entry" }, kcal, p, c, f, g, slot)
+                    onSave(name.ifBlank { if (s.isItalian) "Voce rapida" else "Quick Entry" }, kcal, p, c, f, g, slot)
                 }) {
-                    Text("Add")
+                    Text(s.add)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }
@@ -1020,6 +1185,7 @@ private fun DescribeMealAiDialog(
     onOpenAiSettings: () -> Unit,
     onEstimate: (String) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var description by remember(initialText) { mutableStateOf(initialText) }
 
     val voiceLauncher = rememberLauncherForActivityResult(
@@ -1039,7 +1205,7 @@ private fun DescribeMealAiDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Describe Meal to AI", fontWeight = FontWeight.Bold) },
+        title = { Text(s.describeMealAiTitle, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -1048,7 +1214,7 @@ private fun DescribeMealAiDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Describe homemade dishes, restaurant meals, or mixed plates in your own words. Uses your configured BYOK AI provider.",
+                    s.describeMealAiHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1058,8 +1224,8 @@ private fun DescribeMealAiDialog(
                     onValueChange = { description = it },
                     enabled = !busy,
                     minLines = 3,
-                    label = { Text("What did you eat?") },
-                    placeholder = { Text("e.g. 2 homemade chitou pitha, 1 bowl chicken curry, and 1 oat cappuccino") },
+                    label = { Text(s.describeMealPromptLabel) },
+                    placeholder = { Text(s.describeMealPlaceholder) },
                     trailingIcon = {
                         IconButton(
                             enabled = !busy,
@@ -1069,7 +1235,7 @@ private fun DescribeMealAiDialog(
                                         RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                                         RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
                                     )
-                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Describe your meal…")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, s.describeMealPromptLabel)
                                 }
                                 runCatching { voiceLauncher.launch(intent) }
                             }
@@ -1091,11 +1257,11 @@ private fun DescribeMealAiDialog(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                "No BYOK AI provider is enabled yet. Add an OpenRouter, Cloudflare, or Groq key in Settings first.",
+                                s.noAiProviderBanner,
                                 style = MaterialTheme.typography.bodySmall
                             )
                             TextButton(onClick = onOpenAiSettings) {
-                                Text("Configure AI Key")
+                                Text(s.configureAiKeyBtn)
                             }
                         }
                     }
@@ -1108,7 +1274,7 @@ private fun DescribeMealAiDialog(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Text(
-                            "Estimating meal nutrition via BYOK AI...",
+                            s.estimatingViaAi,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -1120,11 +1286,11 @@ private fun DescribeMealAiDialog(
                 enabled = !busy && description.isNotBlank() && hasReadyVisionProvider,
                 onClick = { onEstimate(description.trim()) }
             ) {
-                Text("Estimate Meal")
+                Text(s.estimateMealBtn)
             }
         },
         dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") }
+            TextButton(enabled = !busy, onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }
@@ -1139,6 +1305,7 @@ private fun HydrationAndFastingRow(
     onStartFast: (Int) -> Unit,
     onEndFast: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     var selectedTargetHours by remember(defaultFastingHours) {
         mutableIntStateOf(defaultFastingHours.coerceIn(8, 24))
     }
@@ -1178,7 +1345,7 @@ private fun HydrationAndFastingRow(
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(16.dp)
                     )
-                    Text("Hydration", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(s.hydrationTitle, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
                 val safeTarget = waterTargetMl.coerceAtLeast(250)
                 Text(
@@ -1258,7 +1425,7 @@ private fun HydrationAndFastingRow(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
-                    Text("Fasting", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(s.fastingTitle, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
 
                 if (activeFast != null) {
@@ -1286,7 +1453,7 @@ private fun HydrationAndFastingRow(
                         modifier = Modifier.clickable { onEndFast() }
                     ) {
                         Text(
-                            "End Fast",
+                            s.endFast,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1295,7 +1462,7 @@ private fun HydrationAndFastingRow(
                     }
                 } else {
                     Text(
-                        "Plan: ${selectedTargetHours}:${24 - selectedTargetHours}",
+                        "${s.planPrefix} ${selectedTargetHours}:${24 - selectedTargetHours}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1325,7 +1492,7 @@ private fun HydrationAndFastingRow(
                         modifier = Modifier.clickable { onStartFast(selectedTargetHours) }
                     ) {
                         Text(
-                            "Start Fast",
+                            s.startFast,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimary,
@@ -1344,6 +1511,7 @@ private fun EditLogDialog(
     onDismiss: () -> Unit,
     onSave: (FoodLogEntity) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var gramsText by remember { mutableStateOf(log.grams.roundToInt().toString()) }
     var kcalText by remember { mutableStateOf(log.kcal.roundToInt().toString()) }
 
@@ -1401,11 +1569,11 @@ private fun EditLogDialog(
                     )
                 )
             }) {
-                Text("Save")
+                Text(s.save)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
 }
@@ -1419,6 +1587,7 @@ private fun DailyHealthNutrientsCard(
     totalSatFatG: Double,
     extraTotals: Map<String, Double>
 ) {
+    val s = LocalAppStrings.current
     var expanded by remember { mutableStateOf(false) }
 
     val allTracked: Map<String, Double> = remember(totalSodiumMg, totalSaltG, totalSugarsG, totalSatFatG, extraTotals) {
@@ -1457,7 +1626,7 @@ private fun DailyHealthNutrientsCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "Sodium, Vitamins & Health",
+                        s.healthNutrientsTitle,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -1466,7 +1635,7 @@ private fun DailyHealthNutrientsCard(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            "${allTracked.size} tracked",
+                            "${allTracked.size} ${s.trackedSuffix}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1489,7 +1658,7 @@ private fun DailyHealthNutrientsCard(
                     color = if (sodiumHigh) AmberWarning else MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        "Sodium ${totalSodiumMg.roundToInt()} / 2300 mg",
+                        "${s.sodiumLabel} ${totalSodiumMg.roundToInt()} / 2300 mg",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (sodiumHigh) AmberText else MaterialTheme.colorScheme.onSurface,
@@ -1501,7 +1670,7 @@ private fun DailyHealthNutrientsCard(
                     color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        "Sugars ${totalSugarsG.roundToInt()} / 50 g",
+                        "${s.sugarsLabel} ${totalSugarsG.roundToInt()} / 50 g",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)

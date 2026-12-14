@@ -4,6 +4,13 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.5.0` — Mensa Tray Builder, Reuse Previously Eaten & Full Italian App Version
+- **Home-Page Mensa / UniBo Tray Builder (`MensaTrayBuilderDialog`):** Replaced the 5 hardcoded Mensa combos (and half-bread-roll artifact) from **Recipes** (`34` → `29` genuine homemade recipes) with an interactive **Eating at Mensa / Canteen? → Build Tray** card right on **Diary** (plus a shortcut under **Pantry → UniBo Canteens**). Pick **Menu Completo**, **Ridotto Primo**, or **Ridotto Secondo**, choose each dish, and add bread/yogurt extras with full portions (full `60 g` roll).
+- **Reuse Previously Eaten Foods (`PreviousMealMatcher`):** Both **AI Scan / Describe AI** (`PlateResultDialog`) and **Quick Log** automatically match against your logged meal history, asking *"Same as previously eaten?"* so you can 1-tap reuse your exact saved calories, macros, fiber, and sodium instead of re-estimating.
+- **Full Italian (`it`) + English (`en`) App Version (`YakitateStrings`):** Translates navigation tabs, Diary, Companion insights, Mensa Tray Builder, Calendar, Scanner, Pantry, and Settings into natural Italian — automatically matching your phone language or toggleable anytime in **Settings → App Language / Lingua** (`System`, `English`, `Italiano`).
+
+---
+
 ## `v1.4.2` — Companion & Calendar UI Fix + Describe Meal to AI + Search Foods Shortcut
 - **Companion Card & Calendar Pill Layout Fix:** Put the Companion badge pill on its own crisp horizontal row (no more vertical `Score 5` / `0d` text wrapping), replaced `"Insights"` button bloat with a compact chevron, shortened `"Monthly Diary Calendar"` → `"Monthly Calendar"` with single-line streak badge, and added a helpful **`"Hydration Started!"`** state when water is logged before the day's first meal.
 - **Describe Meal to AI (`DescribeMealAiDialog` + `MultiProviderPlateVisionClient.analyzeMealDescription`):** Describe homemade dishes, restaurant meals, or mixed plates via text or voice (`RecognizerIntent`), estimate grams & macros using your configured BYOK AI providers (with automatic `429` fallback), and adjust sliders before logging (`entryOrigin = "AI_DESCRIBE"`).

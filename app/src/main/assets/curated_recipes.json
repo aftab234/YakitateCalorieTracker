@@ -4,9 +4,33 @@
     "servings": 2.0,
     "notes": "[Indian] Works great with Italian supermarket Lenticchie Rosse Decorticate + Passata + Olio EVO or Ghee.",
     "ingredients": [
-      {"name": "Red Masoor Dal (dry)", "grams": 120.0, "kcalPer100g": 352.0, "proteinPer100g": 24.6, "carbsPer100g": 60.1, "fatPer100g": 1.1, "fiberPer100g": 10.8},
-      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 100.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
-      {"name": "Ghee (clarified butter)", "grams": 10.0, "kcalPer100g": 900.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Red Masoor Dal (dry)",
+        "grams": 120.0,
+        "kcalPer100g": 352.0,
+        "proteinPer100g": 24.6,
+        "carbsPer100g": 60.1,
+        "fatPer100g": 1.1,
+        "fiberPer100g": 10.8
+      },
+      {
+        "name": "Polpa / Passata di Pomodoro (Masala Base)",
+        "grams": 100.0,
+        "kcalPer100g": 29.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 4.6,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Ghee (clarified butter)",
+        "grams": 10.0,
+        "kcalPer100g": 900.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -14,9 +38,33 @@
     "servings": 2.0,
     "notes": "[Indian] Boil soya chunks 8 min, squeeze water, toss with passata, onion, ginger-garlic & garam masala.",
     "ingredients": [
-      {"name": "Soya Chunks / Nutrela (dry)", "grams": 80.0, "kcalPer100g": 345.0, "proteinPer100g": 52.0, "carbsPer100g": 33.0, "fatPer100g": 0.5, "fiberPer100g": 13.0},
-      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 150.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
-      {"name": "Olio extravergine d'oliva", "grams": 10.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Soya Chunks / Nutrela (dry)",
+        "grams": 80.0,
+        "kcalPer100g": 345.0,
+        "proteinPer100g": 52.0,
+        "carbsPer100g": 33.0,
+        "fatPer100g": 0.5,
+        "fiberPer100g": 13.0
+      },
+      {
+        "name": "Polpa / Passata di Pomodoro (Masala Base)",
+        "grams": 150.0,
+        "kcalPer100g": 29.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 4.6,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 10.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -24,9 +72,33 @@
     "servings": 1.0,
     "notes": "[Indian] Scramble with chopped tomato, onion, turmeric, chili & cumin. Eat with roti or piadina.",
     "ingredients": [
-      {"name": "Uova intere di gallina", "grams": 180.0, "kcalPer100g": 143.0, "proteinPer100g": 12.6, "carbsPer100g": 0.7, "fatPer100g": 9.5, "fiberPer100g": 0.0},
-      {"name": "Pomodori", "grams": 80.0, "kcalPer100g": 18.0, "proteinPer100g": 0.9, "carbsPer100g": 3.9, "fatPer100g": 0.2, "fiberPer100g": 1.2},
-      {"name": "Olio extravergine d'oliva", "grams": 8.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Uova intere di gallina",
+        "grams": 180.0,
+        "kcalPer100g": 143.0,
+        "proteinPer100g": 12.6,
+        "carbsPer100g": 0.7,
+        "fatPer100g": 9.5,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Pomodori",
+        "grams": 80.0,
+        "kcalPer100g": 18.0,
+        "proteinPer100g": 0.9,
+        "carbsPer100g": 3.9,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.2
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 8.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -34,10 +106,42 @@
     "servings": 1.0,
     "notes": "[Indian] Whisk besan (farina di ceci in Italy!) with water, onion, tomato & cumin; pan-cook with minimal oil.",
     "ingredients": [
-      {"name": "Besan / Chickpea Flour (dry)", "grams": 75.0, "kcalPer100g": 387.0, "proteinPer100g": 22.4, "carbsPer100g": 57.8, "fatPer100g": 6.7, "fiberPer100g": 10.8},
-      {"name": "Pomodori", "grams": 60.0, "kcalPer100g": 18.0, "proteinPer100g": 0.9, "carbsPer100g": 3.9, "fatPer100g": 0.2, "fiberPer100g": 1.2},
-      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 100.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
-      {"name": "Olio extravergine d'oliva", "grams": 5.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Besan / Chickpea Flour (dry)",
+        "grams": 75.0,
+        "kcalPer100g": 387.0,
+        "proteinPer100g": 22.4,
+        "carbsPer100g": 57.8,
+        "fatPer100g": 6.7,
+        "fiberPer100g": 10.8
+      },
+      {
+        "name": "Pomodori",
+        "grams": 60.0,
+        "kcalPer100g": 18.0,
+        "proteinPer100g": 0.9,
+        "carbsPer100g": 3.9,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.2
+      },
+      {
+        "name": "Yogurt Greco 0% (Dahi / Tikka Marinade)",
+        "grams": 100.0,
+        "kcalPer100g": 57.0,
+        "proteinPer100g": 10.3,
+        "carbsPer100g": 3.6,
+        "fatPer100g": 0.0,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 5.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -45,10 +149,42 @@
     "servings": 1.0,
     "notes": "[Indian] High-protein daily bowl: marinated grilled chicken breast over basmati rice with raita.",
     "ingredients": [
-      {"name": "Petto di pollo (crudo)", "grams": 200.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
-      {"name": "Riso Basmati (crudo)", "grams": 75.0, "kcalPer100g": 356.0, "proteinPer100g": 8.0, "carbsPer100g": 78.0, "fatPer100g": 0.8, "fiberPer100g": 1.2},
-      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 80.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
-      {"name": "Olio extravergine d'oliva", "grams": 7.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Petto di pollo (crudo)",
+        "grams": 200.0,
+        "kcalPer100g": 110.0,
+        "proteinPer100g": 23.1,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 1.2,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Riso Basmati (crudo)",
+        "grams": 75.0,
+        "kcalPer100g": 356.0,
+        "proteinPer100g": 8.0,
+        "carbsPer100g": 78.0,
+        "fatPer100g": 0.8,
+        "fiberPer100g": 1.2
+      },
+      {
+        "name": "Yogurt Greco 0% (Dahi / Tikka Marinade)",
+        "grams": 80.0,
+        "kcalPer100g": 57.0,
+        "proteinPer100g": 10.3,
+        "carbsPer100g": 3.6,
+        "fatPer100g": 0.0,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 7.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -56,8 +192,24 @@
     "servings": 1.0,
     "notes": "[Indian] Simmer crushed ginger & cardamom in water + black tea, add Latte Parzialmente Scremato.",
     "ingredients": [
-      {"name": "Latte parzialmente scremato", "grams": 120.0, "kcalPer100g": 46.0, "proteinPer100g": 3.3, "carbsPer100g": 4.9, "fatPer100g": 1.6, "fiberPer100g": 0.0},
-      {"name": "Miele", "grams": 6.0, "kcalPer100g": 304.0, "proteinPer100g": 0.3, "carbsPer100g": 82.4, "fatPer100g": 0.0, "fiberPer100g": 0.2}
+      {
+        "name": "Latte parzialmente scremato",
+        "grams": 120.0,
+        "kcalPer100g": 46.0,
+        "proteinPer100g": 3.3,
+        "carbsPer100g": 4.9,
+        "fatPer100g": 1.6,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Miele",
+        "grams": 6.0,
+        "kcalPer100g": 304.0,
+        "proteinPer100g": 0.3,
+        "carbsPer100g": 82.4,
+        "fatPer100g": 0.0,
+        "fiberPer100g": 0.2
+      }
     ]
   },
   {
@@ -65,10 +217,42 @@
     "servings": 2.0,
     "notes": "[Indian-Italian] Swap paneer with Italian Primo Sale (pan-seared cubes) or Mozzarella Light in Spinaci Surgelati + Passata.",
     "ingredients": [
-      {"name": "Primo Sale (Paneer Swap)", "grams": 200.0, "kcalPer100g": 236.0, "proteinPer100g": 17.0, "carbsPer100g": 1.5, "fatPer100g": 18.0, "fiberPer100g": 0.0},
-      {"name": "Spinaci Surgelati (Quick Palak Base)", "grams": 300.0, "kcalPer100g": 26.0, "proteinPer100g": 3.0, "carbsPer100g": 2.8, "fatPer100g": 0.5, "fiberPer100g": 2.5},
-      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 80.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
-      {"name": "Olio extravergine d'oliva", "grams": 12.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Primo Sale (Paneer Swap)",
+        "grams": 200.0,
+        "kcalPer100g": 236.0,
+        "proteinPer100g": 17.0,
+        "carbsPer100g": 1.5,
+        "fatPer100g": 18.0,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Spinaci Surgelati (Quick Palak Base)",
+        "grams": 300.0,
+        "kcalPer100g": 26.0,
+        "proteinPer100g": 3.0,
+        "carbsPer100g": 2.8,
+        "fatPer100g": 0.5,
+        "fiberPer100g": 2.5
+      },
+      {
+        "name": "Polpa / Passata di Pomodoro (Masala Base)",
+        "grams": 80.0,
+        "kcalPer100g": 29.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 4.6,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 12.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -76,9 +260,33 @@
     "servings": 1.0,
     "notes": "[Indian-Italian] Drain Italian Fiocchi di Latte (cottage cheese) and saute with onion, tomatoes, turmeric & garam masala for a 30g+ protein bhurji.",
     "ingredients": [
-      {"name": "Fiocchi di Latte (High-Protein Paneer Swap)", "grams": 250.0, "kcalPer100g": 98.0, "proteinPer100g": 11.1, "carbsPer100g": 3.4, "fatPer100g": 4.3, "fiberPer100g": 0.0},
-      {"name": "Pomodori", "grams": 100.0, "kcalPer100g": 18.0, "proteinPer100g": 0.9, "carbsPer100g": 3.9, "fatPer100g": 0.2, "fiberPer100g": 1.2},
-      {"name": "Olio extravergine d'oliva", "grams": 8.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Fiocchi di Latte (High-Protein Paneer Swap)",
+        "grams": 250.0,
+        "kcalPer100g": 98.0,
+        "proteinPer100g": 11.1,
+        "carbsPer100g": 3.4,
+        "fatPer100g": 4.3,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Pomodori",
+        "grams": 100.0,
+        "kcalPer100g": 18.0,
+        "proteinPer100g": 0.9,
+        "carbsPer100g": 3.9,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.2
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 8.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -86,9 +294,33 @@
     "servings": 2.0,
     "notes": "[Indian-Italian] Rinse canned Italian chickpeas (ceci in barattolo) and simmer 12 min with passata, cumin, coriander & chana masala.",
     "ingredients": [
-      {"name": "Ceci Cotti in Barattolo (Quick Chole, drained)", "grams": 300.0, "kcalPer100g": 119.0, "proteinPer100g": 6.3, "carbsPer100g": 18.0, "fatPer100g": 2.1, "fiberPer100g": 5.5},
-      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 180.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
-      {"name": "Olio extravergine d'oliva", "grams": 12.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Ceci Cotti in Barattolo (Quick Chole, drained)",
+        "grams": 300.0,
+        "kcalPer100g": 119.0,
+        "proteinPer100g": 6.3,
+        "carbsPer100g": 18.0,
+        "fatPer100g": 2.1,
+        "fiberPer100g": 5.5
+      },
+      {
+        "name": "Polpa / Passata di Pomodoro (Masala Base)",
+        "grams": 180.0,
+        "kcalPer100g": 29.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 4.6,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 12.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -96,10 +328,42 @@
     "servings": 2.0,
     "notes": "[Indian-Italian] Italian Fagioli Rossi / Borlotti in barattolo make a 15-minute Punjabi rajma masala served over basmati rice.",
     "ingredients": [
-      {"name": "Fagioli Rossi / Borlotti (Rajma Swap, drained)", "grams": 300.0, "kcalPer100g": 108.0, "proteinPer100g": 7.5, "carbsPer100g": 17.0, "fatPer100g": 0.6, "fiberPer100g": 6.4},
-      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 160.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
-      {"name": "Riso Basmati (crudo)", "grams": 140.0, "kcalPer100g": 356.0, "proteinPer100g": 8.0, "carbsPer100g": 78.0, "fatPer100g": 0.8, "fiberPer100g": 1.2},
-      {"name": "Olio extravergine d'oliva", "grams": 10.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Fagioli Rossi / Borlotti (Rajma Swap, drained)",
+        "grams": 300.0,
+        "kcalPer100g": 108.0,
+        "proteinPer100g": 7.5,
+        "carbsPer100g": 17.0,
+        "fatPer100g": 0.6,
+        "fiberPer100g": 6.4
+      },
+      {
+        "name": "Polpa / Passata di Pomodoro (Masala Base)",
+        "grams": 160.0,
+        "kcalPer100g": 29.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 4.6,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Riso Basmati (crudo)",
+        "grams": 140.0,
+        "kcalPer100g": 356.0,
+        "proteinPer100g": 8.0,
+        "carbsPer100g": 78.0,
+        "fatPer100g": 0.8,
+        "fiberPer100g": 1.2
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 10.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -107,9 +371,33 @@
     "servings": 2.0,
     "notes": "[Indian-Italian] Thick Italian Yogurt Greco 0% clings better than regular dahi for air-fryer or oven tandoori chicken.",
     "ingredients": [
-      {"name": "Sovracosce di Pollo Disossate (Curry / Biryani Cut)", "grams": 350.0, "kcalPer100g": 144.0, "proteinPer100g": 19.6, "carbsPer100g": 0.0, "fatPer100g": 7.1, "fiberPer100g": 0.0},
-      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 120.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
-      {"name": "Olio extravergine d'oliva", "grams": 8.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Sovracosce di Pollo Disossate (Curry / Biryani Cut)",
+        "grams": 350.0,
+        "kcalPer100g": 144.0,
+        "proteinPer100g": 19.6,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 7.1,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Yogurt Greco 0% (Dahi / Tikka Marinade)",
+        "grams": 120.0,
+        "kcalPer100g": 57.0,
+        "proteinPer100g": 10.3,
+        "carbsPer100g": 3.6,
+        "fatPer100g": 0.0,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 8.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -117,10 +405,42 @@
     "servings": 2.0,
     "notes": "[Indian-Italian] Replaces heavy cream with Yogurt Greco 5% + Italian Passata + a touch of Burro for creamy macros.",
     "ingredients": [
-      {"name": "Petto di pollo (crudo)", "grams": 320.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
-      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 220.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
-      {"name": "Yogurt greco 5% grassi", "grams": 100.0, "kcalPer100g": 96.0, "proteinPer100g": 9.0, "carbsPer100g": 3.0, "fatPer100g": 5.0, "fiberPer100g": 0.0},
-      {"name": "Burro", "grams": 15.0, "kcalPer100g": 717.0, "proteinPer100g": 0.9, "carbsPer100g": 0.1, "fatPer100g": 81.1, "fiberPer100g": 0.0}
+      {
+        "name": "Petto di pollo (crudo)",
+        "grams": 320.0,
+        "kcalPer100g": 110.0,
+        "proteinPer100g": 23.1,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 1.2,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Polpa / Passata di Pomodoro (Masala Base)",
+        "grams": 220.0,
+        "kcalPer100g": 29.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 4.6,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Yogurt greco 5% grassi",
+        "grams": 100.0,
+        "kcalPer100g": 96.0,
+        "proteinPer100g": 9.0,
+        "carbsPer100g": 3.0,
+        "fatPer100g": 5.0,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Burro",
+        "grams": 15.0,
+        "kcalPer100g": 717.0,
+        "proteinPer100g": 0.9,
+        "carbsPer100g": 0.1,
+        "fatPer100g": 81.1,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -128,11 +448,51 @@
     "servings": 1.0,
     "notes": "[Indian-Italian] Use warm Italian Piadina Integrale as a flaky paratha/roti wrap with spiced chicken tikka, salad & Greek yogurt sauce.",
     "ingredients": [
-      {"name": "Piadina Integrale (Roti / Kathi Wrap Swap)", "grams": 100.0, "kcalPer100g": 295.0, "proteinPer100g": 8.8, "carbsPer100g": 45.0, "fatPer100g": 7.8, "fiberPer100g": 5.5},
-      {"name": "Petto di pollo (crudo)", "grams": 150.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
-      {"name": "Yogurt Greco 0% (Dahi / Tikka Marinade)", "grams": 60.0, "kcalPer100g": 57.0, "proteinPer100g": 10.3, "carbsPer100g": 3.6, "fatPer100g": 0.0, "fiberPer100g": 0.0},
-      {"name": "Insalata mista / Lattuga", "grams": 60.0, "kcalPer100g": 15.0, "proteinPer100g": 1.4, "carbsPer100g": 2.9, "fatPer100g": 0.2, "fiberPer100g": 1.3},
-      {"name": "Olio extravergine d'oliva", "grams": 5.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Piadina Integrale (Roti / Kathi Wrap Swap)",
+        "grams": 100.0,
+        "kcalPer100g": 295.0,
+        "proteinPer100g": 8.8,
+        "carbsPer100g": 45.0,
+        "fatPer100g": 7.8,
+        "fiberPer100g": 5.5
+      },
+      {
+        "name": "Petto di pollo (crudo)",
+        "grams": 150.0,
+        "kcalPer100g": 110.0,
+        "proteinPer100g": 23.1,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 1.2,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Yogurt Greco 0% (Dahi / Tikka Marinade)",
+        "grams": 60.0,
+        "kcalPer100g": 57.0,
+        "proteinPer100g": 10.3,
+        "carbsPer100g": 3.6,
+        "fatPer100g": 0.0,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Insalata mista / Lattuga",
+        "grams": 60.0,
+        "kcalPer100g": 15.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 2.9,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.3
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 5.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -140,11 +500,51 @@
     "servings": 2.0,
     "notes": "[Indian-Italian] Al dente Italian pasta tossed in spicy garlic-ginger passata tadka with chicken breast & Parmigiano.",
     "ingredients": [
-      {"name": "Pasta di semola di grano duro (cruda)", "grams": 160.0, "kcalPer100g": 353.0, "proteinPer100g": 12.5, "carbsPer100g": 72.2, "fatPer100g": 1.5, "fiberPer100g": 2.9},
-      {"name": "Petto di pollo (crudo)", "grams": 250.0, "kcalPer100g": 110.0, "proteinPer100g": 23.1, "carbsPer100g": 0.0, "fatPer100g": 1.2, "fiberPer100g": 0.0},
-      {"name": "Polpa / Passata di Pomodoro (Masala Base)", "grams": 250.0, "kcalPer100g": 29.0, "proteinPer100g": 1.4, "carbsPer100g": 4.6, "fatPer100g": 0.2, "fiberPer100g": 1.4},
-      {"name": "Parmigiano Reggiano DOP", "grams": 20.0, "kcalPer100g": 392.0, "proteinPer100g": 32.4, "carbsPer100g": 0.0, "fatPer100g": 29.7, "fiberPer100g": 0.0},
-      {"name": "Olio extravergine d'oliva", "grams": 12.0, "kcalPer100g": 884.0, "proteinPer100g": 0.0, "carbsPer100g": 0.0, "fatPer100g": 100.0, "fiberPer100g": 0.0}
+      {
+        "name": "Pasta di semola di grano duro (cruda)",
+        "grams": 160.0,
+        "kcalPer100g": 353.0,
+        "proteinPer100g": 12.5,
+        "carbsPer100g": 72.2,
+        "fatPer100g": 1.5,
+        "fiberPer100g": 2.9
+      },
+      {
+        "name": "Petto di pollo (crudo)",
+        "grams": 250.0,
+        "kcalPer100g": 110.0,
+        "proteinPer100g": 23.1,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 1.2,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Polpa / Passata di Pomodoro (Masala Base)",
+        "grams": 250.0,
+        "kcalPer100g": 29.0,
+        "proteinPer100g": 1.4,
+        "carbsPer100g": 4.6,
+        "fatPer100g": 0.2,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Parmigiano Reggiano DOP",
+        "grams": 20.0,
+        "kcalPer100g": 392.0,
+        "proteinPer100g": 32.4,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 29.7,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Olio extravergine d'oliva",
+        "grams": 12.0,
+        "kcalPer100g": 884.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 0.0,
+        "fatPer100g": 100.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -152,8 +552,24 @@
     "servings": 2.0,
     "notes": "[Odia] Soft clay-griddle rice & coconut Chitou Pitha served with spiced yellow-pea Ghugni.",
     "ingredients": [
-      {"name": "Chitou Pitha (Odia steamed rice-coconut pancake)", "grams": 270.0, "kcalPer100g": 178.0, "proteinPer100g": 3.4, "carbsPer100g": 34.5, "fatPer100g": 2.8, "fiberPer100g": 1.1},
-      {"name": "Ghugni (spiced yellow pea / black chana curry)", "grams": 280.0, "kcalPer100g": 128.0, "proteinPer100g": 6.9, "carbsPer100g": 17.8, "fatPer100g": 3.2, "fiberPer100g": 5.1}
+      {
+        "name": "Chitou Pitha (Odia steamed rice-coconut pancake)",
+        "grams": 270.0,
+        "kcalPer100g": 178.0,
+        "proteinPer100g": 3.4,
+        "carbsPer100g": 34.5,
+        "fatPer100g": 2.8,
+        "fiberPer100g": 1.1
+      },
+      {
+        "name": "Ghugni (spiced yellow pea / black chana curry)",
+        "grams": 280.0,
+        "kcalPer100g": 128.0,
+        "proteinPer100g": 6.9,
+        "carbsPer100g": 17.8,
+        "fatPer100g": 3.2,
+        "fiberPer100g": 5.1
+      }
     ]
   },
   {
@@ -161,8 +577,24 @@
     "servings": 2.0,
     "notes": "[Odia] Crisp fermented rice-urad Saru Chakuli paired with Odia homestyle spiced potato curry.",
     "ingredients": [
-      {"name": "Saru Chakuli Pitha (thin rice-urad crepe)", "grams": 240.0, "kcalPer100g": 168.0, "proteinPer100g": 4.6, "carbsPer100g": 31.2, "fatPer100g": 2.4, "fiberPer100g": 1.4},
-      {"name": "Aloor Torkari (Bengali nigella potato curry)", "grams": 240.0, "kcalPer100g": 98.0, "proteinPer100g": 1.9, "carbsPer100g": 15.4, "fatPer100g": 3.2, "fiberPer100g": 2.1}
+      {
+        "name": "Saru Chakuli Pitha (thin rice-urad crepe)",
+        "grams": 240.0,
+        "kcalPer100g": 168.0,
+        "proteinPer100g": 4.6,
+        "carbsPer100g": 31.2,
+        "fatPer100g": 2.4,
+        "fiberPer100g": 1.4
+      },
+      {
+        "name": "Aloor Torkari (Bengali nigella potato curry)",
+        "grams": 240.0,
+        "kcalPer100g": 98.0,
+        "proteinPer100g": 1.9,
+        "carbsPer100g": 15.4,
+        "fatPer100g": 3.2,
+        "fiberPer100g": 2.1
+      }
     ]
   },
   {
@@ -170,8 +602,24 @@
     "servings": 2.0,
     "notes": "[Odia] Classic temple-style toor dal simmered with pumpkin, raw banana, and roasted cumin-chili tadka over rice.",
     "ingredients": [
-      {"name": "Odia Dalma (toor dal & roasted vegetables)", "grams": 500.0, "kcalPer100g": 92.0, "proteinPer100g": 4.5, "carbsPer100g": 13.8, "fatPer100g": 2.1, "fiberPer100g": 3.4},
-      {"name": "Riso Basmati (crudo)", "grams": 150.0, "kcalPer100g": 356.0, "proteinPer100g": 7.5, "carbsPer100g": 78.0, "fatPer100g": 0.9, "fiberPer100g": 1.3}
+      {
+        "name": "Odia Dalma (toor dal & roasted vegetables)",
+        "grams": 500.0,
+        "kcalPer100g": 92.0,
+        "proteinPer100g": 4.5,
+        "carbsPer100g": 13.8,
+        "fatPer100g": 2.1,
+        "fiberPer100g": 3.4
+      },
+      {
+        "name": "Riso Basmati (crudo)",
+        "grams": 150.0,
+        "kcalPer100g": 356.0,
+        "proteinPer100g": 7.5,
+        "carbsPer100g": 78.0,
+        "fatPer100g": 0.9,
+        "fiberPer100g": 1.3
+      }
     ]
   },
   {
@@ -179,10 +627,42 @@
     "servings": 1.0,
     "notes": "[Odia] Cooling curd-tempered fermented water rice with mustard-oil aloo bharta, greens, and crunchy urad badi chura.",
     "ingredients": [
-      {"name": "Dahi Pakhala (curd fermented rice)", "grams": 320.0, "kcalPer100g": 86.0, "proteinPer100g": 2.6, "carbsPer100g": 14.8, "fatPer100g": 1.7, "fiberPer100g": 0.4},
-      {"name": "Aloo Bharta (Odia mustard-oil mashed potato)", "grams": 110.0, "kcalPer100g": 118.0, "proteinPer100g": 2.1, "carbsPer100g": 18.6, "fatPer100g": 3.8, "fiberPer100g": 2.1},
-      {"name": "Saga Bhaja (Odia stir-fried amaranth greens)", "grams": 100.0, "kcalPer100g": 64.0, "proteinPer100g": 3.1, "carbsPer100g": 5.8, "fatPer100g": 3.2, "fiberPer100g": 3.6},
-      {"name": "Badi Chura (crushed sun-dried urad lentil crumble)", "grams": 25.0, "kcalPer100g": 385.0, "proteinPer100g": 18.5, "carbsPer100g": 42.0, "fatPer100g": 15.8, "fiberPer100g": 7.5}
+      {
+        "name": "Dahi Pakhala (curd fermented rice)",
+        "grams": 320.0,
+        "kcalPer100g": 86.0,
+        "proteinPer100g": 2.6,
+        "carbsPer100g": 14.8,
+        "fatPer100g": 1.7,
+        "fiberPer100g": 0.4
+      },
+      {
+        "name": "Aloo Bharta (Odia mustard-oil mashed potato)",
+        "grams": 110.0,
+        "kcalPer100g": 118.0,
+        "proteinPer100g": 2.1,
+        "carbsPer100g": 18.6,
+        "fatPer100g": 3.8,
+        "fiberPer100g": 2.1
+      },
+      {
+        "name": "Saga Bhaja (Odia stir-fried amaranth greens)",
+        "grams": 100.0,
+        "kcalPer100g": 64.0,
+        "proteinPer100g": 3.1,
+        "carbsPer100g": 5.8,
+        "fatPer100g": 3.2,
+        "fiberPer100g": 3.6
+      },
+      {
+        "name": "Badi Chura (crushed sun-dried urad lentil crumble)",
+        "grams": 25.0,
+        "kcalPer100g": 385.0,
+        "proteinPer100g": 18.5,
+        "carbsPer100g": 42.0,
+        "fatPer100g": 15.8,
+        "fiberPer100g": 7.5
+      }
     ]
   },
   {
@@ -190,8 +670,24 @@
     "servings": 2.0,
     "notes": "[Bengali] Light ginger-cumin rohu fish & potato stew with steamed rice — high-protein weekday lunch.",
     "ingredients": [
-      {"name": "Macher Jhol (light Bengali rohu fish & potato stew)", "grams": 440.0, "kcalPer100g": 118.0, "proteinPer100g": 12.6, "carbsPer100g": 5.4, "fatPer100g": 5.1, "fiberPer100g": 0.9},
-      {"name": "Riso Basmati (crudo)", "grams": 150.0, "kcalPer100g": 356.0, "proteinPer100g": 7.5, "carbsPer100g": 78.0, "fatPer100g": 0.9, "fiberPer100g": 1.3}
+      {
+        "name": "Macher Jhol (light Bengali rohu fish & potato stew)",
+        "grams": 440.0,
+        "kcalPer100g": 118.0,
+        "proteinPer100g": 12.6,
+        "carbsPer100g": 5.4,
+        "fatPer100g": 5.1,
+        "fiberPer100g": 0.9
+      },
+      {
+        "name": "Riso Basmati (crudo)",
+        "grams": 150.0,
+        "kcalPer100g": 356.0,
+        "proteinPer100g": 7.5,
+        "carbsPer100g": 78.0,
+        "fatPer100g": 0.9,
+        "fiberPer100g": 1.3
+      }
     ]
   },
   {
@@ -199,8 +695,24 @@
     "servings": 2.0,
     "notes": "[Bengali] Puffed golden luchis paired with fragrant chana dal studded with coconut and raisins.",
     "ingredients": [
-      {"name": "Luchi (Bengali deep-fried maida flatbread)", "grams": 140.0, "kcalPer100g": 324.0, "proteinPer100g": 5.8, "carbsPer100g": 43.2, "fatPer100g": 14.1, "fiberPer100g": 1.5},
-      {"name": "Cholar Dal (Bengali sweet-spiced chana dal w/ coconut)", "grams": 360.0, "kcalPer100g": 142.0, "proteinPer100g": 6.4, "carbsPer100g": 19.8, "fatPer100g": 4.1, "fiberPer100g": 4.6}
+      {
+        "name": "Luchi (Bengali deep-fried maida flatbread)",
+        "grams": 140.0,
+        "kcalPer100g": 324.0,
+        "proteinPer100g": 5.8,
+        "carbsPer100g": 43.2,
+        "fatPer100g": 14.1,
+        "fiberPer100g": 1.5
+      },
+      {
+        "name": "Cholar Dal (Bengali sweet-spiced chana dal w/ coconut)",
+        "grams": 360.0,
+        "kcalPer100g": 142.0,
+        "proteinPer100g": 6.4,
+        "carbsPer100g": 19.8,
+        "fatPer100g": 4.1,
+        "fiberPer100g": 4.6
+      }
     ]
   },
   {
@@ -208,8 +720,24 @@
     "servings": 2.0,
     "notes": "[Bihari] Whole-wheat sattu-stuffed litti brushed lightly with ghee, served alongside smoky eggplant-potato chokha.",
     "ingredients": [
-      {"name": "Litti (whole wheat baked sattu-stuffed ball)", "grams": 220.0, "kcalPer100g": 276.0, "proteinPer100g": 9.6, "carbsPer100g": 42.4, "fatPer100g": 7.6, "fiberPer100g": 5.8},
-      {"name": "Aloo Baingan Chokha (roasted eggplant & potato mash)", "grams": 260.0, "kcalPer100g": 88.0, "proteinPer100g": 1.9, "carbsPer100g": 12.6, "fatPer100g": 3.4, "fiberPer100g": 2.9}
+      {
+        "name": "Litti (whole wheat baked sattu-stuffed ball)",
+        "grams": 220.0,
+        "kcalPer100g": 276.0,
+        "proteinPer100g": 9.6,
+        "carbsPer100g": 42.4,
+        "fatPer100g": 7.6,
+        "fiberPer100g": 5.8
+      },
+      {
+        "name": "Aloo Baingan Chokha (roasted eggplant & potato mash)",
+        "grams": 260.0,
+        "kcalPer100g": 88.0,
+        "proteinPer100g": 1.9,
+        "carbsPer100g": 12.6,
+        "fatPer100g": 3.4,
+        "fiberPer100g": 2.9
+      }
     ]
   },
   {
@@ -217,9 +745,33 @@
     "servings": 2.0,
     "notes": "[Bihari] Two spiced sattu-stuffed whole-wheat parathas per person served with cooling plain curd and flax chutney.",
     "ingredients": [
-      {"name": "Sattu Paratha (roasted Bengal-gram stuffed paratha)", "grams": 220.0, "kcalPer100g": 264.0, "proteinPer100g": 10.2, "carbsPer100g": 38.6, "fatPer100g": 7.6, "fiberPer100g": 5.4},
-      {"name": "Dahi / Plain Curd (whole milk)", "grams": 200.0, "kcalPer100g": 62.0, "proteinPer100g": 3.5, "carbsPer100g": 4.7, "fatPer100g": 3.3, "fiberPer100g": 0.0},
-      {"name": "Tisi / Alsi Chutney (roasted flaxseed spice condiment)", "grams": 20.0, "kcalPer100g": 448.0, "proteinPer100g": 16.5, "carbsPer100g": 25.0, "fatPer100g": 31.5, "fiberPer100g": 22.0}
+      {
+        "name": "Sattu Paratha (roasted Bengal-gram stuffed paratha)",
+        "grams": 220.0,
+        "kcalPer100g": 264.0,
+        "proteinPer100g": 10.2,
+        "carbsPer100g": 38.6,
+        "fatPer100g": 7.6,
+        "fiberPer100g": 5.4
+      },
+      {
+        "name": "Dahi / Plain Curd (whole milk)",
+        "grams": 200.0,
+        "kcalPer100g": 62.0,
+        "proteinPer100g": 3.5,
+        "carbsPer100g": 4.7,
+        "fatPer100g": 3.3,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Tisi / Alsi Chutney (roasted flaxseed spice condiment)",
+        "grams": 20.0,
+        "kcalPer100g": 448.0,
+        "proteinPer100g": 16.5,
+        "carbsPer100g": 25.0,
+        "fatPer100g": 31.5,
+        "fiberPer100g": 22.0
+      }
     ]
   },
   {
@@ -227,9 +779,33 @@
     "servings": 2.0,
     "notes": "[North Indian] Crisp protein-rich besan and moong dal chillas served with yogurt raita & mint chutney.",
     "ingredients": [
-      {"name": "Besan Chilla (savory chickpea flour crepe)", "grams": 180.0, "kcalPer100g": 188.0, "proteinPer100g": 9.2, "carbsPer100g": 22.4, "fatPer100g": 6.8, "fiberPer100g": 4.4},
-      {"name": "Moong Dal Chilla (green/yellow moong protein crepe)", "grams": 180.0, "kcalPer100g": 156.0, "proteinPer100g": 9.8, "carbsPer100g": 19.6, "fatPer100g": 4.2, "fiberPer100g": 3.8},
-      {"name": "Dahi / Plain Curd (whole milk)", "grams": 150.0, "kcalPer100g": 62.0, "proteinPer100g": 3.5, "carbsPer100g": 4.7, "fatPer100g": 3.3, "fiberPer100g": 0.0}
+      {
+        "name": "Besan Chilla (savory chickpea flour crepe)",
+        "grams": 180.0,
+        "kcalPer100g": 188.0,
+        "proteinPer100g": 9.2,
+        "carbsPer100g": 22.4,
+        "fatPer100g": 6.8,
+        "fiberPer100g": 4.4
+      },
+      {
+        "name": "Moong Dal Chilla (green/yellow moong protein crepe)",
+        "grams": 180.0,
+        "kcalPer100g": 156.0,
+        "proteinPer100g": 9.8,
+        "carbsPer100g": 19.6,
+        "fatPer100g": 4.2,
+        "fiberPer100g": 3.8
+      },
+      {
+        "name": "Dahi / Plain Curd (whole milk)",
+        "grams": 150.0,
+        "kcalPer100g": 62.0,
+        "proteinPer100g": 3.5,
+        "carbsPer100g": 4.7,
+        "fatPer100g": 3.3,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -237,8 +813,24 @@
     "servings": 1.0,
     "notes": "[Bologna] Classic evening aperitivo in Bologna: warm tigelle stuffed with mortadella and squacquerone paired with an Aperol Spritz.",
     "ingredients": [
-      {"name": "Tigella con Mortadella e Squacquerone", "grams": 180.0, "kcalPer100g": 286.0, "proteinPer100g": 10.8, "carbsPer100g": 24.8, "fatPer100g": 15.8, "fiberPer100g": 1.1},
-      {"name": "Aperol Spritz (Bologna Aperitivo)", "grams": 200.0, "kcalPer100g": 82.0, "proteinPer100g": 0.0, "carbsPer100g": 7.6, "fatPer100g": 0.0, "fiberPer100g": 0.0}
+      {
+        "name": "Tigella con Mortadella e Squacquerone",
+        "grams": 180.0,
+        "kcalPer100g": 286.0,
+        "proteinPer100g": 10.8,
+        "carbsPer100g": 24.8,
+        "fatPer100g": 15.8,
+        "fiberPer100g": 1.1
+      },
+      {
+        "name": "Aperol Spritz (Bologna Aperitivo)",
+        "grams": 200.0,
+        "kcalPer100g": 82.0,
+        "proteinPer100g": 0.0,
+        "carbsPer100g": 7.6,
+        "fatPer100g": 0.0,
+        "fiberPer100g": 0.0
+      }
     ]
   },
   {
@@ -246,8 +838,24 @@
     "servings": 1.0,
     "notes": "[Bologna] High-protein university-zone lunch bowl with sushi rice, salmon, avocado, edamame, and sesame.",
     "ingredients": [
-      {"name": "Salmon Avocado Poke Bowl (Rice, Edamame & Sesame)", "grams": 380.0, "kcalPer100g": 152.0, "proteinPer100g": 8.8, "carbsPer100g": 17.6, "fatPer100g": 5.1, "fiberPer100g": 2.1},
-      {"name": "Iced Matcha Latte (Oat / Soy Milk, Less Sugar)", "grams": 350.0, "kcalPer100g": 52.0, "proteinPer100g": 1.6, "carbsPer100g": 6.8, "fatPer100g": 1.8, "fiberPer100g": 0.8}
+      {
+        "name": "Salmon Avocado Poke Bowl (Rice, Edamame & Sesame)",
+        "grams": 380.0,
+        "kcalPer100g": 152.0,
+        "proteinPer100g": 8.8,
+        "carbsPer100g": 17.6,
+        "fatPer100g": 5.1,
+        "fiberPer100g": 2.1
+      },
+      {
+        "name": "Iced Matcha Latte (Oat / Soy Milk, Less Sugar)",
+        "grams": 350.0,
+        "kcalPer100g": 52.0,
+        "proteinPer100g": 1.6,
+        "carbsPer100g": 6.8,
+        "fatPer100g": 1.8,
+        "fiberPer100g": 0.8
+      }
     ]
   },
   {
@@ -255,10 +863,42 @@
     "servings": 1.0,
     "notes": "[Bologna] Fresh Levantine student dinner: crispy falafel, classic hummus, parsley tabbouleh & warm Arabic pita.",
     "ingredients": [
-      {"name": "Crispy Falafel (chickpea & herb patties)", "grams": 120.0, "kcalPer100g": 318.0, "proteinPer100g": 12.6, "carbsPer100g": 31.4, "fatPer100g": 15.8, "fiberPer100g": 6.8},
-      {"name": "Hummus Classic (Chickpea & Tahini Dip)", "grams": 80.0, "kcalPer100g": 218.0, "proteinPer100g": 7.6, "carbsPer100g": 16.4, "fatPer100g": 13.2, "fiberPer100g": 5.4},
-      {"name": "Tabbouleh Salad (Parsley, Bulgur & Tomato)", "grams": 140.0, "kcalPer100g": 108.0, "proteinPer100g": 2.8, "carbsPer100g": 14.6, "fatPer100g": 4.2, "fiberPer100g": 3.8},
-      {"name": "Pita / Arabic Flatbread (Plain)", "grams": 70.0, "kcalPer100g": 275.0, "proteinPer100g": 9.1, "carbsPer100g": 55.7, "fatPer100g": 1.2, "fiberPer100g": 2.2}
+      {
+        "name": "Crispy Falafel (chickpea & herb patties)",
+        "grams": 120.0,
+        "kcalPer100g": 318.0,
+        "proteinPer100g": 12.6,
+        "carbsPer100g": 31.4,
+        "fatPer100g": 15.8,
+        "fiberPer100g": 6.8
+      },
+      {
+        "name": "Hummus Classic (Chickpea & Tahini Dip)",
+        "grams": 80.0,
+        "kcalPer100g": 218.0,
+        "proteinPer100g": 7.6,
+        "carbsPer100g": 16.4,
+        "fatPer100g": 13.2,
+        "fiberPer100g": 5.4
+      },
+      {
+        "name": "Tabbouleh Salad (Parsley, Bulgur & Tomato)",
+        "grams": 140.0,
+        "kcalPer100g": 108.0,
+        "proteinPer100g": 2.8,
+        "carbsPer100g": 14.6,
+        "fatPer100g": 4.2,
+        "fiberPer100g": 3.8
+      },
+      {
+        "name": "Pita / Arabic Flatbread (Plain)",
+        "grams": 70.0,
+        "kcalPer100g": 275.0,
+        "proteinPer100g": 9.1,
+        "carbsPer100g": 55.7,
+        "fatPer100g": 1.2,
+        "fiberPer100g": 2.2
+      }
     ]
   },
   {
@@ -266,10 +906,42 @@
     "servings": 1.0,
     "notes": "[Bologna] Lean Mediterranean street-food meal with grilled chicken skewers, cool tzatziki, pita & horiatiki salad.",
     "ingredients": [
-      {"name": "Greek Chicken Souvlaki Skewer (grilled)", "grams": 160.0, "kcalPer100g": 168.0, "proteinPer100g": 24.4, "carbsPer100g": 1.2, "fatPer100g": 6.8, "fiberPer100g": 0.2},
-      {"name": "Tzatziki (Greek Yogurt, Cucumber & Garlic Dip)", "grams": 80.0, "kcalPer100g": 94.0, "proteinPer100g": 4.2, "carbsPer100g": 3.8, "fatPer100g": 6.8, "fiberPer100g": 0.5},
-      {"name": "Pita / Arabic Flatbread (Plain)", "grams": 70.0, "kcalPer100g": 275.0, "proteinPer100g": 9.1, "carbsPer100g": 55.7, "fatPer100g": 1.2, "fiberPer100g": 2.2},
-      {"name": "Horiatiki / Greek Village Salad (Feta & Olives)", "grams": 180.0, "kcalPer100g": 108.0, "proteinPer100g": 3.8, "carbsPer100g": 4.8, "fatPer100g": 8.2, "fiberPer100g": 1.9}
+      {
+        "name": "Greek Chicken Souvlaki Skewer (grilled)",
+        "grams": 160.0,
+        "kcalPer100g": 168.0,
+        "proteinPer100g": 24.4,
+        "carbsPer100g": 1.2,
+        "fatPer100g": 6.8,
+        "fiberPer100g": 0.2
+      },
+      {
+        "name": "Tzatziki (Greek Yogurt, Cucumber & Garlic Dip)",
+        "grams": 80.0,
+        "kcalPer100g": 94.0,
+        "proteinPer100g": 4.2,
+        "carbsPer100g": 3.8,
+        "fatPer100g": 6.8,
+        "fiberPer100g": 0.5
+      },
+      {
+        "name": "Pita / Arabic Flatbread (Plain)",
+        "grams": 70.0,
+        "kcalPer100g": 275.0,
+        "proteinPer100g": 9.1,
+        "carbsPer100g": 55.7,
+        "fatPer100g": 1.2,
+        "fiberPer100g": 2.2
+      },
+      {
+        "name": "Horiatiki / Greek Village Salad (Feta & Olives)",
+        "grams": 180.0,
+        "kcalPer100g": 108.0,
+        "proteinPer100g": 3.8,
+        "carbsPer100g": 4.8,
+        "fatPer100g": 8.2,
+        "fiberPer100g": 1.9
+      }
     ]
   },
   {
@@ -277,8 +949,24 @@
     "servings": 1.0,
     "notes": "[Bologna] Classic Italian morning bar combo under the porticos.",
     "ingredients": [
-      {"name": "Cappuccino (bar)", "grams": 160.0, "kcalPer100g": 46.0, "proteinPer100g": 2.6, "carbsPer100g": 3.9, "fatPer100g": 2.3, "fiberPer100g": 0.0},
-      {"name": "Cornetto alla Crema / Cioccolato (Italian Bar)", "grams": 75.0, "kcalPer100g": 362.0, "proteinPer100g": 6.4, "carbsPer100g": 46.8, "fatPer100g": 16.4, "fiberPer100g": 1.8}
+      {
+        "name": "Cappuccino (bar)",
+        "grams": 160.0,
+        "kcalPer100g": 46.0,
+        "proteinPer100g": 2.6,
+        "carbsPer100g": 3.9,
+        "fatPer100g": 2.3,
+        "fiberPer100g": 0.0
+      },
+      {
+        "name": "Cornetto alla Crema / Cioccolato (Italian Bar)",
+        "grams": 75.0,
+        "kcalPer100g": 362.0,
+        "proteinPer100g": 6.4,
+        "carbsPer100g": 46.8,
+        "fatPer100g": 16.4,
+        "fiberPer100g": 1.8
+      }
     ]
   },
   {
@@ -286,63 +974,24 @@
     "servings": 1.0,
     "notes": "[Bologna] Warm steamed pork bao and creamy matcha latte from Bologna's Chinese street-food & boba shops.",
     "ingredients": [
-      {"name": "Steamed Pork / Char Siu Bao Bun", "grams": 90.0, "kcalPer100g": 246.0, "proteinPer100g": 9.4, "carbsPer100g": 36.2, "fatPer100g": 6.8, "fiberPer100g": 1.5},
-      {"name": "Matcha Latte (Chinese/Asian Tea Shop, Whole Milk)", "grams": 350.0, "kcalPer100g": 72.0, "proteinPer100g": 3.1, "carbsPer100g": 8.4, "fatPer100g": 2.9, "fiberPer100g": 0.5}
-    ]
-  },
-  {
-    "name": "Mensa Ridotto Secondo — Trota alla Mugnaia & Verza",
-    "servings": 1.0,
-    "notes": "[Bologna Canteens] Balanced ER.GO Mensa UniBo tray: herb-lemon trout fillet, braised cabbage, whole-grain roll & plain organic yogurt.",
-    "ingredients": [
-      {"name": "Filetto di trota alla mugnaia (Mensa UniBo)", "grams": 140.0, "kcalPer100g": 164.0, "proteinPer100g": 20.0, "carbsPer100g": 2.1, "fatPer100g": 8.6, "fiberPer100g": 0.0},
-      {"name": "Verza stufata con olio (Mensa UniBo)", "grams": 150.0, "kcalPer100g": 47.0, "proteinPer100g": 1.7, "carbsPer100g": 4.7, "fatPer100g": 2.7, "fiberPer100g": 2.7},
-      {"name": "Pane integrale (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7},
-      {"name": "Yogurt intero biologico Vipiteno bianco (Mensa UniBo)", "grams": 125.0, "kcalPer100g": 68.0, "proteinPer100g": 3.6, "carbsPer100g": 4.8, "fatPer100g": 3.6, "fiberPer100g": 0.0}
-    ]
-  },
-  {
-    "name": "Mensa Ridotto Secondo — Sformato Legumi & Carote",
-    "servings": 1.0,
-    "notes": "[Bologna Canteens] High-fiber vegetarian ER.GO canteen tray: legume & grain bake, braised carrots, whole-grain roll & plain yogurt.",
-    "ingredients": [
-      {"name": "Sformato legumi e cereali (Mensa UniBo)", "grams": 200.0, "kcalPer100g": 150.0, "proteinPer100g": 6.5, "carbsPer100g": 20.0, "fatPer100g": 5.0, "fiberPer100g": 4.0},
-      {"name": "Carote brasate / al vapore con olio (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 65.0, "proteinPer100g": 1.0, "carbsPer100g": 9.0, "fatPer100g": 3.0, "fiberPer100g": 3.0},
-      {"name": "Pane integrale (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7},
-      {"name": "Yogurt intero biologico Vipiteno bianco (Mensa UniBo)", "grams": 125.0, "kcalPer100g": 68.0, "proteinPer100g": 3.6, "carbsPer100g": 4.8, "fatPer100g": 3.6, "fiberPer100g": 0.0}
-    ]
-  },
-  {
-    "name": "Mensa Ridotto Secondo — Feta al Forno & Misto Legumi",
-    "servings": 1.0,
-    "notes": "[Bologna Canteens] Vegetarian ER.GO tray: baked feta with black olives paired with mixed legumes, steamed Swiss chard & whole-grain roll.",
-    "ingredients": [
-      {"name": "Feta al forno con olive nere (Mensa UniBo)", "grams": 115.0, "kcalPer100g": 257.0, "proteinPer100g": 12.6, "carbsPer100g": 3.9, "fatPer100g": 20.9, "fiberPer100g": 0.4},
-      {"name": "Misto legumi — fagioli, ceci e mais (Mensa UniBo)", "grams": 150.0, "kcalPer100g": 107.0, "proteinPer100g": 4.7, "carbsPer100g": 16.0, "fatPer100g": 2.3, "fiberPer100g": 4.7},
-      {"name": "Bieta coste al vapore / al burro (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 60.0, "proteinPer100g": 3.0, "carbsPer100g": 7.0, "fatPer100g": 3.5, "fiberPer100g": 3.0},
-      {"name": "Pane integrale (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7}
-    ]
-  },
-  {
-    "name": "Mensa Ridotto Secondo — Falafel di Ceci & Zucca",
-    "servings": 1.0,
-    "notes": "[Bologna Canteens] Plant-forward Mensa UniBo meal: chickpea falafel patties, thyme-roasted pumpkin, steamed chard & whole-grain roll.",
-    "ingredients": [
-      {"name": "Falafel di ceci (Mensa UniBo)", "grams": 168.0, "kcalPer100g": 256.0, "proteinPer100g": 9.1, "carbsPer100g": 25.5, "fatPer100g": 12.7, "fiberPer100g": 5.5},
-      {"name": "Zucca arrosto al timo (Mensa UniBo)", "grams": 120.0, "kcalPer100g": 58.0, "proteinPer100g": 1.3, "carbsPer100g": 9.2, "fatPer100g": 2.1, "fiberPer100g": 1.7},
-      {"name": "Bieta coste al vapore / al burro (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 60.0, "proteinPer100g": 3.0, "carbsPer100g": 7.0, "fatPer100g": 3.5, "fiberPer100g": 3.0},
-      {"name": "Pane integrale (Mensa UniBo)", "grams": 60.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7}
-    ]
-  },
-  {
-    "name": "Mensa Completo — Spaghetti Aglio Olio & Filetto di Persico",
-    "servings": 1.0,
-    "notes": "[Bologna Canteens] Full ER.GO Menu Completo tray: spaghetti aglio, olio e peperoncino, breaded perch fillet, aubergines & half bread roll.",
-    "ingredients": [
-      {"name": "Spaghetti aglio, olio e peperoncino (Mensa UniBo)", "grams": 200.0, "kcalPer100g": 189.0, "proteinPer100g": 5.7, "carbsPer100g": 29.1, "fatPer100g": 5.2, "fiberPer100g": 1.7},
-      {"name": "Filetto di persico impanato (Mensa UniBo)", "grams": 130.0, "kcalPer100g": 146.0, "proteinPer100g": 18.5, "carbsPer100g": 6.2, "fatPer100g": 5.4, "fiberPer100g": 0.4},
-      {"name": "Melanzane all'olio (Mensa UniBo)", "grams": 100.0, "kcalPer100g": 80.0, "proteinPer100g": 1.2, "carbsPer100g": 6.0, "fatPer100g": 5.5, "fiberPer100g": 3.0},
-      {"name": "Pane integrale (Mensa UniBo)", "grams": 30.0, "kcalPer100g": 250.0, "proteinPer100g": 8.3, "carbsPer100g": 45.0, "fatPer100g": 3.3, "fiberPer100g": 6.7}
+      {
+        "name": "Steamed Pork / Char Siu Bao Bun",
+        "grams": 90.0,
+        "kcalPer100g": 246.0,
+        "proteinPer100g": 9.4,
+        "carbsPer100g": 36.2,
+        "fatPer100g": 6.8,
+        "fiberPer100g": 1.5
+      },
+      {
+        "name": "Matcha Latte (Chinese/Asian Tea Shop, Whole Milk)",
+        "grams": 350.0,
+        "kcalPer100g": 72.0,
+        "proteinPer100g": 3.1,
+        "carbsPer100g": 8.4,
+        "fatPer100g": 2.9,
+        "fiberPer100g": 0.5
+      }
     ]
   }
 ]

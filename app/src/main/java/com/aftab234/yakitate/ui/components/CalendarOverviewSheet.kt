@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.DailySummaryRow
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.ui.i18n.LocalAppLocale
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -68,8 +70,10 @@ fun CalendarOverviewDialog(
     onExportCsvClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val s = LocalAppStrings.current
+    val appLocale = LocalAppLocale.current
     var previewDate by remember(selectedDate) { mutableStateOf(selectedDate) }
-    val monthFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy") }
+    val monthFormatter = remember(appLocale) { DateTimeFormatter.ofPattern("MMMM yyyy", appLocale) }
     val today = remember { LocalDate.now() }
 
     val firstOfMonth = calendarMonth.atDay(1)
@@ -91,7 +95,7 @@ fun CalendarOverviewDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Monthly Calendar",
+                    s.monthlyCalendarTitle,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -126,9 +130,9 @@ fun CalendarOverviewDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    StatMiniPill("Current", "${streakStats.currentStreak}d", Modifier.weight(1f))
-                    StatMiniPill("Best", "${streakStats.bestStreak}d", Modifier.weight(1f))
-                    StatMiniPill("Month Avg", "$monthAvgKcal kcal", Modifier.weight(1f))
+                    StatMiniPill(s.streakCurrent, "${streakStats.currentStreak}d", Modifier.weight(1f))
+                    StatMiniPill(s.streakBest, "${streakStats.bestStreak}d", Modifier.weight(1f))
+                    StatMiniPill(s.monthAvg, "$monthAvgKcal kcal", Modifier.weight(1f))
                 }
 
                 // Month Header
@@ -151,7 +155,11 @@ fun CalendarOverviewDialog(
                 }
 
                 // Weekday headers
-                val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
+                val weekdays = if (s.isItalian) {
+                    listOf("L", "M", "M", "G", "V", "S", "D")
+                } else {
+                    listOf("M", "T", "W", "T", "F", "S", "S")
+                }
                 Row(modifier = Modifier.fillMaxWidth()) {
                     weekdays.forEach { wd ->
                         Text(
@@ -255,9 +263,9 @@ fun CalendarOverviewDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LegendDot(Color(0xFF2E7D4F), "On Target")
-                    LegendDot(MaterialTheme.colorScheme.primary, "Logged")
-                    LegendDot(MaterialTheme.colorScheme.tertiary, "Over Goal")
+                    LegendDot(Color(0xFF2E7D4F), s.legendOnTarget)
+                    LegendDot(MaterialTheme.colorScheme.primary, s.legendLogged)
+                    LegendDot(MaterialTheme.colorScheme.tertiary, s.legendOverGoal)
                 }
 
                 // Preview of tapped day
@@ -273,13 +281,14 @@ fun CalendarOverviewDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            previewDate.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")),
+                            previewDate.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", appLocale)),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
                         if (daySummary != null && daySummary.mealCount > 0) {
+                            val mealWord = if (s.isItalian) "pasti" else "meal(s)"
                             Text(
-                                "${daySummary.totalKcal.roundToInt()} kcal • ${daySummary.mealCount} meal(s) • " +
+                                "${daySummary.totalKcal.roundToInt()} kcal • ${daySummary.mealCount} $mealWord • " +
                                     "P ${daySummary.totalProtein.roundToInt()}g  " +
                                     "C ${daySummary.totalCarbs.roundToInt()}g  " +
                                     "F ${daySummary.totalFat.roundToInt()}g  " +
@@ -288,7 +297,7 @@ fun CalendarOverviewDialog(
                             )
                         } else {
                             Text(
-                                "No meals logged on this day.",
+                                s.noMealsLoggedDay,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -302,7 +311,7 @@ fun CalendarOverviewDialog(
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Export Meal History (.csv)")
+                    Text(s.exportMealHistoryCsv)
                 }
             }
         },
@@ -313,11 +322,11 @@ fun CalendarOverviewDialog(
                     onDismiss()
                 }
             ) {
-                Text("Open ${previewDate.format(DateTimeFormatter.ofPattern("d MMM"))}")
+                Text("${s.openDatePrefix} ${previewDate.format(DateTimeFormatter.ofPattern("d MMM", appLocale))}")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(s.close) }
         }
     )
 }

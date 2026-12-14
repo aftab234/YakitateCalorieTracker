@@ -4,6 +4,13 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 
 ---
 
+## ✅ Shipped in `v1.5.0`
+- **🍽️ Home-Page Mensa / UniBo Tray Builder:** Moved Mensa UniBo combos out of **Recipes** (`29` homemade recipes) into an interactive **Menu Completo / Ridotto Primo / Ridotto Secondo** tray builder right on the **Diary** home screen (with full `60 g` portions).
+- **♻️ Reuse Previously Eaten Foods:** *"Same as previously eaten?"* matching across **Plate AI**, **Describe AI**, and **Quick Log** for 1-tap macro/sodium reuse.
+- **🇮🇹 Full Italian & English Localization:** Auto-detects device locale with an instant in-app **System / English / Italiano** switcher in **Settings**.
+
+---
+
 ## ✅ Shipped in `v1.4.2`
 - **✨ Companion Card & Calendar Pill Polish:** Horizontal non-wrapping `Score` / streak pills, compact chevron on Companion Card, and friendly `"Hydration Started!"` state before the first meal.
 - **🗣️ Describe Meal to AI & Quick Pantry Search:** Dedicated **Describe AI** text + voice estimator backed by your BYOK AI stack, **Search Foods** shortcut on Diary, and **Search Pantry / Ask AI Instead** inside **Quick Log**.

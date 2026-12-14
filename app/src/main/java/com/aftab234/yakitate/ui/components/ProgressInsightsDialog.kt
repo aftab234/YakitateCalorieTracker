@@ -64,6 +64,7 @@ import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -80,20 +81,21 @@ fun ProgressInsightsDialog(
     onSelectOutfit: (CompanionOutfit) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val s = LocalAppStrings.current
     var activeTab by remember { mutableIntStateOf(initialTab) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Insights, Weight & Wardrobe", fontWeight = FontWeight.Bold) },
+        title = { Text(s.insightsAndCompanionTitle, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 TabRow(selectedTabIndex = activeTab) {
-                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text("Insights") })
-                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text("Weight") })
-                    Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text("Wardrobe") })
+                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text(s.tabInsights) })
+                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text(s.tabWeight) })
+                    Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text(s.tabWardrobe) })
                 }
 
                 Column(
@@ -121,7 +123,7 @@ fun ProgressInsightsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
+            TextButton(onClick = onDismiss) { Text(s.close) }
         }
     )
 }
@@ -132,39 +134,41 @@ private fun InsightsTabContent(
     goal: DailyGoalEntity,
     streakStats: StreakStats
 ) {
+    val s = LocalAppStrings.current
     var daysWindow by remember { mutableIntStateOf(7) }
     val cutoff = remember(daysWindow) { LocalDate.now().minusDays((daysWindow - 1).toLong()).toString() }
     val windowRows = remember(last30DaysSummaries, cutoff) {
         last30DaysSummaries.filter { it.dateIso >= cutoff }
     }
-    val insights = remember(windowRows, goal) {
-        BakeryCompanionEngine.computeInsights(windowRows, goal)
+    val insights = remember(windowRows, goal, s.isItalian) {
+        BakeryCompanionEngine.computeInsights(windowRows, goal, isItalian = s.isItalian)
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = daysWindow == 7,
             onClick = { daysWindow = 7 },
-            label = { Text("Last 7 Days") }
+            label = { Text(s.range7Days) }
         )
         FilterChip(
             selected = daysWindow == 30,
             onClick = { daysWindow = 30 },
-            label = { Text("Last 30 Days") }
+            label = { Text(s.range30Days) }
         )
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetricBox("Avg Calories", "${insights.avgKcal.roundToInt()} kcal", Modifier.weight(1f))
-        MetricBox("Goal Hit Days", "${insights.goalHitDays} / ${insights.daysLogged}", Modifier.weight(1f))
+        MetricBox(s.avgCalories, "${insights.avgKcal.roundToInt()} kcal", Modifier.weight(1f))
+        MetricBox(s.goalHitDays, "${insights.goalHitDays} / ${insights.daysLogged}", Modifier.weight(1f))
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetricBox("Avg Protein", "${insights.avgProtein.roundToInt()} g", Modifier.weight(1f))
-        MetricBox("Avg Fiber", "${insights.avgFiber.roundToInt()} g", Modifier.weight(1f))
+        MetricBox(s.avgProtein, "${insights.avgProtein.roundToInt()} g", Modifier.weight(1f))
+        MetricBox(s.avgFiber, "${insights.avgFiber.roundToInt()} g", Modifier.weight(1f))
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetricBox("Avg Carbs / Fat", "${insights.avgCarbs.roundToInt()}g / ${insights.avgFat.roundToInt()}g", Modifier.weight(1f))
-        MetricBox("Avg Sodium", "${insights.avgSodiumMg.roundToInt()} mg", Modifier.weight(1f))
+        val cfLabel = if (s.isItalian) "Media C / G" else "Avg Carbs / Fat"
+        MetricBox(cfLabel, "${insights.avgCarbs.roundToInt()}g / ${insights.avgFat.roundToInt()}g", Modifier.weight(1f))
+        MetricBox(s.avgSodium, "${insights.avgSodiumMg.roundToInt()} mg", Modifier.weight(1f))
     }
 
     Card(
@@ -173,8 +177,13 @@ private fun InsightsTabContent(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val headerStr = if (s.isItalian) {
+                "Serie: ${streakStats.currentStreak}d • Record: ${streakStats.bestStreak}d • Migliore: ${insights.bestDayIso ?: "—"}"
+            } else {
+                "Streak: ${streakStats.currentStreak}d • Best: ${streakStats.bestStreak}d • Best Day: ${insights.bestDayIso ?: "—"}"
+            }
             Text(
-                "Streak: ${streakStats.currentStreak}d • Best: ${streakStats.bestStreak}d • Best Day: ${insights.bestDayIso ?: "—"}",
+                headerStr,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -192,6 +201,7 @@ private fun WeightTabContent(
     onSaveWeight: (Double, String) -> Unit,
     onDeleteWeight: (WeightEntryEntity) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var weightInput by remember(entries.firstOrNull()?.weightKg) {
         mutableStateOf(entries.firstOrNull()?.weightKg?.toString() ?: "")
     }
@@ -205,7 +215,7 @@ private fun WeightTabContent(
         OutlinedTextField(
             value = weightInput,
             onValueChange = { weightInput = it },
-            label = { Text("Weight (kg)") },
+            label = { Text(s.currentWeightKg) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f)
@@ -218,13 +228,13 @@ private fun WeightTabContent(
                 noteInput = ""
             }
         ) {
-            Text("Log")
+            Text(s.saveWeightBtn)
         }
     }
     OutlinedTextField(
         value = noteInput,
         onValueChange = { noteInput = it },
-        label = { Text("Optional note (e.g., morning check-in)") },
+        label = { Text(s.noteOptional) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth()
     )
@@ -234,7 +244,11 @@ private fun WeightTabContent(
         WeightTrendChart(entriesAsc = orderedAsc, targetWeightKg = targetWeightKg)
     } else {
         Text(
-            "No weigh-ins yet. Log your first weight above to see your moving-average trend.",
+            if (s.isItalian) {
+                "Nessuna pesata salvata. Registra il primo peso sopra per vedere il grafico."
+            } else {
+                "No weigh-ins yet. Log your first weight above to see your moving-average trend."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -363,8 +377,10 @@ private fun WardrobeTabContent(
     selectedOutfit: CompanionOutfit,
     onSelectOutfit: (CompanionOutfit) -> Unit
 ) {
+    val s = LocalAppStrings.current
+    val daysLabel = if (s.isItalian) "Giorni registrati" else "Logged Days"
     Text(
-        "Logged Days: ${streakStats.totalLoggedDays} • Unlock seasonal aprons & toques as your logging streak grows!",
+        "$daysLabel: ${streakStats.totalLoggedDays} • ${s.wardrobeHint}",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

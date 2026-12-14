@@ -79,6 +79,15 @@ interface YakitateDao {
     @Delete
     suspend fun deleteFood(item: FoodItemEntity)
 
+    @Query("SELECT * FROM food_items WHERE brand LIKE 'Bologna Canteens%' ORDER BY name ASC")
+    fun observeMensaFoods(): Flow<List<FoodItemEntity>>
+
+    @Query("DELETE FROM recipes WHERE notes LIKE '[Bologna Canteens]%'")
+    suspend fun deleteCuratedMensaRecipes()
+
+    @Query("SELECT * FROM food_logs ORDER BY loggedAtEpochMs DESC LIMIT 500")
+    fun observeRecentLogsForHistory(): Flow<List<FoodLogEntity>>
+
     // Food Logs
     @Query("SELECT * FROM food_logs WHERE dateIso = :dateIso ORDER BY loggedAtEpochMs DESC")
     fun observeLogsForDate(dateIso: String): Flow<List<FoodLogEntity>>

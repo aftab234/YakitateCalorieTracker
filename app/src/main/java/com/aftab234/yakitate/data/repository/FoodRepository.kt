@@ -31,6 +31,7 @@ import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.ui.i18n.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -283,11 +284,22 @@ class FoodRepository(
         return true
     }
 
+    fun observeMensaFoods(): Flow<List<FoodItemEntity>> = dao.observeMensaFoods()
+
+    fun observeRecentLogsForHistory(): Flow<List<FoodLogEntity>> = dao.observeRecentLogsForHistory()
+
     fun loadSelectedOutfit(): CompanionOutfit =
         CompanionOutfit.fromId(companionPrefs?.getString("selected_outfit", null))
 
     fun saveSelectedOutfit(outfit: CompanionOutfit) {
         companionPrefs?.edit()?.putString("selected_outfit", outfit.id)?.apply()
+    }
+
+    fun loadAppLanguage(): AppLanguage =
+        AppLanguage.fromCode(companionPrefs?.getString("app_language", null))
+
+    fun saveAppLanguage(language: AppLanguage) {
+        companionPrefs?.edit()?.putString("app_language", language.code)?.apply()
     }
 
     // Export (CSV / JSON)

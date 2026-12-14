@@ -31,7 +31,10 @@ import com.aftab234.yakitate.domain.ocr.TextElementBox
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
+import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.ui.i18n.AppLanguage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -142,6 +145,9 @@ class YakitateViewModel(
     private val _selectedOutfit = MutableStateFlow(repository.loadSelectedOutfit())
     val selectedOutfit: StateFlow<CompanionOutfit> = _selectedOutfit.asStateFlow()
 
+    private val _appLanguage = MutableStateFlow(repository.loadAppLanguage())
+    val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
+
     private val _exportBusy = MutableStateFlow(false)
     val exportBusy: StateFlow<Boolean> = _exportBusy.asStateFlow()
 
@@ -172,6 +178,13 @@ class YakitateViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val recentFasts: StateFlow<List<FastingSessionEntity>> = repository.observeRecentFasts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val mensaFoods: StateFlow<List<FoodItemEntity>> = repository.observeMensaFoods()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val previousFoods: StateFlow<List<PreviousFoodMatch>> = repository.observeRecentLogsForHistory()
+        .map { logs -> PreviousMealMatcher.buildHistory(logs) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val weightEntries: StateFlow<List<WeightEntryEntity>> = repository.observeWeightEntries()
@@ -665,6 +678,56 @@ class YakitateViewModel(
     fun selectOutfit(outfit: CompanionOutfit) {
         _selectedOutfit.value = outfit
         repository.saveSelectedOutfit(outfit)
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        _appLanguage.value = language
+        repository.saveAppLanguage(language)
+    }
+
+    fun logMensaTray(items: List<FoodItemEntity>, mealSlot: MealSlot) {
+        if (items.isEmpty()) return
+        viewModelScope.launch {
+            val dateIso = _selectedDate.value.toString()
+            items.forEach { food ->
+                val grams = food.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
+                repository.logFood(
+                    dateIso = dateIso,
+                    mealSlot = mealSlot.name,
+                    food = food,
+                    grams = grams,
+                    origin = "MENSA_TRAY"
+                )
+            }
+            _statusBanner.value = "Logged Mensa tray (${items.size} items) to ${mealSlot.label}"
+        }
+    }
+
+    fun logPreviousFood(match: PreviousFoodMatch, grams: Double, mealSlot: MealSlot) {
+        val g = grams.coerceAtLeast(1.0)
+        val factor = g / 100.0
+        val sodiumMg = match.sodiumMgPer100g * factor
+        val saltG = sodiumMg / 400.0
+        viewModelScope.launch {
+            repository.insertDirectLog(
+                FoodLogEntity(
+                    dateIso = _selectedDate.value.toString(),
+                    mealSlot = mealSlot.name,
+                    foodItemId = null,
+                    name = match.name,
+                    grams = g,
+                    kcal = match.kcalPer100g * factor,
+                    protein = match.proteinPer100g * factor,
+                    carbs = match.carbsPer100g * factor,
+                    fat = match.fatPer100g * factor,
+                    fiber = match.fiberPer100g * factor,
+                    salt = saltG,
+                    sodiumMg = sodiumMg,
+                    entryOrigin = "PREVIOUS_REUSE"
+                )
+            )
+            _statusBanner.value = "Reused ${match.name} (${g.toInt()} g) in ${mealSlot.label}"
+        }
     }
 
     fun exportCsvToUri(context: Context, uri: Uri) {

@@ -87,4 +87,36 @@ class BakeryCompanionEngineTest {
         assertTrue(status.badgeLabel.contains("Hydrating"))
         assertTrue(status.message.contains("250 ml"))
     }
+
+    @Test
+    fun evaluateDailyCompanionSupportsItalianLocalization() {
+        val goal = DailyGoalEntity(kcalTarget = 2000, proteinTarget = 140, fiberTarget = 28, waterTargetMl = 2000)
+        val streak = StreakStats(currentStreak = 4, bestStreak = 4, totalLoggedDays = 4)
+
+        val readyIt = BakeryCompanionEngine.evaluateDailyCompanion(
+            totalKcal = 0.0,
+            totalProtein = 0.0,
+            totalFiber = 0.0,
+            totalSodiumMg = 0.0,
+            waterMl = 0,
+            goal = goal,
+            streak = streak,
+            isItalian = true
+        )
+        assertEquals("Forno in riscaldamento", readyIt.moodTitle)
+        assertTrue(readyIt.badgeLabel.startsWith("Pronto"))
+
+        val scoredIt = BakeryCompanionEngine.evaluateDailyCompanion(
+            totalKcal = 1950.0,
+            totalProtein = 145.0,
+            totalFiber = 28.0,
+            totalSodiumMg = 1600.0,
+            waterMl = 2000,
+            goal = goal,
+            streak = streak,
+            isItalian = true
+        )
+        assertEquals("Crosta Dorata!", scoredIt.moodTitle)
+        assertTrue(scoredIt.badgeLabel.startsWith("Punteggio"))
+    }
 }

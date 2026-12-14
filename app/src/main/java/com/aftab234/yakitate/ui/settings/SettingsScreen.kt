@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +35,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,8 +67,11 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.ui.i18n.AppLanguage
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import java.time.LocalDate
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     dailyGoal: DailyGoalEntity,
@@ -77,6 +83,8 @@ fun SettingsScreen(
     updateCheckBusy: Boolean,
     updateStatusText: String,
     availableUpdate: AppUpdateInfo?,
+    appLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onSaveDailyGoal: (DailyGoalEntity) -> Unit,
     onUpdateProviders: (List<ProviderConfig>) -> Unit,
     onImportBundleUri: (android.net.Uri) -> Unit,
@@ -86,6 +94,7 @@ fun SettingsScreen(
     onCheckForUpdates: () -> Unit,
     onDownloadUpdate: (AppUpdateInfo) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var kcalStr by remember(dailyGoal) { mutableStateOf(dailyGoal.kcalTarget.toString()) }
     var proteinStr by remember(dailyGoal) { mutableStateOf(dailyGoal.proteinTarget.toString()) }
     var carbsStr by remember(dailyGoal) { mutableStateOf(dailyGoal.carbsTarget.toString()) }
@@ -160,7 +169,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            "Freshly Baked Calorie & Macro Tracker",
+                            s.diarySubtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                         )
@@ -202,7 +211,35 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Daily Macro & Wellness Goals", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(s.appLanguageTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        s.appLanguageHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppLanguage.entries.forEach { lang ->
+                            val chipLabel = if (s.isItalian) lang.labelIt else lang.labelEn
+                            FilterChip(
+                                selected = appLanguage == lang,
+                                onClick = { onSelectLanguage(lang) },
+                                label = { Text(chipLabel) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(s.dailyTargetsTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = kcalStr,
@@ -292,7 +329,7 @@ fun SettingsScreen(
                             )
                         }
                     ) {
-                        Text("Save Goals")
+                        Text(s.saveTargetsBtn)
                     }
                 }
             }
@@ -377,9 +414,13 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Export & Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(s.exportBackupTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Export your complete meal history, macros, sodium & vitamins as CSV, or save a full portable JSON backup (meals, water, weight, recipes & custom pantry).",
+                        if (s.isItalian) {
+                            "Esporta lo storico pasti, macro, sodio e vitamine in CSV oppure salva un backup JSON completo (pasti, acqua, peso, ricette e dispensa)."
+                        } else {
+                            "Export your complete meal history, macros, sodium & vitamins as CSV, or save a full portable JSON backup (meals, water, weight, recipes & custom pantry)."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -390,7 +431,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (exportBusy) "Exporting…" else "Export Meal History (.csv)")
+                        Text(if (exportBusy) "Exporting…" else s.exportCsvBtn)
                     }
                     OutlinedButton(
                         enabled = !exportBusy,
@@ -399,7 +440,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Export Full Backup (.json)")
+                        Text(s.exportJsonBtn)
                     }
                 }
             }
@@ -448,7 +489,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("App Version & Updates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(s.appVersionUpdatesTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         "Yakitate v${BuildConfig.VERSION_NAME} • $updateStatusText",
                         style = MaterialTheme.typography.bodyMedium,
@@ -464,7 +505,7 @@ fun SettingsScreen(
                             enabled = !updateCheckBusy,
                             onClick = onCheckForUpdates
                         ) {
-                            Text(if (updateCheckBusy) "Checking…" else "Check for Updates")
+                            Text(if (updateCheckBusy) s.checkingUpdates else s.checkForUpdatesBtn)
                         }
                         if (availableUpdate != null) {
                             Button(onClick = { onDownloadUpdate(availableUpdate) }) {

@@ -94,9 +94,12 @@ import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.domain.ocr.TextElementBox
+import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.ui.LabelVerificationContext
 import com.aftab234.yakitate.ui.ScanMode
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
+import com.aftab234.yakitate.ui.i18n.localizedLabel
 import com.aftab234.yakitate.ui.theme.BakeryGold
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -118,6 +121,7 @@ fun ScannerScreen(
     plateResult: PlateVisionResult?,
     plateError: String?,
     lastPlateJpeg: ByteArray?,
+    previousFoods: List<PreviousFoodMatch>,
     hasReadyVisionProvider: Boolean,
     defaultMealSlot: MealSlot,
     onSelectScanMode: (ScanMode) -> Unit,
@@ -137,6 +141,7 @@ fun ScannerScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val s = LocalAppStrings.current
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -249,7 +254,7 @@ fun ScannerScreen(
                 FilterChip(
                     selected = scanMode == mode,
                     onClick = { onSelectScanMode(mode) },
-                    label = { Text(mode.label) }
+                    label = { Text(mode.localizedLabel(s)) }
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -387,11 +392,11 @@ fun ScannerScreen(
                         modifier = Modifier.size(144.dp)
                     )
                     Text(
-                        "Camera permission is needed for live scanning. You can also pick a photo from your gallery.",
+                        s.cameraPermissionNeeded,
                         color = Color(0xFFFFF5E8)
                     )
                     Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                        Text("Grant Camera Permission")
+                        Text(s.grantCameraPermission)
                     }
                 }
             }
@@ -422,13 +427,14 @@ fun ScannerScreen(
                         CircularProgressIndicator(color = Color.White)
                         Text(
                             when {
-                                plateCapturing -> "Capturing plate photo..."
+                                plateCapturing -> s.capturingPlate
                                 plateBusy -> {
                                     val kb = ((lastPlateJpeg?.size ?: 0) / 1024).coerceAtLeast(1)
-                                    "Sending captured photo ($kb KB) to Vision AI..."
+                                    if (s.isItalian) "Invio foto ($kb KB) a Vision AI..."
+                                    else "Sending captured photo ($kb KB) to Vision AI..."
                                 }
-                                ocrBusy -> "Reading nutrition table offline..."
-                                else -> "Looking up barcode..."
+                                ocrBusy -> s.readingLabelOffline
+                                else -> s.lookingUpBarcode
                             },
                             color = Color.White
                         )
@@ -486,7 +492,7 @@ fun ScannerScreen(
                 OutlinedButton(onClick = { galleryLauncher.launch("image/*") }) {
                     Icon(Icons.Default.PhotoLibrary, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Gallery")
+                    Text(s.galleryBtn)
                 }
 
                 when (scanMode) {
@@ -497,7 +503,7 @@ fun ScannerScreen(
                         ) {
                             Icon(Icons.Default.Edit, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Enter Barcode")
+                            Text(s.enterBarcodeBtn)
                         }
                     }
 
@@ -544,10 +550,10 @@ fun ScannerScreen(
                         ) {
                             Icon(Icons.Default.CameraAlt, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Capture Label")
+                            Text(s.captureLabelBtn)
                         }
                         OutlinedButton(onClick = { onOpenBlankLabelVerify(pendingBarcodeForOcr) }) {
-                            Text("Manual")
+                            Text(s.manualBtn)
                         }
                     }
 
@@ -583,7 +589,7 @@ fun ScannerScreen(
                         ) {
                             Icon(Icons.Default.CameraAlt, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Scan Plate")
+                            Text(s.scanPlateBtn)
                         }
                     }
                 }
@@ -613,18 +619,18 @@ fun ScannerScreen(
     missingBarcodePrompt?.let { missingCode ->
         AlertDialog(
             onDismissRequest = onDismissBarcodeDialogs,
-            title = { Text("Barcode Not Found") },
+            title = { Text(s.barcodeNotFoundTitle) },
             text = {
                 Text("Barcode $missingCode wasn't in your local DB or Open Food Facts. Scan the nutrition label with offline OCR to add it permanently to your Verified Pantry!")
             },
             confirmButton = {
                 Button(onClick = { onSwitchToOcrForMissingBarcode(missingCode) }) {
-                    Text("Scan Nutrition Label")
+                    Text(s.scanNutritionLabelBtn)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { onOpenBlankLabelVerify(missingCode) }) {
-                    Text("Enter Manually")
+                    Text(s.enterManuallyBtn)
                 }
             }
         )
@@ -644,6 +650,7 @@ fun ScannerScreen(
             result = result,
             defaultMealSlot = defaultMealSlot,
             capturedPreview = platePreviewBitmap,
+            previousFoods = previousFoods,
             onDismiss = onDismissPlateDialogs,
             onConfirmLog = onLogPlateItems
         )
@@ -652,7 +659,7 @@ fun ScannerScreen(
     plateError?.let { err ->
         AlertDialog(
             onDismissRequest = onDismissPlateDialogs,
-            title = { Text("Plate Vision Error") },
+            title = { Text(s.plateVisionErrorTitle) },
             text = {
                 Column(
                     modifier = Modifier
@@ -671,7 +678,7 @@ fun ScannerScreen(
                                 .clip(RoundedCornerShape(12.dp))
                         )
                         Text(
-                            "Captured photo sent to provider",
+                            if (s.isItalian) "Foto acquisita inviata al provider" else "Captured photo sent to provider",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -684,11 +691,11 @@ fun ScannerScreen(
                     onDismissPlateDialogs()
                     onOpenVisionSettings()
                 }) {
-                    Text("Open Vision Settings")
+                    Text(s.openAiSettingsBtn)
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissPlateDialogs) { Text("Close") }
+                TextButton(onClick = onDismissPlateDialogs) { Text(s.close) }
             }
         )
     }

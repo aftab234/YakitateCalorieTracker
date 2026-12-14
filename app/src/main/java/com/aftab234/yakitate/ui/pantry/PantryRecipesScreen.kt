@@ -67,7 +67,9 @@ import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.MacroChipRow
+import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -149,7 +151,6 @@ private enum class BakerySubFilter(val label: String) {
 private enum class RecipeCategoryFilter(val label: String) {
     ALL("All"),
     BOLOGNA("Bologna"),
-    BOLOGNA_CANTEENS("UniBo Canteens"),
     ODIA("Odia"),
     BENGALI("Bengali"),
     BIHARI("Bihari"),
@@ -193,10 +194,12 @@ fun PantryRecipesScreen(
     verifiedOnly: Boolean,
     foods: List<FoodItemEntity>,
     recipes: List<RecipeWithIngredients>,
+    mensaFoods: List<FoodItemEntity>,
     defaultMealSlot: MealSlot,
     onSearchQueryChange: (String) -> Unit,
     onVerifiedOnlyChange: (Boolean) -> Unit,
     onLogFood: (FoodItemEntity, Double, MealSlot, String) -> Unit,
+    onLogMensaTray: (List<FoodItemEntity>, MealSlot) -> Unit,
     onSaveFood: (FoodItemEntity) -> Unit,
     onDeleteFood: (FoodItemEntity) -> Unit,
     onVerifyFoodViaOcr: (FoodItemEntity) -> Unit,
@@ -206,6 +209,7 @@ fun PantryRecipesScreen(
     onImportRecipeUrl: suspend (String) -> Result<ImportedRecipeDraft>,
     onParsePastedRecipe: suspend (String, Double, String) -> ImportedRecipeDraft
 ) {
+    val s = LocalAppStrings.current
     var selectedTab by remember { mutableIntStateOf(0) }
     var foodCuisineFilter by remember { mutableStateOf(FoodCuisineFilter.ALL) }
     var canteenCourseFilter by remember { mutableStateOf(CanteenCourseFilter.ALL) }
@@ -215,6 +219,7 @@ fun PantryRecipesScreen(
     var selectedFoodForLog by remember { mutableStateOf<FoodItemEntity?>(null) }
     var showCreateFoodDialog by remember { mutableStateOf(false) }
     var showCreateRecipeDialog by remember { mutableStateOf(false) }
+    var showMensaTrayDialog by remember { mutableStateOf(false) }
     var selectedRecipeForLog by remember { mutableStateOf<RecipeWithIngredients?>(null) }
 
     val displayedFoods = remember(foods, foodCuisineFilter, canteenCourseFilter, bakerySubFilter) {
@@ -282,8 +287,7 @@ fun PantryRecipesScreen(
             val cat = recipeCategoryLabel(rw.recipe.notes)
             val matchesCat = when (recipeCategoryFilter) {
                 RecipeCategoryFilter.ALL -> true
-                RecipeCategoryFilter.BOLOGNA -> cat == "Bologna" || cat == "UniBo Canteens"
-                RecipeCategoryFilter.BOLOGNA_CANTEENS -> cat == "UniBo Canteens"
+                RecipeCategoryFilter.BOLOGNA -> cat == "Bologna"
                 RecipeCategoryFilter.ODIA -> cat == "Odia"
                 RecipeCategoryFilter.BENGALI -> cat == "Bengali"
                 RecipeCategoryFilter.BIHARI -> cat == "Bihari"
@@ -320,8 +324,8 @@ fun PantryRecipesScreen(
             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 AnimeHeroHeader(
                     bannerRes = R.drawable.pantry_recipes_banner,
-                    title = "Kitchen & Pantry",
-                    subtitle = "Bologna, UniBo Canteens, Indian & fusion",
+                    title = s.pantryTitle,
+                    subtitle = s.pantrySubtitle,
                     height = 114.dp
                 )
             }
@@ -329,8 +333,8 @@ fun PantryRecipesScreen(
                 selectedTabIndex = selectedTab,
                 containerColor = MaterialTheme.colorScheme.surface
             ) {
-                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Foods & Pantry") })
-                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Recipes (${recipes.size})") })
+                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text(s.tabFoodsPantry) })
+                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("${s.tabRecipes} (${recipes.size})") })
             }
 
             if (selectedTab == 0) {
@@ -344,7 +348,7 @@ fun PantryRecipesScreen(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        label = { Text("Search mensa, tortellini, kebab, matcha, dal…") },
+                        label = { Text(s.searchPantryHint) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -358,7 +362,7 @@ fun PantryRecipesScreen(
                         FilterChip(
                             selected = verifiedOnly,
                             onClick = { onVerifiedOnlyChange(!verifiedOnly) },
-                            label = { Text("Verified Only") }
+                            label = { Text(s.verifiedOnlyChip) }
                         )
                         FoodCuisineFilter.entries.forEach { filter ->
                             FilterChip(
@@ -382,6 +386,29 @@ fun PantryRecipesScreen(
                                     onClick = { canteenCourseFilter = courseFilter },
                                     label = { Text(courseFilter.label) }
                                 )
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    s.mensaBannerInPantry,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Button(onClick = { showMensaTrayDialog = true }) {
+                                    Text(s.buildMensaTrayBtn)
+                                }
                             }
                         }
                     } else if (foodCuisineFilter == FoodCuisineFilter.BAKERY_CAFE) {
@@ -480,7 +507,7 @@ fun PantryRecipesScreen(
                         value = recipeQuery,
                         onValueChange = { recipeQuery = it },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        label = { Text("Search recipes & ingredients") },
+                        label = { Text(s.searchRecipesHint) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -648,6 +675,18 @@ fun PantryRecipesScreen(
             onSave = { recipe, ingredients ->
                 onSaveRecipe(recipe, ingredients)
                 showCreateRecipeDialog = false
+            }
+        )
+    }
+
+    if (showMensaTrayDialog) {
+        MensaTrayBuilderDialog(
+            mensaFoods = mensaFoods,
+            defaultMealSlot = defaultMealSlot,
+            onDismiss = { showMensaTrayDialog = false },
+            onConfirmLogTray = { items, slot ->
+                onLogMensaTray(items, slot)
+                showMensaTrayDialog = false
             }
         )
     }

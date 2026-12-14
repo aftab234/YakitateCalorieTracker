@@ -138,7 +138,7 @@ class CuratedAssetsTest {
         val raw = resolveAsset("curated_recipes.json").readText(Charsets.UTF_8)
         val recipes = json.decodeFromString<List<TestRecipeDto>>(raw)
 
-        assertTrue("Expected at least 34 starter recipes", recipes.size >= 34)
+        assertTrue("Expected at least 29 starter recipes", recipes.size >= 29)
         val names = recipes.map { it.name.trim() }
         assertEquals("Duplicate recipe names found", names.size, names.toSet().size)
 
@@ -151,7 +151,7 @@ class CuratedAssetsTest {
         val northIndianRecipes = recipes.count { it.notes.startsWith("[North Indian]") }
         val fusionRecipes = recipes.count { it.notes.startsWith("[Indian-Italian]") }
         assertTrue("Expected >= 6 Bologna recipes", bolognaRecipes >= 6)
-        assertTrue("Expected >= 5 Bologna Canteen recipes", bolognaCanteenRecipes >= 5)
+        assertEquals("Mensa combos should live in Mensa Tray Builder, not recipes", 0, bolognaCanteenRecipes)
         assertTrue("Expected >= 5 Indian recipes", indianRecipes >= 5)
         assertTrue("Expected >= 3 Odia recipes", odiaRecipes >= 3)
         assertTrue("Expected >= 2 Bengali recipes", bengaliRecipes >= 2)
@@ -162,6 +162,7 @@ class CuratedAssetsTest {
         recipes.forEach { r ->
             assertTrue("Recipe ${r.name} must have servings > 0", r.servings > 0)
             assertTrue("Recipe ${r.name} must have ingredients", r.ingredients.isNotEmpty())
+            assertTrue("Unexpected 'half bread' note in ${r.name}", !r.notes.lowercase().contains("half bread"))
             r.ingredients.forEach { ing ->
                 assertTrue("Unexpected 'in panino' in ${ing.name}", !ing.name.lowercase().contains("in panino"))
                 assertTrue("Ingredient ${ing.name} grams must be > 0", ing.grams > 0)

@@ -142,23 +142,32 @@ object BakeryCompanionEngine {
         totalSodiumMg: Double,
         waterMl: Int,
         goal: DailyGoalEntity,
-        streak: StreakStats
+        streak: StreakStats,
+        isItalian: Boolean = false
     ): CompanionStatus {
         if (totalKcal <= 0.0) {
             val streakPart = if (streak.currentStreak > 0) " • 🔥 ${streak.currentStreak}d" else ""
             return if (waterMl > 0) {
                 CompanionStatus(
                     balanceScore = 0,
-                    moodTitle = "Hydration Started!",
-                    message = "$waterMl ml logged so far — scan, search, or describe your first meal to start today's bake.",
-                    badgeLabel = "Hydrating$streakPart"
+                    moodTitle = if (isItalian) "Idratazione avviata!" else "Hydration Started!",
+                    message = if (isItalian) {
+                        "$waterMl ml registrati — scansiona, cerca o descrivi il primo pasto."
+                    } else {
+                        "$waterMl ml logged so far — scan, search, or describe your first meal to start today's bake."
+                    },
+                    badgeLabel = if (isItalian) "Idratazione$streakPart" else "Hydrating$streakPart"
                 )
             } else {
                 CompanionStatus(
                     balanceScore = 0,
-                    moodTitle = "Oven warming up",
-                    message = "Scan a barcode, search foods, or describe a meal to start today's bake.",
-                    badgeLabel = "Ready$streakPart"
+                    moodTitle = if (isItalian) "Forno in riscaldamento" else "Oven warming up",
+                    message = if (isItalian) {
+                        "Scansiona un codice, cerca un cibo o descrivi il pasto per iniziare."
+                    } else {
+                        "Scan a barcode, search foods, or describe a meal to start today's bake."
+                    },
+                    badgeLabel = if (isItalian) "Pronto$streakPart" else "Ready$streakPart"
                 )
             }
         }
@@ -183,23 +192,39 @@ object BakeryCompanionEngine {
                 sodiumPenalty
             ).roundToInt().coerceIn(5, 100)
 
-        val (moodTitle, message) = when {
-            rawScore >= 85 -> "Golden Crust!" to buildString {
-                append("Great protein (${totalProtein.roundToInt()}g)")
-                if (totalFiber >= 20.0) append(" & fiber (${totalFiber.roundToInt()}g)")
-                append(" today!")
+        val (moodTitle, message) = if (isItalian) {
+            when {
+                rawScore >= 85 -> "Crosta Dorata!" to buildString {
+                    append("Ottime proteine (${totalProtein.roundToInt()}g)")
+                    if (totalFiber >= 20.0) append(" e fibre (${totalFiber.roundToInt()}g)")
+                    append(" oggi!")
+                }
+                kcalRatio > 1.15 -> "Porzione Abbondante" to "Calorie un po' sopra il target: uno spuntino leggero o una passeggiata aiutano."
+                proteinPct < 0.55 -> "Servono più Proteine" to "Aggiungi yogurt greco, uova, pollo, paneer o trota/legumi in Mensa (${goal.proteinTarget}g target)."
+                totalSodiumMg > 2300.0 -> "Attenzione al Sodio" to "Sodio oltre ${totalSodiumMg.roundToInt()} mg oggi: bevi più acqua (${waterMl} ml finora)."
+                waterPct < 0.4 -> "Resta Idratato" to "Macro stabili! Tocca +250 ml per tenere il passo con l'acqua."
+                else -> "Lievitazione Perfetta" to "Bilancio equilibrato finora — continua a registrare pasti e acqua."
             }
-            kcalRatio > 1.15 -> "Hearty Portion" to "Calories ran a bit above target—a lighter snack or evening walk helps balance."
-            proteinPct < 0.55 -> "Protein Boost Helpful" to "Add Greek yogurt, eggs, chicken, paneer, or Mensa trota/legumi to hit ${goal.proteinTarget}g."
-            totalSodiumMg > 2300.0 -> "Watch Sodium" to "Sodium passed ${totalSodiumMg.roundToInt()} mg today—pair meals with extra water (${waterMl} ml so far)."
-            waterPct < 0.4 -> "Stay Hydrated" to "Macros look steady! Tap +250 ml water to keep hydration on pace."
-            else -> "Rising Smoothly" to "Balanced intake so far—keep logging meals & water to finish strong."
+        } else {
+            when {
+                rawScore >= 85 -> "Golden Crust!" to buildString {
+                    append("Great protein (${totalProtein.roundToInt()}g)")
+                    if (totalFiber >= 20.0) append(" & fiber (${totalFiber.roundToInt()}g)")
+                    append(" today!")
+                }
+                kcalRatio > 1.15 -> "Hearty Portion" to "Calories ran a bit above target—a lighter snack or evening walk helps balance."
+                proteinPct < 0.55 -> "Protein Boost Helpful" to "Add Greek yogurt, eggs, chicken, paneer, or Mensa trota/legumi to hit ${goal.proteinTarget}g."
+                totalSodiumMg > 2300.0 -> "Watch Sodium" to "Sodium passed ${totalSodiumMg.roundToInt()} mg today—pair meals with extra water (${waterMl} ml so far)."
+                waterPct < 0.4 -> "Stay Hydrated" to "Macros look steady! Tap +250 ml water to keep hydration on pace."
+                else -> "Rising Smoothly" to "Balanced intake so far—keep logging meals & water to finish strong."
+            }
         }
 
+        val scoreWord = if (isItalian) "Punteggio" else "Score"
         val badgeLabel = if (streak.currentStreak > 0) {
-            "Score $rawScore • 🔥 ${streak.currentStreak}d"
+            "$scoreWord $rawScore • 🔥 ${streak.currentStreak}d"
         } else {
-            "Score $rawScore"
+            "$scoreWord $rawScore"
         }
 
         return CompanionStatus(
@@ -212,7 +237,8 @@ object BakeryCompanionEngine {
 
     fun computeInsights(
         summaries: List<DailySummaryRow>,
-        goal: DailyGoalEntity
+        goal: DailyGoalEntity,
+        isItalian: Boolean = false
     ): PeriodInsights {
         val activeDays = summaries.filter { it.mealCount > 0 || it.totalKcal > 0.0 }
         if (activeDays.isEmpty()) {
@@ -226,7 +252,13 @@ object BakeryCompanionEngine {
                 avgSodiumMg = 0.0,
                 goalHitDays = 0,
                 bestDayIso = null,
-                tips = listOf("Log a few days of meals to unlock weekly macro, fiber, and sodium insights.")
+                tips = listOf(
+                    if (isItalian) {
+                        "Registra qualche giorno di pasti per sbloccare statistiche su macro, fibre e sodio."
+                    } else {
+                        "Log a few days of meals to unlock weekly macro, fiber, and sodium insights."
+                    }
+                )
             )
         }
 
@@ -252,19 +284,55 @@ object BakeryCompanionEngine {
 
         val tips = buildList {
             if (avgProtein >= goal.proteinTarget * 0.9) {
-                add("Protein consistency is strong (${avgProtein.roundToInt()} g/day vs ${goal.proteinTarget} g target).")
+                add(
+                    if (isItalian) {
+                        "Ottima costanza proteica (${avgProtein.roundToInt()} g/giorno vs ${goal.proteinTarget} g target)."
+                    } else {
+                        "Protein consistency is strong (${avgProtein.roundToInt()} g/day vs ${goal.proteinTarget} g target)."
+                    }
+                )
             } else {
-                add("Average protein is ${avgProtein.roundToInt()} g/day — consider adding Skyr, fiocchi di latte, dal, or Mensa secondi.")
+                add(
+                    if (isItalian) {
+                        "Media proteine ${avgProtein.roundToInt()} g/giorno — prova ad aggiungere Skyr, fiocchi di latte, dal o secondi Mensa."
+                    } else {
+                        "Average protein is ${avgProtein.roundToInt()} g/day — consider adding Skyr, fiocchi di latte, dal, or Mensa secondi."
+                    }
+                )
             }
             if (avgFiber < goal.fiberTarget * 0.75) {
-                add("Fiber averages ${avgFiber.roundToInt()} g/day — Mensa contorni (verza, misto legumi, broccoli) or whole-wheat roti can lift this.")
+                add(
+                    if (isItalian) {
+                        "Media fibre ${avgFiber.roundToInt()} g/giorno — i contorni Mensa (verza, misto legumi, broccoli) o roti integrale aiutano."
+                    } else {
+                        "Fiber averages ${avgFiber.roundToInt()} g/day — Mensa contorni (verza, misto legumi, broccoli) or whole-wheat roti can lift this."
+                    }
+                )
             } else {
-                add("Great fiber habit (${avgFiber.roundToInt()} g/day).")
+                add(
+                    if (isItalian) {
+                        "Ottima abitudine per le fibre (${avgFiber.roundToInt()} g/giorno)."
+                    } else {
+                        "Great fiber habit (${avgFiber.roundToInt()} g/day)."
+                    }
+                )
             }
             if (avgSodium > 2300.0) {
-                add("Tracked sodium averages ${avgSodium.roundToInt()} mg/day (above 2,300 mg reference).")
+                add(
+                    if (isItalian) {
+                        "Sodio medio tracciato: ${avgSodium.roundToInt()} mg/giorno (oltre la soglia di 2.300 mg)."
+                    } else {
+                        "Tracked sodium averages ${avgSodium.roundToInt()} mg/day (above 2,300 mg reference)."
+                    }
+                )
             } else if (avgSodium > 0.0) {
-                add("Tracked sodium stays balanced at ${avgSodium.roundToInt()} mg/day.")
+                add(
+                    if (isItalian) {
+                        "Sodio medio equilibrato a ${avgSodium.roundToInt()} mg/giorno."
+                    } else {
+                        "Tracked sodium stays balanced at ${avgSodium.roundToInt()} mg/day."
+                    }
+                )
             }
         }
 

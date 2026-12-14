@@ -104,6 +104,7 @@ class CuratedFoodSeeder(
         val assetList = context.assets.list("")?.toSet().orEmpty()
         if (!assetList.contains("curated_recipes.json")) return
 
+        dao.deleteCuratedMensaRecipes()
         val raw = context.assets.open("curated_recipes.json").bufferedReader().use { it.readText() }
         val recipes = json.decodeFromString<List<CuratedRecipeDto>>(raw)
         val existingNames = dao.getAllRecipeNames().toHashSet()
@@ -139,6 +140,6 @@ class CuratedFoodSeeder(
 
     companion object {
         private const val PREF_RECIPES_VERSION = "curated_recipes_seed_version"
-        private const val CURRENT_RECIPES_VERSION = 4
+        private const val CURRENT_RECIPES_VERSION = 5
     }
 }

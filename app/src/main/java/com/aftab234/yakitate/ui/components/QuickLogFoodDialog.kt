@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
+import com.aftab234.yakitate.ui.i18n.localizedLabel
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -45,6 +47,7 @@ fun QuickLogFoodDialog(
     onVerifyLabel: (() -> Unit)? = null,
     onConfirmLog: (grams: Double, mealSlot: MealSlot) -> Unit
 ) {
+    val s = LocalAppStrings.current
     val defaultGrams = food.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
     var grams by remember { mutableDoubleStateOf(defaultGrams) }
     var gramsText by remember { mutableStateOf(defaultGrams.roundToInt().toString()) }
@@ -94,7 +97,7 @@ fun QuickLogFoodDialog(
                             if (parsed >= 0.0) grams = parsed
                         }
                     },
-                    label = { Text("Portion (g / ml)") },
+                    label = { Text(s.portionGramsLabel) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -122,13 +125,13 @@ fun QuickLogFoodDialog(
                     }
                 }
 
-                Text("Meal", style = MaterialTheme.typography.labelMedium)
+                Text(s.mealLabel, style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MealSlot.entries.forEach { slot ->
                         FilterChip(
                             selected = mealSlot == slot,
                             onClick = { mealSlot = slot },
-                            label = { Text(slot.label) }
+                            label = { Text(slot.localizedLabel(s)) }
                         )
                     }
                 }
@@ -139,10 +142,14 @@ fun QuickLogFoodDialog(
                         onClick = onVerifyLabel,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
+                        val verifyLabel = if (s.isItalian) {
+                            if (food.isVerifiedPantry) "Ri-verifica Etichetta via OCR"
+                            else "Verifica / Correggi Etichetta via OCR"
+                        } else {
                             if (food.isVerifiedPantry) "Re-verify Label via OCR"
                             else "Verify / Override Label via OCR"
-                        )
+                        }
+                        Text(verifyLabel)
                     }
                 }
             }
@@ -151,12 +158,12 @@ fun QuickLogFoodDialog(
             Button(
                 onClick = { onConfirmLog(grams.coerceAtLeast(1.0), mealSlot) }
             ) {
-                Text("Log ${(food.kcalPer100g * ratio).roundToInt()} kcal")
+                Text("${s.logKcalPrefix} ${(food.kcalPer100g * ratio).roundToInt()} kcal")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(s.cancel)
             }
         }
     )
