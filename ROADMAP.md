@@ -4,6 +4,13 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.6.1`
+- **🍽️ Meal Planner Role Fix (`PantryMealPlanner`):** Strictly separates savory protein mains, rice/pasta/grain bases, and veg sides (never putting bread loaves/pretzels in Lunch/Dinner entrees).
+- **🥐 Bologna `Cornetto / Brioche` Naming:** Updated all 6 bar/bakery cornetto entries & recipe with clean local Bologna terminology (`Cornetto / Brioche`) via in-place DB migration.
+- **📐 Dialog & Wardrobe Wrap Polish:** Replaced cramped dialog `TabRow`s (fixing `"Wardrob\ne"`) with clean single-line segmented pill tabs across **Companion**, **Quick Log**, **Calendar**, **Mensa Builder**, and **Pantry**.
+
+---
+
 ## ✅ Shipped in `v1.6.0`
 - **🤖 Auto-Guess Mensa Tray (Vision AI Photo + Built-in Bilingual Matcher):** Auto-fill **Menu Completo / Ridotto** + bread & **Yogurt Vipiteno Bianco / alla Frutta** from a tray photo or free-text list, plus multi-line UI truncation fixes.
 - **📱 Home-Screen Android Widget:** Remaining kcal, protein & water progress, `+250 ml` button, **Scan** & **Mensa** launcher shortcuts.

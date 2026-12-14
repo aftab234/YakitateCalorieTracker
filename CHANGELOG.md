@@ -4,6 +4,13 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.6.1` — Meal Planner Category Fix, Wardrobe & Dialog Wrap Polish + Bologna `Cornetto / Brioche`
+- **Pantry & Macro Meal Planner Fix (`PantryMealPlanner`):** Fixed cuisine and role filtering so Lunch and Dinner plates strictly pair savory protein dishes + pasta/rice/grain mains + vegetable sides (never picking Lidl/forno bread loaves like *Baguette* or *Brezel* as main entrees), and formatted **Meal Planner** macro rows cleanly without clipping.
+- **Bologna `Cornetto / Brioche` Local Terminology (`curated_foods.json` + `curated_recipes.json` + `CuratedFoodSeeder`):** Renamed all 6 *Cornetto* bar/forno entries to **`Cornetto / Brioche`** (e.g., *Cornetto / Brioche alla Crema / Cioccolato*, *Cornetto / Brioche Vuota*, *Cornetto / Brioche Integrale al Miele*) plus updated **Bologna Bar Breakfast** with automatic in-place Room DB migration (`CURRENT_RECIPES_VERSION = 6`).
+- **Wardrobe Tab & Narrow-Dialog UI Audit (`ProgressInsightsDialog`, `QuickAddDialog`, `CalendarOverviewDialog`, `MensaTrayBuilderDialog`, `PantryRecipesScreen`):** Replaced cramped `TabRow`s inside dialogs (eliminating `"Wardrob\ne"` mid-word wrapping) with crisp single-line pill tabs, converted narrow legend/chip rows to `FlowRow`, and added single-line ellipsis safety on action buttons.
+
+---
+
 ## `v1.6.0` — Home Widget, WorkManager Reminders, Saved Presets, Meal Planner, Trends PDF, Hybrid Mensa Tray Guesser & Custom Wardrobe Avatars
 - **Auto-Guess Mensa Tray (BYOK Vision AI Photo + Built-in Offline Matcher) + UI Readability Fixes (`MensaTrayMatcher`):** Inside **Create Your Mensa Menu**, snap/pick a photo of your Mensa tray to let your configured Vision AI match every plate, bread roll, and yogurt cup to the official UniBo menu, or type dishes (*e.g. `lentil pasta, trout, broccoli, whole bread, plain yogurt`*) for instant bilingual offline matching. Also fixed single-line text truncations across Yogurt extras (`Bianco` vs `alla Frutta` clearly displayed), Reuse History, Action Tiles, Companion Card, Calendar title, and Top Contributors.
 - **1. Home-Screen Android Widget (`YakitateWidgetProvider`):** Resizable Material-palette home widget showing remaining calories, progress bar, protein & water intake, your active baker outfit avatar, and 3 quick actions (`+250 ml` water toggle, **Scan**, **Mensa** Tray Builder).

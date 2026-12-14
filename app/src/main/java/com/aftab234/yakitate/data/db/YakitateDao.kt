@@ -55,6 +55,9 @@ interface YakitateDao {
     @Query("UPDATE recipe_ingredients SET ingredientName = :newName WHERE ingredientName = :oldName")
     suspend fun renameRecipeIngredient(oldName: String, newName: String)
 
+    @Query("UPDATE recipes SET name = :newName WHERE name = :oldName")
+    suspend fun renameRecipe(oldName: String, newName: String)
+
     @Query("SELECT COUNT(*) FROM food_items")
     suspend fun countAllFoods(): Int
 

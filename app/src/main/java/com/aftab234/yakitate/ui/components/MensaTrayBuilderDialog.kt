@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -315,6 +316,7 @@ fun MensaTrayBuilderDialog(
                             ) {
                                 OutlinedButton(
                                     enabled = hasReadyAiProvider && !guessBusy,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                     onClick = {
                                         val dir = File(context.cacheDir, "tray_photos").apply { mkdirs() }
                                         val file = File(dir, "tray_${System.currentTimeMillis()}.jpg")
@@ -330,10 +332,11 @@ fun MensaTrayBuilderDialog(
                                 ) {
                                     Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text(s.guessTrayPhotoCameraBtn, maxLines = 2)
+                                    Text(s.guessTrayPhotoCameraBtn, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                                 OutlinedButton(
                                     enabled = hasReadyAiProvider && !guessBusy,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                                     onClick = {
                                         galleryLauncher.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -343,7 +346,7 @@ fun MensaTrayBuilderDialog(
                                 ) {
                                     Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text(s.guessTrayPhotoGalleryBtn, maxLines = 2)
+                                    Text(s.guessTrayPhotoGalleryBtn, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             if (!hasReadyAiProvider) {

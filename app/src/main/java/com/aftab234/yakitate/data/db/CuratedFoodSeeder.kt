@@ -70,6 +70,23 @@ class CuratedFoodSeeder(
             newName = "Pane bianco (Mensa UniBo)"
         )
 
+        val cornettoToBriocheRenames = listOf(
+            Triple("Cornetto vuoto", "Cornetto / Brioche Vuota", "1 cornetto / brioche (60 g)"),
+            Triple("Cornetto alla Crema / Cioccolato (Italian Bar)", "Cornetto / Brioche alla Crema / Cioccolato (Italian Bar)", "1 cornetto / brioche (75 g)"),
+            Triple("Cornetto al Pistacchio (Italian Bar)", "Cornetto / Brioche al Pistacchio (Italian Bar)", "1 cornetto / brioche (80 g)"),
+            Triple("Cornetto Integrale al Miele (Bar / Forno)", "Cornetto / Brioche Integrale al Miele (Bar / Forno)", "1 cornetto / brioche (65 g)"),
+            Triple("Cornetto all'Albicocca / Marmellata (Bar / Lidl / In's)", "Cornetto / Brioche all'Albicocca / Marmellata (Bar / Lidl / In's)", "1 cornetto / brioche (75 g)"),
+            Triple("Cornetto Vegano ai Frutti di Bosco (Bar / Forno)", "Cornetto / Brioche Vegana ai Frutti di Bosco (Bar / Forno)", "1 cornetto / brioche (75 g)")
+        )
+        cornettoToBriocheRenames.forEach { (oldName, newName, newServingLabel) ->
+            dao.renameCuratedFood(oldName = oldName, newName = newName, newServingLabel = newServingLabel)
+            dao.renameRecipeIngredient(oldName = oldName, newName = newName)
+        }
+        dao.renameRecipe(
+            oldName = "Bologna Bar Breakfast (Cappuccino & Cornetto)",
+            newName = "Bologna Bar Breakfast (Cappuccino & Cornetto / Brioche)"
+        )
+
         val raw = context.assets.open("curated_foods.json").bufferedReader().use { it.readText() }
         val items = json.decodeFromString<List<CuratedFoodDto>>(raw)
         val existingNames = dao.getCuratedFoodNames().toHashSet()
@@ -140,6 +157,6 @@ class CuratedFoodSeeder(
 
     companion object {
         private const val PREF_RECIPES_VERSION = "curated_recipes_seed_version"
-        private const val CURRENT_RECIPES_VERSION = 5
+        private const val CURRENT_RECIPES_VERSION = 6
     }
 }

@@ -252,7 +252,7 @@ fun PantryRecipesScreen(
                 val isSavory = b == "bakery • savory forno & bar" ||
                     (b == "forno" && "focaccia" in n) ||
                     (b == "bologna" && ("pizza al taglio" in n || "focaccia" in n || "tramezzino" in n || "panino con mortadella" in n))
-                val isSweet = b == "bakery • sweet pastries & cafe" || "cornetto" in n || "torta di riso" in n
+                val isSweet = b == "bakery • sweet pastries & cafe" || "cornetto" in n || "brioche" in n || "torta di riso" in n
                 when (bakerySubFilter) {
                     BakerySubFilter.ALL -> isBread || isSavory || isSweet
                     BakerySubFilter.BREADS -> isBread
@@ -340,8 +340,28 @@ fun PantryRecipesScreen(
                 selectedTabIndex = selectedTab,
                 containerColor = MaterialTheme.colorScheme.surface
             ) {
-                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text(s.tabFoodsPantry) })
-                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("${s.tabRecipes} (${recipes.size})") })
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = {
+                        Text(
+                            s.tabFoodsPantry,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = {
+                        Text(
+                            "${s.tabRecipes} (${recipes.size})",
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
+                )
             }
 
             if (selectedTab == 0) {

@@ -96,7 +96,8 @@ fun MealPlannerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 450.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
@@ -213,23 +214,17 @@ private fun PlannedMealCard(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "$slotLabel • ${meal.totalKcal.roundToInt()} kcal",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    "P ${meal.totalProtein.roundToInt()}g · C ${meal.totalCarbs.roundToInt()}g · F ${meal.totalFat.roundToInt()}g",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                "$slotLabel • ${meal.totalKcal.roundToInt()} kcal",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                "P ${meal.totalProtein.roundToInt()}g · C ${meal.totalCarbs.roundToInt()}g · F ${meal.totalFat.roundToInt()}g",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             meal.items.forEach { p ->
                 Text(
                     "• ${p.food.name.substringBefore(" (")} (${p.grams.roundToInt()} g — ${p.kcal.roundToInt()} kcal)",

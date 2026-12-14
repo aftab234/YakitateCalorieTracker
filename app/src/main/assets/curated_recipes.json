@@ -945,7 +945,7 @@
     ]
   },
   {
-    "name": "Bologna Bar Breakfast (Cappuccino & Cornetto)",
+    "name": "Bologna Bar Breakfast (Cappuccino & Cornetto / Brioche)",
     "servings": 1.0,
     "notes": "[Bologna] Classic Italian morning bar combo under the porticos.",
     "ingredients": [
@@ -959,7 +959,7 @@
         "fiberPer100g": 0.0
       },
       {
-        "name": "Cornetto alla Crema / Cioccolato (Italian Bar)",
+        "name": "Cornetto / Brioche alla Crema / Cioccolato (Italian Bar)",
         "grams": 75.0,
         "kcalPer100g": 362.0,
         "proteinPer100g": 6.4,

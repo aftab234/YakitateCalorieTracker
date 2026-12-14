@@ -317,7 +317,7 @@ object NutrientExtrapolator {
                 Triple(2.8, "Vegetable baseline (~2.8 g/100g)", "Media verdure (~2.8 g/100g)")
             listOf("fruit", "frutt", "mela", "apple", "banana", "berry", "pera", "pear").any { it in l } ->
                 Triple(2.4, "Fruit baseline (~2.4 g/100g)", "Media frutta (~2.4 g/100g)")
-            listOf("pane", "bread", "pasta", "pizza", "focaccia", "piadina", "roti", "pitha", "tortellin", "tagliatell", "cornetto").any { it in l } ->
+            listOf("pane", "bread", "pasta", "pizza", "focaccia", "piadina", "roti", "pitha", "tortellin", "tagliatell", "cornetto", "brioche").any { it in l } ->
                 Triple(2.5, "Bread / pasta / bakery baseline (~2.5 g/100g)", "Media pane / pasta / forno (~2.5 g/100g)")
             carbs >= 12.0 ->
                 Triple((carbs * 0.08).coerceIn(1.2, 4.5), "Estimated ~8% of carbs for mixed carb food", "Stima ~8% dei carboidrati")

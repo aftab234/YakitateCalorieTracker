@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,8 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,6 +61,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
@@ -102,10 +104,35 @@ fun ProgressInsightsDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                TabRow(selectedTabIndex = activeTab) {
-                    Tab(selected = activeTab == 0, onClick = { activeTab = 0 }, text = { Text(s.tabInsights) })
-                    Tab(selected = activeTab == 1, onClick = { activeTab = 1 }, text = { Text(s.tabWeight) })
-                    Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, text = { Text(s.tabWardrobe) })
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(s.tabInsights, s.tabWeight, s.tabWardrobe).forEachIndexed { idx, label ->
+                        val selected = activeTab == idx
+                        Surface(
+                            onClick = { activeTab = idx },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp)
+                            )
+                        }
+                    }
                 }
 
                 Column(
@@ -151,6 +178,7 @@ private enum class ContributorDimension {
     PROTEIN
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InsightsTabContent(
     last30DaysSummaries: List<DailySummaryRow>,
@@ -189,23 +217,21 @@ private fun InsightsTabContent(
         if (uri != null) onExportPdfReportUri?.invoke(uri, daysWindow)
     }
 
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = daysWindow == 7,
-                onClick = { daysWindow = 7 },
-                label = { Text(s.range7Days) }
-            )
-            FilterChip(
-                selected = daysWindow == 30,
-                onClick = { daysWindow = 30 },
-                label = { Text(s.range30Days) }
-            )
-        }
+        FilterChip(
+            selected = daysWindow == 7,
+            onClick = { daysWindow = 7 },
+            label = { Text(s.range7Days) }
+        )
+        FilterChip(
+            selected = daysWindow == 30,
+            onClick = { daysWindow = 30 },
+            label = { Text(s.range30Days) }
+        )
         if (onExportPdfReportUri != null) {
             TextButton(onClick = { pdfLauncher.launch("yakitate-report-${daysWindow}d-${LocalDate.now()}.pdf") }) {
                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))

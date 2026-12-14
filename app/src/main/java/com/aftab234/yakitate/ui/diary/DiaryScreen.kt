@@ -1073,9 +1073,35 @@ private fun QuickAddDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TabRow(selectedTabIndex = modeTab) {
-                    Tab(selected = modeTab == 0, onClick = { modeTab = 0 }, text = { Text(s.tabVoiceSentence) })
-                    Tab(selected = modeTab == 1, onClick = { modeTab = 1 }, text = { Text(s.tabManualMacros) })
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(s.tabVoiceSentence, s.tabManualMacros).forEachIndexed { idx, label ->
+                        val selected = modeTab == idx
+                        Surface(
+                            onClick = { modeTab = idx },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp)
+                            )
+                        }
+                    }
                 }
 
                 if (modeTab == 0) {
