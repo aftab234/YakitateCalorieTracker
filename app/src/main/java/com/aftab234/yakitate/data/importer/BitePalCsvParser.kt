@@ -411,7 +411,8 @@ object BitePalCsvParser {
     }
 
     private fun inferMealSlot(foodType: String, hour: Int): MealSlot = when (foodType) {
-        "snack", "beverage", "drink" -> MealSlot.SNACK
+        "beverage", "drink", "coffee", "tea" -> MealSlot.BEVERAGES
+        "snack" -> MealSlot.SNACK
         else -> when (hour) {
             in 5..10 -> MealSlot.BREAKFAST
             in 11..15 -> MealSlot.LUNCH

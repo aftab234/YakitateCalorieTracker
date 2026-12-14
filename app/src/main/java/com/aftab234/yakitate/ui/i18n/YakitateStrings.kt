@@ -33,6 +33,7 @@ data class YakitateStrings(
     val mealLunch: String,
     val mealDinner: String,
     val mealSnack: String,
+    val mealBeverages: String,
     val scanModeBarcode: String,
     val scanModeLabelOcr: String,
     val scanModePlateAi: String,
@@ -282,6 +283,7 @@ val EnglishStrings = YakitateStrings(
     mealLunch = "Lunch",
     mealDinner = "Dinner",
     mealSnack = "Snack",
+    mealBeverages = "Beverages",
     scanModeBarcode = "Barcode",
     scanModeLabelOcr = "Label OCR",
     scanModePlateAi = "Plate AI",
@@ -519,6 +521,7 @@ val ItalianStrings = YakitateStrings(
     mealLunch = "Pranzo",
     mealDinner = "Cena",
     mealSnack = "Spuntino",
+    mealBeverages = "Bevande",
     scanModeBarcode = "Codice",
     scanModeLabelOcr = "Etichetta OCR",
     scanModePlateAi = "Piatto AI",
@@ -754,6 +757,7 @@ fun MealSlot.localizedLabel(s: YakitateStrings): String = when (this) {
     MealSlot.LUNCH -> s.mealLunch
     MealSlot.DINNER -> s.mealDinner
     MealSlot.SNACK -> s.mealSnack
+    MealSlot.BEVERAGES -> s.mealBeverages
 }
 
 fun ScanMode.localizedLabel(s: YakitateStrings): String = when (this) {

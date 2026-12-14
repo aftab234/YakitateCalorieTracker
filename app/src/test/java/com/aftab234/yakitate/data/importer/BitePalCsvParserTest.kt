@@ -118,4 +118,18 @@ class BitePalCsvParserTest {
         val dRes = BitePalCsvParser.parseDishes(dRows)
         assertEquals("Skyr bianco ad alto contenuto proteico", dRes.entries.first().title)
     }
+
+    @Test
+    fun routesBeverageAndDrinkRowsToBeveragesSlot() {
+        val csv = """
+            dish_id,created_date,log_type,food_type,title,prompts,calories,carbs_g,proteins_g,fats_g,fiber_g,ingredients
+            bev-1,2026-12-14 09:30:00,LABEL,beverage,Cappuccino,[],75,6,3.5,3.5,0,"[{""name"":""cappuccino"",""weight_g"":130,""calories"":75,""caffeine_mg"":65}]"
+            bev-2,2026-12-14 15:00:00,LABEL,drink,Matcha Latte,[],140,15,5,6,1,[]
+        """.trimIndent()
+        val res = BitePalCsvParser.parse(BufferedReader(StringReader(csv)), ZoneId.of("Europe/Rome"))
+        assertEquals(2, res.entries.size)
+        assertEquals(MealSlot.BEVERAGES, res.entries[0].mealSlot)
+        assertEquals(MealSlot.BEVERAGES, res.entries[1].mealSlot)
+        assertEquals(65.0, res.entries[0].extraNutrients["caffeine_mg"] ?: 0.0, 0.01)
+    }
 }

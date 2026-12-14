@@ -87,4 +87,18 @@ class MensaTrayMatcherTest {
         assertEquals(listOf("mystery dessert xyz123"), partial.unmatchedHints)
         assertTrue(partial.extras.any { it.id == 7L })
     }
+
+    @Test
+    fun detectsHalfAndHalfTwoContorniCorrectly() {
+        val guess = MensaTrayMatcher.matchFromFreeText(
+            text = "trout, half broccoli half roasted potatoes, whole wheat bread",
+            mensaFoods = mensaCatalog
+        )
+        assertTrue("Expected isHalfHalfContorno=true", guess.isHalfHalfContorno)
+        assertNotNull(guess.contorno)
+        assertNotNull(guess.secondContorno)
+        val cNames = setOf(guess.contorno!!.id, guess.secondContorno!!.id)
+        assertEquals(setOf(5L, 6L), cNames)
+        assertEquals(MensaTrayMode.RIDOTTO_SECONDO, guess.trayMode)
+    }
 }

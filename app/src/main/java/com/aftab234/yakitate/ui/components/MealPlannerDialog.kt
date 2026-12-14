@@ -78,6 +78,7 @@ fun MealPlannerDialog(
     var mode by remember { mutableStateOf(PlannerMode.REMAINING_TODAY) }
     var cuisine by remember { mutableStateOf(PlannerCuisine.ALL) }
     var seed by remember { mutableIntStateOf(0) }
+    var halfHalfSides by remember { mutableStateOf(false) }
     var excludedText by remember(excludedIngredients) { mutableStateOf(excludedIngredients.joinToString(", ")) }
     val excludedSet = remember(excludedText) {
         excludedText.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
@@ -89,7 +90,7 @@ fun MealPlannerDialog(
         }
     }
 
-    val remainingSuggestions = remember(mode, cuisine, seed, remainingKcal, remainingProtein, pantryFoods, loggedSlots, includeIndian, excludedSet) {
+    val remainingSuggestions = remember(mode, cuisine, seed, remainingKcal, remainingProtein, pantryFoods, loggedSlots, includeIndian, excludedSet, halfHalfSides) {
         if (mode == PlannerMode.REMAINING_TODAY) {
             PantryMealPlanner.suggestForRemainingBudget(
                 remainingKcal = remainingKcal,
@@ -99,14 +100,15 @@ fun MealPlannerDialog(
                 seed = seed,
                 loggedSlots = loggedSlots,
                 includeIndian = includeIndian,
-                excludedIngredients = excludedSet
+                excludedIngredients = excludedSet,
+                halfHalfSides = halfHalfSides
             )
         } else {
             emptyList()
         }
     }
 
-    val multiDayPlan = remember(mode, cuisine, seed, goal, pantryFoods, includeIndian, excludedSet) {
+    val multiDayPlan = remember(mode, cuisine, seed, goal, pantryFoods, includeIndian, excludedSet, halfHalfSides) {
         when (mode) {
             PlannerMode.THREE_DAY -> PantryMealPlanner.generateMultiDayPlan(
                 days = 3,
@@ -115,7 +117,8 @@ fun MealPlannerDialog(
                 cuisine = cuisine,
                 seed = seed,
                 includeIndian = includeIndian,
-                excludedIngredients = excludedSet
+                excludedIngredients = excludedSet,
+                halfHalfSides = halfHalfSides
             )
             PlannerMode.SEVEN_DAY -> PantryMealPlanner.generateMultiDayPlan(
                 days = 7,
@@ -124,7 +127,8 @@ fun MealPlannerDialog(
                 cuisine = cuisine,
                 seed = seed,
                 includeIndian = includeIndian,
-                excludedIngredients = excludedSet
+                excludedIngredients = excludedSet,
+                halfHalfSides = halfHalfSides
             )
             else -> emptyList()
         }
@@ -225,6 +229,25 @@ fun MealPlannerDialog(
                         checked = includeIndian,
                         onCheckedChange = onToggleIncludeIndian
                     )
+                }
+
+                if (mode != PlannerMode.BREAKFAST) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (s.isItalian) "Contorni Metà e Metà (½ + ½)" else "Half & Half Veg Sides (½ + ½)",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = halfHalfSides,
+                            onCheckedChange = { halfHalfSides = it }
+                        )
+                    }
                 }
 
                 OutlinedTextField(

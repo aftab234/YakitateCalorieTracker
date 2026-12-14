@@ -140,7 +140,7 @@ fun ScannerScreen(
     onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot) -> Unit,
     onAnalyzePlateBytes: (ByteArray) -> Unit,
     onDismissPlateDialogs: () -> Unit,
-    onLogPlateItems: (List<PlateEstimateItem>, MealSlot) -> Unit,
+    onLogPlateItems: (List<PlateEstimateItem>, MealSlot, Boolean) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onOpenVisionSettings: () -> Unit
 ) {

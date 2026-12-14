@@ -74,6 +74,7 @@ import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
+import com.aftab234.yakitate.ui.i18n.localizedLabel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -119,50 +120,69 @@ private val globalStreetBrands = setOf(
     "asian bologna"
 )
 
-private enum class FoodCuisineFilter(val label: String) {
-    ALL("All"),
-    BOLOGNA("Bologna"),
-    BOLOGNA_CANTEENS("UniBo Canteens"),
-    BAKERY_CAFE("Bakery & Cafe"),
-    DRINKS("Drinks"),
-    MIDDLE_EASTERN("Kebab / Lebanese"),
-    GREEK("Greek"),
-    ASIAN("Chinese / Asian"),
-    ODIA("Odia"),
-    BENGALI("Bengali"),
-    BIHARI("Bihari"),
-    NORTH_INDIAN("North Indian"),
-    INDIAN("Indian"),
-    INDIAN_ITALIAN("Indian-Italian"),
-    ITALIAN_WHOLE("Italian / Whole")
+private enum class FoodCuisineFilter(val labelEn: String, val labelIt: String) {
+    ALL("All", "Tutto"),
+    BOLOGNA("Bologna", "Bologna"),
+    BOLOGNA_CANTEENS("UniBo Canteens", "Mensa UniBo"),
+    BAKERY_CAFE("Bakery & Cafe", "Forno & Bar"),
+    DRINKS("Drinks", "Bevande"),
+    MIDDLE_EASTERN("Kebab / Lebanese", "Kebab / Libanese"),
+    GREEK("Greek", "Greco"),
+    ASIAN("Chinese / Asian", "Cinese / Asiatico"),
+    ODIA("Odia", "Odia"),
+    BENGALI("Bengali", "Bengalese"),
+    BIHARI("Bihari", "Bihari"),
+    NORTH_INDIAN("North Indian", "Nord India"),
+    INDIAN("Indian", "Indiano"),
+    INDIAN_ITALIAN("Indian-Italian", "Indo-Italiano"),
+    ITALIAN_WHOLE("Italian / Whole", "Italiano / Integrale");
+
+    fun localizedLabel(isItalian: Boolean): String = if (isItalian) labelIt else labelEn
 }
 
-private enum class CanteenCourseFilter(val label: String) {
-    ALL("All Mensa"),
-    PRIMI("Primi Piatti"),
-    SECONDI("Secondi Piatti"),
-    CONTORNI("Contorni"),
-    EXTRA("Pane & Extra")
+private enum class CanteenCourseFilter(val labelEn: String, val labelIt: String) {
+    ALL("All Mensa", "Tutta Mensa"),
+    PRIMI("Primi Piatti", "Primi Piatti"),
+    SECONDI("Secondi Piatti", "Secondi Piatti"),
+    CONTORNI("Contorni", "Contorni"),
+    EXTRA("Pane & Extra", "Pane & Extra");
+
+    fun localizedLabel(isItalian: Boolean): String = if (isItalian) labelIt else labelEn
 }
 
-private enum class BakerySubFilter(val label: String) {
-    ALL("All Bakery"),
-    BREADS("Breads & Rolls"),
-    SAVORY("Savory Forno & Bar"),
-    SWEET("Sweet Pastries & Cafe")
+private enum class BakerySubFilter(val labelEn: String, val labelIt: String) {
+    ALL("All Bakery", "Tutto Forno"),
+    BREADS("Breads & Rolls", "Pane & Panini"),
+    SAVORY("Savory Forno & Bar", "Salato Forno & Bar"),
+    SWEET("Sweet Pastries & Cafe", "Dolci, Brioche & Bar");
+
+    fun localizedLabel(isItalian: Boolean): String = if (isItalian) labelIt else labelEn
 }
 
-private enum class RecipeCategoryFilter(val label: String) {
-    ALL("All"),
-    BOLOGNA("Bologna"),
-    ODIA("Odia"),
-    BENGALI("Bengali"),
-    BIHARI("Bihari"),
-    NORTH_INDIAN("North Indian"),
-    INDIAN("Indian"),
-    INDIAN_ITALIAN("Indian-Italian"),
-    CUSTOM("Custom")
+private enum class RecipeCategoryFilter(val labelEn: String, val labelIt: String) {
+    ALL("All", "Tutto"),
+    BOLOGNA("Bologna", "Bologna"),
+    ODIA("Odia", "Odia"),
+    BENGALI("Bengali", "Bengalese"),
+    BIHARI("Bihari", "Bihari"),
+    NORTH_INDIAN("North Indian", "Nord India"),
+    INDIAN("Indian", "Indiano"),
+    INDIAN_ITALIAN("Indian-Italian", "Indo-Italiano"),
+    CUSTOM("Custom", "Personalizzate");
+
+    fun localizedLabel(isItalian: Boolean): String = if (isItalian) labelIt else labelEn
 }
+
+private fun recipeCategoryLabel(notes: String, isItalian: Boolean = false): String =
+    when (recipeCategoryPrefixes.firstOrNull { (prefix, _) -> notes.startsWith(prefix) }?.second) {
+        "UniBo Canteens" -> if (isItalian) "Mensa UniBo" else "UniBo Canteens"
+        "North Indian" -> if (isItalian) "Nord India" else "North Indian"
+        "Bengali" -> if (isItalian) "Bengalese" else "Bengali"
+        "Indian" -> if (isItalian) "Indiano" else "Indian"
+        "Indian-Italian" -> if (isItalian) "Indo-Italiano" else "Indian-Italian"
+        null -> if (isItalian) "Personale" else "Custom"
+        else -> recipeCategoryPrefixes.firstOrNull { (prefix, _) -> notes.startsWith(prefix) }?.second ?: "Custom"
+    }
 
 private val recipeCategoryPrefixes = listOf(
     "[Indian-Italian]" to "Indian-Italian",
@@ -184,9 +204,6 @@ private val allIndianRecipeLabels = setOf(
     "Indian-Italian"
 )
 
-private fun recipeCategoryLabel(notes: String): String =
-    recipeCategoryPrefixes.firstOrNull { (prefix, _) -> notes.startsWith(prefix) }?.second ?: "Custom"
-
 private fun cleanRecipeNotes(notes: String): String {
     val matchedPrefix = recipeCategoryPrefixes.firstOrNull { (prefix, _) -> notes.startsWith(prefix) }?.first
     return if (matchedPrefix != null) notes.removePrefix(matchedPrefix).trim() else notes.trim()
@@ -206,6 +223,7 @@ fun PantryRecipesScreen(
     onLogFood: (FoodItemEntity, Double, MealSlot, String) -> Unit,
     onLogMensaTray: (List<FoodItemEntity>, MealSlot) -> Unit,
     onGuessMensaTray: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
+    onDescribeMensaTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     onSaveFood: (FoodItemEntity) -> Unit,
     onDeleteFood: (FoodItemEntity) -> Unit,
@@ -395,7 +413,7 @@ fun PantryRecipesScreen(
                             FilterChip(
                                 selected = foodCuisineFilter == filter,
                                 onClick = { foodCuisineFilter = filter },
-                                label = { Text(filter.label) }
+                                label = { Text(filter.localizedLabel(s.isItalian)) }
                             )
                         }
                     }
@@ -411,7 +429,7 @@ fun PantryRecipesScreen(
                                 FilterChip(
                                     selected = canteenCourseFilter == courseFilter,
                                     onClick = { canteenCourseFilter = courseFilter },
-                                    label = { Text(courseFilter.label) }
+                                    label = { Text(courseFilter.localizedLabel(s.isItalian)) }
                                 )
                             }
                         }
@@ -449,7 +467,7 @@ fun PantryRecipesScreen(
                                 FilterChip(
                                     selected = bakerySubFilter == subFilter,
                                     onClick = { bakerySubFilter = subFilter },
-                                    label = { Text(subFilter.label) }
+                                    label = { Text(subFilter.localizedLabel(s.isItalian)) }
                                 )
                             }
                         }
@@ -549,7 +567,7 @@ fun PantryRecipesScreen(
                             FilterChip(
                                 selected = recipeCategoryFilter == filter,
                                 onClick = { recipeCategoryFilter = filter },
-                                label = { Text(filter.label) }
+                                label = { Text(filter.localizedLabel(s.isItalian)) }
                             )
                         }
                     }
@@ -562,7 +580,11 @@ fun PantryRecipesScreen(
                         if (displayedRecipes.isEmpty()) {
                             item {
                                 Text(
-                                    "No matching recipes. Tap + to create a custom recipe from pantry ingredients.",
+                                    if (s.isItalian) {
+                                        "Nessuna ricetta trovata. Tocca + per creare una ricetta dalla dispensa."
+                                    } else {
+                                        "No matching recipes. Tap + to create a custom recipe from pantry ingredients."
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -571,7 +593,7 @@ fun PantryRecipesScreen(
                             items(displayedRecipes, key = { it.recipe.id }) { recipeWith ->
                                 val r = recipeWith.recipe
                                 val srv = r.servings.coerceAtLeast(1.0)
-                                val category = recipeCategoryLabel(r.notes)
+                                val category = recipeCategoryLabel(r.notes, s.isItalian)
                                 val tip = cleanRecipeNotes(r.notes)
                                 val ingPreview = recipeWith.ingredients
                                     .take(4)
@@ -624,8 +646,11 @@ fun PantryRecipesScreen(
                                                     }
                                                 }
                                                 Text(
-                                                    "${recipeWith.ingredients.size} ingredients • ${r.servings} serving(s) • " +
-                                                        "${(recipeWith.totalKcal / srv).roundToInt()} kcal / serving",
+                                                    if (s.isItalian) {
+                                                        "${recipeWith.ingredients.size} ingredienti • ${r.servings} porz. • ${(recipeWith.totalKcal / srv).roundToInt()} kcal / porz."
+                                                    } else {
+                                                        "${recipeWith.ingredients.size} ingredients • ${r.servings} serving(s) • ${(recipeWith.totalKcal / srv).roundToInt()} kcal / serving"
+                                                    },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.primary,
                                                     fontWeight = FontWeight.SemiBold
@@ -670,7 +695,9 @@ fun PantryRecipesScreen(
         QuickLogFoodDialog(
             food = food,
             initialMealSlot = defaultMealSlot,
-            badgeLabel = if (food.isVerifiedPantry) "Verified Pantry" else food.source,
+            badgeLabel = if (food.isVerifiedPantry) {
+                if (s.isItalian) "Dispensa Verificata" else "Verified Pantry"
+            } else food.source,
             referenceFoods = foods,
             hasReadyAiProvider = hasReadyVisionProvider,
             onAskAiExtrapolate = onAskAiExtrapolate,
@@ -715,6 +742,7 @@ fun PantryRecipesScreen(
             defaultMealSlot = defaultMealSlot,
             hasReadyAiProvider = hasReadyVisionProvider,
             onGuessTrayWithAi = onGuessMensaTray,
+            onDescribeTrayWithAi = onDescribeMensaTrayWithAi,
             onDismiss = { showMensaTrayDialog = false },
             onConfirmLogTray = { items, slot ->
                 onLogMensaTray(items, slot)
@@ -741,6 +769,7 @@ private fun CreateFoodDialog(
     onDismiss: () -> Unit,
     onSave: (FoodItemEntity) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var name by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
     var kcal by remember { mutableStateOf("") }
@@ -751,11 +780,11 @@ private fun CreateFoodDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Pantry Food (per 100g)") },
+        title = { Text(s.newFoodTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(value = brand, onValueChange = { brand = it }, label = { Text("Brand (optional)") }, singleLine = true)
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(if (s.isItalian) "Nome" else "Name") }, singleLine = true)
+                OutlinedTextField(value = brand, onValueChange = { brand = it }, label = { Text(if (s.isItalian) "Marca (opzionale)" else "Brand (optional)") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = kcal,
@@ -768,7 +797,7 @@ private fun CreateFoodDialog(
                     OutlinedTextField(
                         value = servingG,
                         onValueChange = { servingG = it },
-                        label = { Text("Serving (g)") },
+                        label = { Text(if (s.isItalian) "Porzione (g)" else "Serving (g)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -826,9 +855,9 @@ private fun CreateFoodDialog(
                         )
                     )
                 }
-            ) { Text("Save") }
+            ) { Text(s.save) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(s.cancel) } }
     )
 }
 
@@ -840,6 +869,7 @@ private fun CreateRecipeDialog(
     onParsePastedRecipe: suspend (String, Double, String) -> ImportedRecipeDraft,
     onSave: (RecipeEntity, List<RecipeIngredientEntity>) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var recipeName by remember { mutableStateOf("") }
     var servingsStr by remember { mutableStateOf("2") }
     var notesStr by remember { mutableStateOf("") }
@@ -862,7 +892,7 @@ private fun CreateRecipeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Homemade Recipe") },
+        title = { Text(s.newRecipeTitle) },
         text = {
             Column(
                 modifier = Modifier
@@ -874,7 +904,11 @@ private fun CreateRecipeDialog(
                     onClick = { showImportSection = !showImportSection },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (showImportSection) "Hide URL / Paste Importer" else "Import from URL or Paste Ingredients")
+                    Text(
+                        if (showImportSection) {
+                            if (s.isItalian) "Nascondi Importa URL / Testo" else "Hide URL / Paste Importer"
+                        } else s.pasteRecipeOrUrlBtn
+                    )
                 }
 
                 if (showImportSection) {
@@ -889,7 +923,7 @@ private fun CreateRecipeDialog(
                             OutlinedTextField(
                                 value = importUrlStr,
                                 onValueChange = { importUrlStr = it },
-                                label = { Text("https:// Recipe URL") },
+                                label = { Text(if (s.isItalian) "URL Ricetta https://" else "https:// Recipe URL") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -922,23 +956,29 @@ private fun CreateRecipeDialog(
                                                     )
                                                     added++
                                                 }
-                                                importStatus = "Parsed ${draft.ingredients.size} line(s), matched $added pantry ingredient(s)."
+                                                importStatus = if (s.isItalian) {
+                                                    "Lette ${draft.ingredients.size} righe, abbinati $added ingredienti."
+                                                } else {
+                                                    "Parsed ${draft.ingredients.size} line(s), matched $added pantry ingredient(s)."
+                                                }
                                             }
                                             .onFailure { err ->
-                                                importStatus = "URL import failed: ${err.message}"
+                                                importStatus = "${if (s.isItalian) "Errore importazione URL" else "URL import failed"}: ${err.message}"
                                             }
                                         importBusy = false
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(if (importBusy) "Fetching Recipe…" else "Fetch URL Ingredients")
+                                Text(if (importBusy) (if (s.isItalian) "Scaricamento…" else "Fetching Recipe…") else s.importUrlBtn)
                             }
 
                             OutlinedTextField(
                                 value = pastedLinesStr,
                                 onValueChange = { pastedLinesStr = it },
-                                label = { Text("Or paste lines (e.g. 150g besan, 80g passata)") },
+                                label = {
+                                    Text(if (s.isItalian) "Oppure incolla righe (es. 150g farina, 80g passata)" else "Or paste lines (e.g. 150g besan, 80g passata)")
+                                },
                                 minLines = 2,
                                 maxLines = 4,
                                 modifier = Modifier.fillMaxWidth()
@@ -967,12 +1007,16 @@ private fun CreateRecipeDialog(
                                             )
                                             added++
                                         }
-                                        importStatus = "Matched $added of ${draft.ingredients.size} pasted ingredient(s)."
+                                        importStatus = if (s.isItalian) {
+                                            "Abbinati $added su ${draft.ingredients.size} ingredienti."
+                                        } else {
+                                            "Matched $added of ${draft.ingredients.size} pasted ingredient(s)."
+                                        }
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Match Pasted Lines")
+                                Text(if (s.isItalian) "Abbina Righe Incollate" else "Match Pasted Lines")
                             }
 
                             importStatus?.let { msg ->
@@ -984,14 +1028,14 @@ private fun CreateRecipeDialog(
                 OutlinedTextField(
                     value = recipeName,
                     onValueChange = { recipeName = it },
-                    label = { Text("Recipe Name (e.g. Palak Paneer)") },
+                    label = { Text(if (s.isItalian) "Nome Ricetta (es. Palak Paneer)" else "Recipe Name (e.g. Palak Paneer)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = servingsStr,
                     onValueChange = { servingsStr = it },
-                    label = { Text("Servings") },
+                    label = { Text(if (s.isItalian) "Porzioni" else "Servings") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -999,12 +1043,15 @@ private fun CreateRecipeDialog(
                 OutlinedTextField(
                     value = notesStr,
                     onValueChange = { notesStr = it },
-                    label = { Text("Notes / Swap Tips (optional)") },
+                    label = { Text(s.noteOptional) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 if (selectedIngredients.isNotEmpty()) {
-                    Text("Ingredients (${selectedIngredients.size}):", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        "${if (s.isItalian) "Ingredienti" else "Ingredients"} (${selectedIngredients.size}):",
+                        style = MaterialTheme.typography.labelMedium
+                    )
                     selectedIngredients.forEachIndexed { idx, ing ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1013,7 +1060,7 @@ private fun CreateRecipeDialog(
                         ) {
                             Text("${ing.ingredientName} (${ing.grams.roundToInt()} g)", modifier = Modifier.weight(1f))
                             IconButton(onClick = { selectedIngredients.removeAt(idx) }) {
-                                Icon(Icons.Default.DeleteOutline, contentDescription = "Remove")
+                                Icon(Icons.Default.DeleteOutline, contentDescription = s.delete)
                             }
                         }
                     }
@@ -1022,7 +1069,7 @@ private fun CreateRecipeDialog(
                 OutlinedTextField(
                     value = pickerFilter,
                     onValueChange = { pickerFilter = it },
-                    label = { Text("Filter foods to add") },
+                    label = { Text(if (s.isItalian) "Filtra alimenti da aggiungere" else "Filter foods to add") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1056,20 +1103,20 @@ private fun CreateRecipeDialog(
                         selectedIngredients.toList()
                     )
                 }
-            ) { Text("Save Recipe") }
+            ) { Text(if (s.isItalian) "Salva Ricetta" else "Save Recipe") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(s.cancel) } }
     )
 
     pendingFood?.let { food ->
         AlertDialog(
             onDismissRequest = { pendingFood = null },
-            title = { Text("Add ${food.name}") },
+            title = { Text("${s.add} ${food.name}") },
             text = {
                 OutlinedTextField(
                     value = pendingGrams,
                     onValueChange = { pendingGrams = it },
-                    label = { Text("Grams") },
+                    label = { Text(if (s.isItalian) "Grammi" else "Grams") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
@@ -1091,9 +1138,9 @@ private fun CreateRecipeDialog(
                         )
                     )
                     pendingFood = null
-                }) { Text("Add") }
+                }) { Text(s.add) }
             },
-            dismissButton = { TextButton(onClick = { pendingFood = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingFood = null }) { Text(s.cancel) } }
         )
     }
 }
@@ -1106,6 +1153,7 @@ private fun LogRecipeDialog(
     onDismiss: () -> Unit,
     onConfirm: (servings: Double, mealSlot: MealSlot) -> Unit
 ) {
+    val s = LocalAppStrings.current
     var servingsStr by remember { mutableStateOf("1") }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     val srvVal = servingsStr.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.1) ?: 1.0
@@ -1123,7 +1171,11 @@ private fun LogRecipeDialog(
             Column {
                 Text(recipeWith.recipe.name, fontWeight = FontWeight.Bold)
                 Text(
-                    "${recipeCategoryLabel(recipeWith.recipe.notes)} • Makes ${recipeWith.recipe.servings} serving(s)",
+                    if (s.isItalian) {
+                        "${recipeCategoryLabel(recipeWith.recipe.notes, true)} • ${recipeWith.recipe.servings} porz."
+                    } else {
+                        "${recipeCategoryLabel(recipeWith.recipe.notes, false)} • Makes ${recipeWith.recipe.servings} serving(s)"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1141,7 +1193,7 @@ private fun LogRecipeDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "Selected: $kcal kcal  •  P ${protein}g  C ${carbs}g  F ${fat}g",
+                        "${if (s.isItalian) "Selezionato" else "Selected"}: $kcal kcal  •  P ${protein}g  C ${carbs}g  F ${fat}g",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(10.dp)
@@ -1156,7 +1208,11 @@ private fun LogRecipeDialog(
                     )
                 }
 
-                Text("Full Batch Ingredients:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    if (s.isItalian) "Ingredienti Ricetta Intera:" else "Full Batch Ingredients:",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
                 recipeWith.ingredients.forEach { ing ->
                     val ingKcal = (ing.kcalPer100g * ing.grams / 100.0).roundToInt()
                     Row(
@@ -1175,7 +1231,7 @@ private fun LogRecipeDialog(
                 OutlinedTextField(
                     value = servingsStr,
                     onValueChange = { servingsStr = it },
-                    label = { Text("Servings to log") },
+                    label = { Text(if (s.isItalian) "Porzioni da registrare" else "Servings to log") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1192,16 +1248,20 @@ private fun LogRecipeDialog(
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MealSlot.entries.forEach { slot ->
-                        FilterChip(selected = mealSlot == slot, onClick = { mealSlot = slot }, label = { Text(slot.label) })
+                        FilterChip(
+                            selected = mealSlot == slot,
+                            onClick = { mealSlot = slot },
+                            label = { Text(slot.localizedLabel(s)) }
+                        )
                     }
                 }
             }
         },
         confirmButton = {
             Button(onClick = { onConfirm(srvVal, mealSlot) }) {
-                Text("Log $kcal kcal")
+                Text("${s.logKcalPrefix} $kcal kcal")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(s.cancel) } }
     )
 }

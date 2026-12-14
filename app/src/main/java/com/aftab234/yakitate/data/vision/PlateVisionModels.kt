@@ -70,6 +70,13 @@ enum class VisionProviderType(
         )
     );
 
+    fun localizedHint(isItalian: Boolean): String = if (!isItalian) helperHint else when (this) {
+        OPENROUTER -> "20 req/min, 50/giorno gratis (1.000/giorno con 10 crediti). Può dare 429 nelle ore di punta."
+        CLOUDFLARE_WORKERS_AI -> "10.000 Neurons/giorno gratis (senza carta). Richiede Account ID e API Token."
+        GROQ -> "Piano gratuito permanente (senza carta). LPU veloce; verifica il catalogo se il modello cambia."
+        GEMINI -> "Endpoint compatibile OpenAI. Nota: nello SEE/Italia richiede piano a pagamento."
+    }
+
     fun resolveEndpoint(accountId: String = ""): String = when (this) {
         OPENROUTER -> "https://openrouter.ai/api/v1/chat/completions"
         CLOUDFLARE_WORKERS_AI -> "https://api.cloudflare.com/client/v4/accounts/${accountId.trim()}/ai/v1/chat/completions"
@@ -118,6 +125,12 @@ data class PlateVisionResult(
     val fallbackNotes: List<String> = emptyList()
 )
 
+data class SkillAssistantReply(
+    val content: String,
+    val providerUsed: VisionProviderType,
+    val modelUsed: String
+)
+
 interface PlateVisionAnalyzer {
     suspend fun analyzePlateJpeg(
         jpegBytes: ByteArray,
@@ -141,4 +154,17 @@ interface PlateVisionAnalyzer {
         mensaFoods: List<FoodItemEntity>,
         configs: List<ProviderConfig>
     ): Result<MensaTrayGuess>
+
+    suspend fun guessMensaTrayFromDescription(
+        description: String,
+        mensaFoods: List<FoodItemEntity>,
+        configs: List<ProviderConfig>
+    ): Result<MensaTrayGuess>
+
+    suspend fun runSkillAssistant(
+        systemInstructions: String,
+        userPrompt: String,
+        jpegBytes: ByteArray?,
+        configs: List<ProviderConfig>
+    ): Result<SkillAssistantReply>
 }

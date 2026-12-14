@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,13 +75,14 @@ fun PlateResultDialog(
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     dialogTitle: String? = null,
     onDismiss: () -> Unit,
-    onConfirmLog: (List<PlateEstimateItem>, MealSlot) -> Unit
+    onConfirmLog: (List<PlateEstimateItem>, MealSlot, Boolean) -> Unit
 ) {
     val s = LocalAppStrings.current
     val items = remember(result) { mutableStateListOf<PlateEstimateItem>().apply { addAll(result.items) } }
     val reusedIndices = remember(result) { mutableStateMapOf<Int, String>() }
     var extrapolatingIndex by remember { mutableStateOf<Int?>(null) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    var asMensaTray by remember { mutableStateOf(false) }
 
     val totalKcal = items.sumOf { it.totalKcal }.roundToInt()
     val totalP = items.sumOf { it.totalProtein }.roundToInt()
@@ -255,12 +257,26 @@ fun PlateResultDialog(
                         )
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = asMensaTray,
+                        onCheckedChange = { asMensaTray = it }
+                    )
+                    Text(
+                        if (s.isItalian) "Registra come Vassoio Mensa" else "Log as Mensa Tray",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         },
         confirmButton = {
             Button(
                 enabled = items.isNotEmpty(),
-                onClick = { onConfirmLog(items.toList(), mealSlot) }
+                onClick = { onConfirmLog(items.toList(), mealSlot, asMensaTray) }
             ) {
                 Text("${s.logKcalPrefix} $totalKcal kcal")
             }

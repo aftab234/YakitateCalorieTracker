@@ -4,6 +4,15 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.7.0`
+- **🥗 Half & Half (`½ + ½`) Contorni & Veg Sides (`MensaTrayBuilderDialog` + `MensaTrayMatcher` + `PantryMealPlanner`):** Pair any two Mensa side dishes or planner vegetables at `50%` weight each, with bilingual phrase recognition.
+- **☕ Dedicated `Beverages` (`Bevande`) Slot & 32-Drink Categorized Coffee/Caffeine Counter (`CoffeeCaffeineCatalog` + `CoffeeCounterDialog`):** Full Beans/Decaf/Orzo/Ginseng/Hot Chocolate/Other catalog, Sugar Level chips (`0/+10/+20/+30 kcal`), caffeine-only toggle, categorized cup badges, and `400 mg` daily caffeine gauge.
+- **🍽️ Describe AI ↔ Mensa Tray (`PlateResultDialog` + `guessMensaTrayFromDescription`):** Map natural meal text directly to Mensa UniBo trays or log any AI Scan / Describe AI result as `MENSA_TRAY`.
+- **🧩 Dual-Mode AI Skills (`SKILL.md`) & External AI `Share → Yakitate` Bridge (`StructuredMealBlockParser` + `AiSkillDialogs`):** Import local `SKILL.md` markdown plugins for BYOK AI or share/paste outputs from external AI apps with zero API keys — complete with `Total:` arithmetic checksum verification.
+- **🇮🇹 100% Italian Localization Audit (`SettingsScreen` + `PantryRecipesScreen`):** Complete Italian coverage across BYOK provider config dropdowns/hints, Offline DB, External CSV Import, Pantry filters, and Food/Recipe dialogs.
+
+---
+
 ## ✅ Shipped in `v1.6.2`
 - **🥗 Culturally Coherent Italian & Indian Meal Planner (`PantryMealPlanner` + `MealPlannerDialog`):** Keeps Italian/Bologna and Indian meals in coherent regional plates, excludes evening alcohol from Breakfast, pairs Yogurt + Fruit/Nuts cleanly, and makes **`Today Left` slot-aware** (including Breakfast until logged).
 - **🍽️ Dedicated Mensa UniBo Lunch Card, `Include Indian dishes` & Ingredient Exclusions:** Separates rotating Mensa UniBo trays into a direct **Build Mensa Tray** shortcut card and adds persisted **`Include Indian dishes`** and **`Exclude ingredients`** filters.
@@ -66,7 +75,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.6.2`)
+## 🚀 Upcoming (Post-`v1.7.0`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

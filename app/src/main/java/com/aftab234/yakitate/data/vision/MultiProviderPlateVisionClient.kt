@@ -8,6 +8,7 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.MensaTrayMatcher
 import kotlinx.coroutines.Dispatchers
@@ -200,6 +201,161 @@ class MultiProviderPlateVisionClient(
                 sourceLabel = "${plate.providerUsed.displayName} • ${plate.modelUsed}"
             )
         }
+    }
+
+    override suspend fun guessMensaTrayFromDescription(
+        description: String,
+        mensaFoods: List<FoodItemEntity>,
+        configs: List<ProviderConfig>
+    ): Result<MensaTrayGuess> = withContext(Dispatchers.IO) {
+        val trimmed = description.trim()
+        if (trimmed.isEmpty()) {
+            return@withContext Result.failure(
+                IllegalArgumentException("Please enter a Mensa tray description first.")
+            )
+        }
+        val primiList = mensaFoods
+            .filter { it.brand.contains("Primi", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+        val secondiList = mensaFoods
+            .filter { it.brand.contains("Secondi", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+        val contorniList = mensaFoods
+            .filter { it.brand.contains("Contorni", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+        val extrasList = mensaFoods
+            .filter { it.brand.contains("Extra", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+        val escapedDesc = trimmed.replace("\"", "'")
+
+        val prompt = """
+            Map this Mensa UniBo / ER.GO meal description to the official menu dishes listed below.
+            If two half-and-half contorni are described (e.g. half broccoli half carrots), return BOTH contorno names in `items`.
+            User description: "$escapedDesc"
+            - PRIMO: $primiList
+            - SECONDO: $secondiList
+            - CONTORNO: $contorniList
+            - BREAD & EXTRAS: $extrasList
+            Return ONLY valid JSON matching this schema without prose:
+            {"items":[{"name":"exact Italian Mensa dish or extra name","estimated_grams":200,"kcal_per_100g":150,"protein_per_100g":10,"carbs_per_100g":15,"fat_per_100g":5,"fiber_per_100g":2,"sodium_mg_per_100g":300}]}
+        """.trimIndent()
+
+        runWithFallback(configs) { model ->
+            buildTextRequestJson(model, prompt)
+        }.map { plate ->
+            MensaTrayMatcher.matchCandidateNames(
+                detectedNames = plate.items.map { it.name },
+                mensaFoods = mensaFoods,
+                sourceLabel = "${plate.providerUsed.displayName} • ${plate.modelUsed}"
+            )
+        }
+    }
+
+    override suspend fun runSkillAssistant(
+        systemInstructions: String,
+        userPrompt: String,
+        jpegBytes: ByteArray?,
+        configs: List<ProviderConfig>
+    ): Result<SkillAssistantReply> = withContext(Dispatchers.IO) {
+        val ready = configs.filter { it.isReady() }.sortedBy { it.priority }
+        if (ready.isEmpty()) {
+            return@withContext Result.failure(
+                IllegalStateException("No BYOK Vision API provider is enabled and configured in Settings.")
+            )
+        }
+        val effectiveSystem = buildString {
+            if (systemInstructions.isNotBlank()) {
+                append(systemInstructions.trim())
+                append("\n\n")
+            }
+            append(AiSkillParser.YAKITATE_SKILL_FORMAT_SNIPPET)
+        }
+        val cleanPrompt = userPrompt.trim().ifBlank { "Analyze this meal carefully and provide exact nutrition totals." }
+        val dataUri = jpegBytes?.let { "data:image/jpeg;base64,${base64Encoder(it)}" }
+        val errors = mutableListOf<String>()
+
+        for (config in ready) {
+            val endpoint = endpointOverride?.invoke(config)
+                ?: config.type.resolveEndpoint(config.accountId)
+            val model = config.model.ifBlank { config.type.defaultModel }
+            val payload = buildSkillChatRequestJson(model, effectiveSystem, cleanPrompt, dataUri)
+            val attempt = runCatching {
+                executeRawTextCall(endpoint, config, model, payload)
+            }
+            attempt.onSuccess { (actualModel, replyText) ->
+                return@withContext Result.success(
+                    SkillAssistantReply(
+                        content = replyText,
+                        providerUsed = config.type,
+                        modelUsed = actualModel
+                    )
+                )
+            }.onFailure { err ->
+                errors.add("${config.type.displayName} ($model): ${err.message ?: "error"}")
+            }
+        }
+        Result.failure(
+            IllegalStateException("All configured AI providers failed:\n" + errors.joinToString("\n"))
+        )
+    }
+
+    private fun executeRawTextCall(
+        endpoint: String,
+        config: ProviderConfig,
+        model: String,
+        payload: String
+    ): Pair<String, String> {
+        val reqBuilder = Request.Builder()
+            .url(endpoint)
+            .header("Authorization", "Bearer ${config.apiKey.trim()}")
+            .header("Content-Type", "application/json")
+            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+
+        if (config.type == VisionProviderType.OPENROUTER) {
+            reqBuilder.header("HTTP-Referer", "https://github.com/aftab234/YakitateCalorieTracker")
+            reqBuilder.header("X-Title", "Yakitate Calorie Tracker")
+        }
+
+        httpClient.newCall(reqBuilder.build()).execute().use { response ->
+            val bodyStr = response.body?.string().orEmpty()
+            if (response.code == 429) error("HTTP 429 rate-limited")
+            if (!response.isSuccessful) error("HTTP ${response.code}: ${bodyStr.take(180)}")
+
+            val parsed = json.decodeFromString<ChatCompletionsResponse>(bodyStr)
+            val actualModel = parsed.model?.takeIf { it.isNotBlank() } ?: model
+            val content = extractMessageText(parsed.choices.firstOrNull()?.message?.content)
+                .takeIf { it.isNotBlank() }
+                ?: error("Empty model response (model=$actualModel)")
+            return actualModel to content
+        }
+    }
+
+    private fun buildSkillChatRequestJson(
+        model: String,
+        systemInstructions: String,
+        userPrompt: String,
+        dataUri: String?
+    ): String {
+        val escapedModel = jsonString(model)
+        val escapedSys = jsonString(systemInstructions)
+        val userContentJson = if (dataUri != null) {
+            val escapedPrompt = jsonString(userPrompt)
+            val escapedUrl = jsonString(dataUri)
+            """[{"type":"text","text":$escapedPrompt},{"type":"image_url","image_url":{"url":$escapedUrl}}]"""
+        } else {
+            jsonString(userPrompt)
+        }
+        return """
+            {
+              "model": $escapedModel,
+              "temperature": 0.25,
+              "max_tokens": 1100,
+              "messages": [
+                {"role": "system", "content": $escapedSys},
+                {"role": "user", "content": $userContentJson}
+              ]
+            }
+        """.trimIndent()
     }
 
     private fun runWithFallback(

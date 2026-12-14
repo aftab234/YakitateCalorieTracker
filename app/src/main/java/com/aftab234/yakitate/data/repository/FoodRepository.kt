@@ -30,6 +30,7 @@ import com.aftab234.yakitate.data.security.SecureKeyStore
 import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.data.vision.SkillAssistantReply
 import com.aftab234.yakitate.data.exporter.NutritionPdfReportExporter
 import com.aftab234.yakitate.domain.nutrition.ActivityLevel
 import com.aftab234.yakitate.domain.nutrition.BiologicalSex
@@ -40,6 +41,7 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutritionTargetCalculator
 import com.aftab234.yakitate.domain.nutrition.TargetCalculatorInput
+import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
@@ -53,6 +55,8 @@ import com.aftab234.yakitate.work.ReminderSettings
 import com.aftab234.yakitate.work.YakitateReminderScheduler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 
 sealed interface BarcodeLookupResult {
@@ -73,6 +77,7 @@ class FoodRepository(
 ) {
     private val appCtx: Context? = appContext?.applicationContext
     private val companionPrefs = appCtx?.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
+    private val skillJson = Json { ignoreUnknownKeys = true }
     suspend fun initializeDatabase() {
         seeder.seedIfEmpty()
         bundleImporter.importFromAssetIfPresent()
@@ -332,6 +337,49 @@ class FoodRepository(
     ): Result<MensaTrayGuess> {
         val configs = keyStore.loadProviderConfigs()
         return plateVision.guessMensaTrayFromJpeg(jpegBytes, mensaFoods, configs)
+    }
+
+    suspend fun guessMensaTrayFromDescription(
+        description: String,
+        mensaFoods: List<FoodItemEntity>
+    ): Result<MensaTrayGuess> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.guessMensaTrayFromDescription(description, mensaFoods, configs)
+    }
+
+    suspend fun runSkillAssistant(
+        systemInstructions: String,
+        userPrompt: String,
+        jpegBytes: ByteArray?
+    ): Result<SkillAssistantReply> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.runSkillAssistant(systemInstructions, userPrompt, jpegBytes, configs)
+    }
+
+    fun loadAiSkills(): List<AiSkillPlugin> {
+        val raw = companionPrefs?.getString("ai_skills_json_v1", null) ?: return emptyList()
+        return runCatching {
+            skillJson.decodeFromString<List<AiSkillPlugin>>(raw)
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveAiSkills(skills: List<AiSkillPlugin>) {
+        val encoded = skillJson.encodeToString(skills)
+        companionPrefs?.edit()?.putString("ai_skills_json_v1", encoded)?.apply()
+    }
+
+    fun loadActiveSkillId(): String? =
+        companionPrefs?.getString("active_ai_skill_id_v1", null)
+
+    fun saveActiveSkillId(id: String?) {
+        companionPrefs?.edit()?.putString("active_ai_skill_id_v1", id)?.apply()
+    }
+
+    fun loadExternalAiUrl(): String =
+        companionPrefs?.getString("external_ai_skill_url_v1", "").orEmpty()
+
+    fun saveExternalAiUrl(url: String) {
+        companionPrefs?.edit()?.putString("external_ai_skill_url_v1", url.trim())?.apply()
     }
 
     fun observeAllFoodsForReference(): Flow<List<FoodItemEntity>> = dao.observeFoods(false)

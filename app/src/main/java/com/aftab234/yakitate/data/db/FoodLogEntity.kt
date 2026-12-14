@@ -8,7 +8,8 @@ enum class MealSlot(val label: String) {
     BREAKFAST("Breakfast"),
     LUNCH("Lunch"),
     DINNER("Dinner"),
-    SNACK("Snack")
+    SNACK("Snack"),
+    BEVERAGES("Beverages")
 }
 
 @Entity(

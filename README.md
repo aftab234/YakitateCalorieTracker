@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.6.2-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.7.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -71,22 +71,22 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🥐 459 Curated Foods &amp; Mensa Tray Builder</h3>
-      Room FTS4 offline search across <strong>UniBo Canteens</strong> (interactive home-page <em>Menu Completo / Ridotto</em> builder), <strong>Lidl / Coop / In's Bakery &amp; Cafe</strong>, Bologna street eats, and regional Indian kitchens + <strong>29 homemade recipes</strong>.
+      <h3>🥐 459 Curated Foods &amp; Mensa ½+½ Tray Builder</h3>
+      Room FTS4 offline search across <strong>UniBo Canteens</strong> (interactive home-page <em>Menu Completo / Ridotto</em>, <strong>½+½ Contorni</strong> &amp; AI Describe), <strong>Lidl / Coop / In's Bakery &amp; Cafe</strong>, Bologna street eats, and regional Indian kitchens + <strong>29 homemade recipes</strong>.
     </td>
     <td width="50%" valign="top">
-      <h3>🎀 Warm Anime Bakery UI</h3>
-      Custom anime baker-girl mascot launcher icon across all adaptive/legacy mipmaps, transparent anime nav &amp; meal-slot icons, cozy bakery banners, and an animated <strong>Oven-Glow Calorie Arc Gauge</strong>.
+      <h3>☕ Beverages Slot, Coffee Counter &amp; AI Skills</h3>
+      Dedicated <strong>Beverages</strong> slot, categorized <strong>32-Drink Coffee &amp; Caffeine Counter</strong> (Beans, Decaf, Orzo, Ginseng, Hot Chocolate + Sugar levels &amp; <code>400 mg</code> gauge), and dual-mode <strong><code>SKILL.md</code> Plugins &amp; Share → Yakitate</strong> with <code>Total:</code> checksum validation.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <h3>🗓️ Widget, Planner, Insights PDF &amp; Companion</h3>
-      Home-screen <strong>Android Widget</strong> (<code>+250 ml</code>, Scan, Mensa), <strong>Monthly Calendar</strong>, <strong>Pantry Meal Planner</strong>, <strong>Trends &amp; PDF Report</strong>, <strong>Hydration/Fasting</strong> &amp; <strong>5 Custom Baker Outfits</strong>.
+      Home-screen <strong>Android Widget</strong> (<code>+250 ml</code>, Scan, Mensa), <strong>Monthly Calendar</strong>, <strong>Pantry Meal Planner</strong> (with <strong>½+½ Veg Sides</strong>), <strong>Trends &amp; PDF Report</strong>, <strong>Hydration/Fasting</strong> &amp; <strong>5 Custom Baker Outfits</strong>.
     </td>
     <td width="50%" valign="top">
-      <h3>📤 Favorites, Reminders, Calculator &amp; EN / IT</h3>
-      <strong>Saved Meal Presets</strong> &amp; <strong>Copy Yesterday</strong>, <strong>Local WorkManager Reminders</strong>, <strong>CSV/JSON/PDF Export</strong>, offline <strong>Target Calculator</strong>, <strong>Extrapolator</strong>, <strong>Describe AI</strong> &amp; full <strong>IT / EN UI</strong>.
+      <h3>📤 Favorites, Reminders, Calculator &amp; 100% IT/EN</h3>
+      <strong>Saved Meal Presets</strong> &amp; <strong>Copy Yesterday</strong>, <strong>Local WorkManager Reminders</strong>, <strong>CSV/JSON/PDF Export</strong>, offline <strong>Target Calculator</strong>, <strong>Extrapolator</strong>, <strong>Describe AI</strong> &amp; <strong>100% Italian / English UI</strong>.
     </td>
   </tr>
 </table>
@@ -120,7 +120,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
     <img src="app/src/main/res/drawable-nodpi/icon_meal_breakfast.webp" alt="Breakfast Icon" width="48" />&nbsp;&nbsp;
     <img src="app/src/main/res/drawable-nodpi/icon_meal_lunch.webp" alt="Lunch Icon" width="48" />&nbsp;&nbsp;
     <img src="app/src/main/res/drawable-nodpi/icon_meal_dinner.webp" alt="Dinner Icon" width="48" />&nbsp;&nbsp;
-    <img src="app/src/main/res/drawable-nodpi/icon_meal_snack.webp" alt="Snack Icon" width="48" />
+    <img src="app/src/main/res/drawable-nodpi/icon_meal_snack.webp" alt="Snack Icon" width="48" />&nbsp;&nbsp;
+    <img src="app/src/main/res/drawable-nodpi/icon_meal_beverages.webp" alt="Beverages Icon" width="48" />
   </p>
   <sub>Custom transparent WebP navigation &amp; meal-slot icons crafted alongside the anime mascot.</sub>
 </div>
@@ -205,13 +206,14 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.6.2` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.7.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.6.2` |
+| Area | Status in `v1.7.0` |
 |---|---|
-| **`v1.6.2` New Features** | ✅ **Culturally Coherent Italian &amp; Indian Meal Planner** • **Slot-Aware `Today Left` (includes Breakfast until logged)** • **Persisted `Include Indian dishes` &amp; Ingredient Exclusions** • **Separate Mensa UniBo Lunch Card → Build Tray** • **4-Schema Multi-CSV Importer (Meals / Weights / Profile / Workouts)** • **Custom Mascot Name** • **459 Curated Foods (`+12` staples)** |
+| **`v1.7.0` New Features** | ✅ **Half &amp; Half (`½ + ½`) Contorni &amp; Veg Sides** (Mensa Builder + Pantry Planner) • **Dedicated `Beverages` (`Bevande`) Slot &amp; Anime Icon** • **Categorized Coffee &amp; Caffeine Counter** (32 vending drinks incl. **Ginseng**, Sugar kcal &amp; `400 mg` gauge) • **Describe AI ↔ Mensa Tray** (`Log as Mensa Tray` + BYOK text tray matching) • **Dual-Mode `SKILL.md` Runner &amp; External AI `Share → Yakitate` Bridge** (with `Total:` checksum check) • **100% Italian Localization** (Settings + Pantry) |
+| **`v1.6.2` Features** | ✅ **Culturally Coherent Italian &amp; Indian Meal Planner** • **Slot-Aware `Today Left`** • **Persisted `Include Indian dishes` &amp; Exclusions** • **4-Schema Multi-CSV Importer** • **Custom Mascot Name** • **459 Curated Foods** |
 | **`v1.6.1` Features** | ✅ **Breakfast Planner** (*Cappuccino / Cornetto / Brioche / Besan Chilla*) • **Opt-in Voiced Anime Baker &amp; Celebration Screens** • **Streak Freezes (`❄️`) &amp; 7-Day Flame Strip** • **Evening Save-Your-Streak Nudge (`20:30`)** • **Meal Planner Role Fix** • **Wardrobe &amp; Narrow-Dialog Wrap Polish** |
 | **`v1.6.0` Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Auto-Guess Mensa Tray (AI + Offline)** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
 | **`v1.5.0` Core Upgrades** | ✅ **Target Calorie &amp; Nutrient Calculator** • **Home-Page Mensa Tray Builder** • **Reuse Previously Eaten** • **Missing Nutrient Extrapolator** • **Full Italian / English UI** |
@@ -263,7 +265,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (60/60)
+# Run all JUnit unit tests (70/70)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

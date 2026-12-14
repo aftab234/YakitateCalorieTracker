@@ -14,12 +14,14 @@ data class MensaTrayGuess(
     val primo: FoodItemEntity? = null,
     val secondo: FoodItemEntity? = null,
     val contorno: FoodItemEntity? = null,
+    val secondContorno: FoodItemEntity? = null,
+    val isHalfHalfContorno: Boolean = false,
     val extras: List<FoodItemEntity> = emptyList(),
     val unmatchedHints: List<String> = emptyList(),
     val sourceLabel: String = ""
 ) {
     val matchedCount: Int
-        get() = listOfNotNull(primo, secondo, contorno).size + extras.size
+        get() = listOfNotNull(primo, secondo, contorno, secondContorno).size + extras.size
 }
 
 /**
@@ -129,11 +131,22 @@ object MensaTrayMatcher {
         text: String,
         mensaFoods: List<FoodItemEntity>
     ): MensaTrayGuess {
-        val parts = text
+        val rawParts = text
             .split(Regex("""[,;\n+]+|\s+(?:and|e|&|plus)\s+""", RegexOption.IGNORE_CASE))
+            .flatMap { clause -> splitHalfHalfSubClauses(clause) }
             .map { it.trim() }
             .filter { it.length >= 2 }
-        return matchCandidateNames(parts, mensaFoods, sourceLabel = "Built-in Matcher")
+        return matchCandidateNames(rawParts, mensaFoods, sourceLabel = "Built-in Matcher")
+    }
+
+    private fun splitHalfHalfSubClauses(clause: String): List<String> {
+        val halfRegex = Regex("""\b(?:half|mezzo|mezza|50/50)\b|½""", RegexOption.IGNORE_CASE)
+        if (!halfRegex.containsMatchIn(clause)) return listOf(clause)
+        val splitParts = clause
+            .split(halfRegex)
+            .map { it.trim() }
+            .filter { it.length >= 2 }
+        return if (splitParts.isNotEmpty()) splitParts else listOf(clause)
     }
 
     fun matchCandidateNames(
@@ -152,7 +165,7 @@ object MensaTrayMatcher {
 
         var bestPrimo: Pair<FoodItemEntity, Double>? = null
         var bestSecondo: Pair<FoodItemEntity, Double>? = null
-        var bestContorno: Pair<FoodItemEntity, Double>? = null
+        val matchedContorni = linkedMapOf<Long, Pair<FoodItemEntity, Double>>()
         val matchedExtras = linkedMapOf<Long, FoodItemEntity>()
         val unmatched = mutableListOf<String>()
 
@@ -184,16 +197,24 @@ object MensaTrayMatcher {
                 "SECONDO" -> if (bestSecondo == null || allTops.third > bestSecondo.second) {
                     bestSecondo = allTops.second to allTops.third
                 }
-                "CONTORNO" -> if (bestContorno == null || allTops.third > bestContorno.second) {
-                    bestContorno = allTops.second to allTops.third
+                "CONTORNO" -> {
+                    val prev = matchedContorni[allTops.second.id]
+                    if (prev == null || allTops.third > prev.second) {
+                        matchedContorni[allTops.second.id] = allTops.second to allTops.third
+                    }
                 }
                 "EXTRA" -> matchedExtras[allTops.second.id] = allTops.second
             }
         }
 
+        val topContorni = matchedContorni.values
+            .sortedByDescending { it.second }
+            .take(2)
+            .map { it.first }
         val p = bestPrimo?.first
         val s = bestSecondo?.first
-        val c = bestContorno?.first
+        val c1 = topContorni.getOrNull(0)
+        val c2 = topContorni.getOrNull(1)
         val mode = when {
             p != null && s == null -> MensaTrayMode.RIDOTTO_PRIMO
             s != null && p == null -> MensaTrayMode.RIDOTTO_SECONDO
@@ -204,7 +225,9 @@ object MensaTrayMatcher {
             trayMode = mode,
             primo = p,
             secondo = s,
-            contorno = c,
+            contorno = c1,
+            secondContorno = c2,
+            isHalfHalfContorno = c2 != null,
             extras = matchedExtras.values.toList(),
             unmatchedHints = unmatched.distinct(),
             sourceLabel = sourceLabel

@@ -42,11 +42,13 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.RestaurantMenu
@@ -88,6 +90,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -106,26 +109,35 @@ import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
+import com.aftab234.yakitate.data.vision.SkillAssistantReply
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientCategory
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
+import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
+import com.aftab234.yakitate.domain.wellness.CoffeeCaffeineCatalog
+import com.aftab234.yakitate.domain.wellness.CoffeeDrinkSpec
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
+import com.aftab234.yakitate.domain.wellness.ParsedDishLine
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
 import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.domain.wellness.SugarLevel
 import com.aftab234.yakitate.ui.ScanMode
+import com.aftab234.yakitate.ui.components.AiSkillsHubDialog
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
 import com.aftab234.yakitate.ui.components.CalendarOverviewDialog
 import com.aftab234.yakitate.ui.components.CalorieArcGauge
+import com.aftab234.yakitate.ui.components.CoffeeCounterDialog
 import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
+import com.aftab234.yakitate.ui.components.ImportAiMealBlockDialog
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MacroProgressTile
 import com.aftab234.yakitate.ui.components.MascotCheerStudioDialog
@@ -159,6 +171,7 @@ private fun mealIconRes(slot: MealSlot): Int = when (slot) {
     MealSlot.LUNCH -> R.drawable.icon_meal_lunch
     MealSlot.DINNER -> R.drawable.icon_meal_dinner
     MealSlot.SNACK -> R.drawable.icon_meal_snack
+    MealSlot.BEVERAGES -> R.drawable.icon_meal_beverages
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -179,6 +192,15 @@ fun DiaryScreen(
     onTogglePlannerIncludeIndian: (Boolean) -> Unit = {},
     plannerExcludedIngredients: List<String> = emptyList(),
     onUpdatePlannerExcludedIngredients: (String) -> Unit = {},
+    aiSkills: List<AiSkillPlugin> = emptyList(),
+    activeSkillId: String? = null,
+    externalAiUrl: String = "",
+    onSaveExternalAiUrl: (String) -> Unit = {},
+    onSelectActiveSkill: (String) -> Unit = {},
+    onRunSkillAssistant: (suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>)? = null,
+    onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean) -> Unit = { _, _, _ -> },
+    onLogCoffeeDrink: (CoffeeDrinkSpec, SugarLevel, Boolean) -> Unit = { _, _, _ -> },
+    onDescribeMensaTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
     calendarMonth: YearMonth,
     monthSummaries: Map<String, DailySummaryRow>,
     last30DaysSummaries: List<DailySummaryRow>,
@@ -208,7 +230,7 @@ fun DiaryScreen(
     onLogParsedMealClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
     onAnalyzeMealDescription: (String) -> Unit,
     onDismissDescribeMealDialogs: () -> Unit,
-    onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot) -> Unit,
+    onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot, Boolean) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onGuessMensaTray: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
     onAddWater: (Int) -> Unit,
@@ -230,6 +252,8 @@ fun DiaryScreen(
 ) {
     val s = LocalAppStrings.current
     val appLocale = LocalAppLocale.current
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
     var showCalendarDialog by remember { mutableStateOf(false) }
     var showInsightsDialog by remember { mutableStateOf(false) }
     var insightsInitialTab by remember { mutableIntStateOf(0) }
@@ -239,9 +263,13 @@ fun DiaryScreen(
     var showPresetsDialog by remember { mutableStateOf(false) }
     var showPlannerDialog by remember { mutableStateOf(false) }
     var showCheerStudio by remember { mutableStateOf(false) }
+    var showCoffeeCounterDialog by remember { mutableStateOf(false) }
+    var showSkillsHubDialog by remember { mutableStateOf(false) }
+    var pasteMealDialogPrefill by remember { mutableStateOf<String?>(null) }
     var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
+    val coffeeSummary = remember(logs) { CoffeeCaffeineCatalog.summarizeTodayCoffeeLogs(logs) }
 
     LaunchedEffect(openMensaRequest) {
         if (openMensaRequest) {
@@ -559,6 +587,110 @@ fun DiaryScreen(
         }
 
         item {
+            val espressoDrink = remember { CoffeeCaffeineCatalog.findById("bean_11")!! }
+            val cappuccinoDrink = remember { CoffeeCaffeineCatalog.findById("bean_14")!! }
+            val cafMg = coffeeSummary.totalCaffeineMg.roundToInt()
+            val cafRatio = (coffeeSummary.totalCaffeineMg / CoffeeCaffeineCatalog.DAILY_CAFFEINE_LIMIT_MG)
+                .toFloat().coerceIn(0f, 1f)
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showCoffeeCounterDialog = true }
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.LocalCafe,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                if (s.isItalian) "Caffè & Caffeina" else "Coffee & Caffeine Counter",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            "$cafMg / 400 mg",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (cafMg > 400) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { cafRatio },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                    )
+                    if (coffeeSummary.countsByCategory.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            coffeeSummary.countsByCategory.forEach { (cat, count) ->
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(cat.badgeColorHex).copy(alpha = 0.14f)
+                                ) {
+                                    Text(
+                                        "${cat.localizedShort(s.isItalian)}: $count",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(cat.badgeColorHex),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { onLogCoffeeDrink(espressoDrink, SugarLevel.NONE, false) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("+ Espresso", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                        OutlinedButton(
+                            onClick = { onLogCoffeeDrink(cappuccinoDrink, SugarLevel.NONE, false) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("+ Cappuccino", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
+                        Button(
+                            onClick = { showCoffeeCounterDialog = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (s.isItalian) "Menu (32)" else "Menu (32)", maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             DailyHealthNutrientsCard(
                 totalSodiumMg = totalSodiumMg,
                 totalSaltG = totalSaltG,
@@ -669,6 +801,41 @@ fun DiaryScreen(
                         Icon(Icons.Default.CalendarViewWeek, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(s.mealPlannerBtn, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showSkillsHubDialog = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (s.isItalian) "Skill AI" else "AI Skills",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            pasteMealDialogPrefill = clipboard.getText()?.text.orEmpty()
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (s.isItalian) "Incolla Pasto AI" else "Paste AI Meal",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -905,6 +1072,10 @@ fun DiaryScreen(
             defaultMealSlot = defaultMealSlot,
             hasReadyAiProvider = hasReadyVisionProvider,
             onGuessTrayWithAi = onGuessMensaTray,
+            onDescribeTrayWithAi = onDescribeMensaTrayWithAi,
+            onOpenAiMealImport = {
+                pasteMealDialogPrefill = clipboard.getText()?.text.orEmpty()
+            },
             onDismiss = { showMensaBuilderDialog = false },
             onSavePreset = { name, slot, items ->
                 onSaveFoodsAsPreset(name, slot, items)
@@ -912,6 +1083,50 @@ fun DiaryScreen(
             onConfirmLogTray = { items, slot ->
                 onLogMensaTray(items, slot)
                 showMensaBuilderDialog = false
+            }
+        )
+    }
+
+    if (showCoffeeCounterDialog) {
+        CoffeeCounterDialog(
+            summary = coffeeSummary,
+            onDismiss = { showCoffeeCounterDialog = false },
+            onLogCoffee = { drink, sugar, cafOnly ->
+                onLogCoffeeDrink(drink, sugar, cafOnly)
+            }
+        )
+    }
+
+    if (showSkillsHubDialog) {
+        AiSkillsHubDialog(
+            skills = aiSkills,
+            activeSkillId = activeSkillId,
+            externalAiUrl = externalAiUrl,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            defaultMealSlot = defaultMealSlot,
+            onSaveExternalAiUrl = onSaveExternalAiUrl,
+            onSelectActiveSkill = onSelectActiveSkill,
+            onOpenSettings = onOpenAiSettings,
+            onRunSkillAssistant = { sys, prompt, jpg ->
+                onRunSkillAssistant?.invoke(sys, prompt, jpg)
+                    ?: Result.failure(IllegalStateException("Skill assistant unavailable"))
+            },
+            onOpenPasteImport = { prefill -> pasteMealDialogPrefill = prefill },
+            onLogStructuredDishes = { dishes, slot, asMensa ->
+                onLogStructuredMealDishes(dishes, slot, asMensa)
+            },
+            onDismiss = { showSkillsHubDialog = false }
+        )
+    }
+
+    pasteMealDialogPrefill?.let { initialText ->
+        ImportAiMealBlockDialog(
+            initialText = initialText,
+            defaultMealSlot = defaultMealSlot,
+            onDismiss = { pasteMealDialogPrefill = null },
+            onConfirmLog = { dishes, slot, asMensa ->
+                onLogStructuredMealDishes(dishes, slot, asMensa)
+                pasteMealDialogPrefill = null
             }
         )
     }

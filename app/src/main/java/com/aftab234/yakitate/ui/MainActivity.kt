@@ -15,11 +15,12 @@ import com.aftab234.yakitate.ui.widget.YakitateWidgetProvider
 
 class MainActivity : ComponentActivity() {
     private var widgetLaunchAction by mutableStateOf<String?>(null)
+    private var sharedAiText by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        widgetLaunchAction = intent?.getStringExtra(YakitateWidgetProvider.EXTRA_LAUNCH_ACTION)
+        consumeIntent(intent)
         val container = (application as YakitateApp).container
         setContent {
             YakitateTheme {
@@ -32,7 +33,9 @@ class MainActivity : ComponentActivity() {
                 YakitateNavHost(
                     viewModel = vm,
                     launchAction = widgetLaunchAction,
-                    onConsumeLaunchAction = { widgetLaunchAction = null }
+                    onConsumeLaunchAction = { widgetLaunchAction = null },
+                    sharedAiText = sharedAiText,
+                    onConsumeSharedAiText = { sharedAiText = null }
                 )
             }
         }
@@ -41,6 +44,16 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        widgetLaunchAction = intent.getStringExtra(YakitateWidgetProvider.EXTRA_LAUNCH_ACTION)
+        consumeIntent(intent)
+    }
+
+    private fun consumeIntent(intent: Intent?) {
+        widgetLaunchAction = intent?.getStringExtra(YakitateWidgetProvider.EXTRA_LAUNCH_ACTION)
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val shared = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+            if (!shared.isNullOrEmpty()) {
+                sharedAiText = shared
+            }
+        }
     }
 }

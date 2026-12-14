@@ -49,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,7 +81,8 @@ import kotlin.math.roundToInt
 private enum class CoursePickerTarget {
     PRIMO,
     SECONDO,
-    CONTORNO
+    CONTORNO,
+    CONTORNO_2
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -90,6 +92,8 @@ fun MensaTrayBuilderDialog(
     defaultMealSlot: MealSlot,
     hasReadyAiProvider: Boolean = false,
     onGuessTrayWithAi: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
+    onDescribeTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
+    onOpenAiMealImport: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSavePreset: ((String, MealSlot, List<FoodItemEntity>) -> Unit)? = null,
     onConfirmLogTray: (List<FoodItemEntity>, MealSlot) -> Unit
@@ -125,7 +129,9 @@ fun MensaTrayBuilderDialog(
     var trayMode by remember { mutableStateOf(MensaTrayMode.COMPLETO) }
     var selectedPrimo by remember { mutableStateOf<FoodItemEntity?>(null) }
     var selectedSecondo by remember { mutableStateOf<FoodItemEntity?>(null) }
+    var halfHalfContorno by remember { mutableStateOf(false) }
     var selectedContorno by remember { mutableStateOf<FoodItemEntity?>(null) }
+    var selectedContorno2 by remember { mutableStateOf<FoodItemEntity?>(null) }
     val selectedExtraIds = remember { mutableStateMapOf<Long, Boolean>() }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     var activePicker by remember { mutableStateOf<CoursePickerTarget?>(null) }
@@ -140,7 +146,15 @@ fun MensaTrayBuilderDialog(
         trayMode = guess.trayMode
         guess.primo?.let { selectedPrimo = it }
         guess.secondo?.let { selectedSecondo = it }
-        guess.contorno?.let { selectedContorno = it }
+        if (guess.contorno != null) {
+            selectedContorno = guess.contorno
+        }
+        if (guess.secondContorno != null) {
+            selectedContorno2 = guess.secondContorno
+            halfHalfContorno = true
+        } else if (guess.isHalfHalfContorno) {
+            halfHalfContorno = true
+        }
         guess.extras.forEach { selectedExtraIds[it.id] = true }
 
         val unmatchedNote = if (guess.unmatchedHints.isNotEmpty()) {
@@ -156,6 +170,22 @@ fun MensaTrayBuilderDialog(
         } else {
             if (s.isItalian) "Nessun piatto Mensa riconosciuto — scegli dai menu qui sotto.$unmatchedNote"
             else "No Mensa dish matched — pick manually below.$unmatchedNote"
+        }
+    }
+
+    fun analyzeDescriptionWithAi() {
+        val aiDescribe = onDescribeTrayWithAi ?: return
+        val text = offlineGuessText.trim()
+        if (text.length < 2) return
+        scope.launch {
+            guessBusy = true
+            guessStatus = null
+            aiDescribe(text).onSuccess { guess ->
+                applyGuess(guess)
+            }.onFailure { err ->
+                guessStatus = err.message ?: if (s.isItalian) "Errore AI" else "AI error"
+            }
+            guessBusy = false
         }
     }
 
@@ -196,7 +226,16 @@ fun MensaTrayBuilderDialog(
         }
     }
 
-    val chosenItems = remember(trayMode, selectedPrimo, selectedSecondo, selectedContorno, selectedExtraIds.toMap(), extras) {
+    val chosenItems = remember(
+        trayMode,
+        selectedPrimo,
+        selectedSecondo,
+        halfHalfContorno,
+        selectedContorno,
+        selectedContorno2,
+        selectedExtraIds.toMap(),
+        extras
+    ) {
         buildList {
             if (trayMode == MensaTrayMode.COMPLETO || trayMode == MensaTrayMode.RIDOTTO_PRIMO) {
                 selectedPrimo?.let(::add)
@@ -204,7 +243,18 @@ fun MensaTrayBuilderDialog(
             if (trayMode == MensaTrayMode.COMPLETO || trayMode == MensaTrayMode.RIDOTTO_SECONDO) {
                 selectedSecondo?.let(::add)
             }
-            selectedContorno?.let(::add)
+            if (halfHalfContorno) {
+                selectedContorno?.let { c1 ->
+                    val baseG = c1.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
+                    add(c1.copy(name = "${c1.name.removeSuffix(" (Mensa UniBo)")} (½) (Mensa UniBo)", servingSizeGrams = baseG * 0.5))
+                }
+                selectedContorno2?.let { c2 ->
+                    val baseG = c2.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
+                    add(c2.copy(name = "${c2.name.removeSuffix(" (Mensa UniBo)")} (½) (Mensa UniBo)", servingSizeGrams = baseG * 0.5))
+                }
+            } else {
+                selectedContorno?.let(::add)
+            }
             extras.forEach { ex ->
                 if (selectedExtraIds[ex.id] == true) add(ex)
             }
@@ -358,32 +408,65 @@ fun MensaTrayBuilderDialog(
                             }
                         }
 
+                        OutlinedTextField(
+                            value = offlineGuessText,
+                            onValueChange = { offlineGuessText = it },
+                            placeholder = {
+                                Text(
+                                    s.guessTrayOfflineHint,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            OutlinedTextField(
-                                value = offlineGuessText,
-                                onValueChange = { offlineGuessText = it },
-                                placeholder = {
-                                    Text(
-                                        s.guessTrayOfflineHint,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        maxLines = 2
-                                    )
-                                },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
                             Button(
                                 enabled = !guessBusy && offlineGuessText.trim().length >= 2,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                 onClick = {
                                     val g = MensaTrayMatcher.matchFromFreeText(offlineGuessText, mensaFoods)
                                     applyGuess(g)
-                                }
+                                },
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text(s.guessTrayOfflineMatchBtn)
+                                Text(s.guessTrayOfflineMatchBtn, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (onDescribeTrayWithAi != null) {
+                                OutlinedButton(
+                                    enabled = hasReadyAiProvider && !guessBusy && offlineGuessText.trim().length >= 2,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    onClick = { analyzeDescriptionWithAi() },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        if (s.isItalian) "AI Descrivi" else "AI Describe",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        if (onOpenAiMealImport != null) {
+                            OutlinedButton(
+                                onClick = {
+                                    onDismiss()
+                                    onOpenAiMealImport()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    if (s.isItalian) "Incolla blocco pasto da AI" else "Paste Structured AI Meal Block",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
 
@@ -428,13 +511,52 @@ fun MensaTrayBuilderDialog(
                     )
                 }
 
-                MensaCourseSelectorCard(
-                    courseLabel = s.contorno,
-                    selected = selectedContorno,
-                    placeholder = s.tapToChoose,
-                    fullPortionHint = s.fullPortionHint,
-                    onClick = { activePicker = CoursePickerTarget.CONTORNO }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (s.isItalian) "Contorno Metà e Metà (½ + ½)" else "Half & Half Contorno (½ + ½)",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = halfHalfContorno,
+                        onCheckedChange = {
+                            halfHalfContorno = it
+                            if (!it) selectedContorno2 = null
+                        }
+                    )
+                }
+
+                if (halfHalfContorno) {
+                    MensaCourseSelectorCard(
+                        courseLabel = "${s.contorno} 1 (½)",
+                        selected = selectedContorno,
+                        placeholder = s.tapToChoose,
+                        fullPortionHint = if (s.isItalian) "Mezza porzione" else "Half portion",
+                        portionFactor = 0.5,
+                        onClick = { activePicker = CoursePickerTarget.CONTORNO }
+                    )
+                    MensaCourseSelectorCard(
+                        courseLabel = "${s.contorno} 2 (½)",
+                        selected = selectedContorno2,
+                        placeholder = s.tapToChoose,
+                        fullPortionHint = if (s.isItalian) "Mezza porzione" else "Half portion",
+                        portionFactor = 0.5,
+                        onClick = { activePicker = CoursePickerTarget.CONTORNO_2 }
+                    )
+                } else {
+                    MensaCourseSelectorCard(
+                        courseLabel = s.contorno,
+                        selected = selectedContorno,
+                        placeholder = s.tapToChoose,
+                        fullPortionHint = s.fullPortionHint,
+                        onClick = { activePicker = CoursePickerTarget.CONTORNO }
+                    )
+                }
 
                 if (extras.isNotEmpty()) {
                     Text(s.paneAndExtra, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -545,6 +667,7 @@ fun MensaTrayBuilderDialog(
             CoursePickerTarget.PRIMO -> s.primoPiatto to primi
             CoursePickerTarget.SECONDO -> s.secondoPiatto to secondi
             CoursePickerTarget.CONTORNO -> s.contorno to contorni
+            CoursePickerTarget.CONTORNO_2 -> "${s.contorno} 2 (½)" to contorni
         }
         MensaCoursePickerDialog(
             title = title,
@@ -557,6 +680,7 @@ fun MensaTrayBuilderDialog(
                     CoursePickerTarget.PRIMO -> selectedPrimo = picked
                     CoursePickerTarget.SECONDO -> selectedSecondo = picked
                     CoursePickerTarget.CONTORNO -> selectedContorno = picked
+                    CoursePickerTarget.CONTORNO_2 -> selectedContorno2 = picked
                 }
                 activePicker = null
             },
@@ -606,6 +730,7 @@ private fun MensaCourseSelectorCard(
     selected: FoodItemEntity?,
     placeholder: String,
     fullPortionHint: String,
+    portionFactor: Double = 1.0,
     onClick: () -> Unit
 ) {
     Card(
@@ -640,7 +765,7 @@ private fun MensaCourseSelectorCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 if (selected != null) {
-                    val g = selected.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
+                    val g = (selected.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0) * portionFactor
                     val kcal = (selected.kcalPer100g * g / 100.0).roundToInt()
                     val p = (selected.proteinPer100g * g / 100.0).roundToInt()
                     Text(

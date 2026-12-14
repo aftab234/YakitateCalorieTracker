@@ -51,6 +51,8 @@ data class PlannedDay(
 
 object PantryMealPlanner {
 
+    private val PLANNED_SLOTS = listOf(MealSlot.BREAKFAST, MealSlot.LUNCH, MealSlot.DINNER, MealSlot.SNACK)
+
     private val BAKERY_BREAD_KEYWORDS = listOf(
         "baguette", "filone", "brezel", "pretzel", "laugenstange", "pan bauletto",
         "ciabatta", "rosetta", "michetta", "grissini", "taralli"
@@ -110,7 +112,8 @@ object PantryMealPlanner {
         seed: Int = 0,
         loggedSlots: Set<MealSlot> = emptySet(),
         includeIndian: Boolean = true,
-        excludedIngredients: Set<String> = emptySet()
+        excludedIngredients: Set<String> = emptySet(),
+        halfHalfSides: Boolean = false
     ): List<PlannedMeal> {
         val basePool = buildSafePool(foods, includeIndian, excludedIngredients)
         if (basePool.isEmpty()) return emptyList()
@@ -118,7 +121,7 @@ object PantryMealPlanner {
         val activeCuisine = normalizeCuisine(cuisine, includeIndian)
         val budgetKcal = remainingKcal.coerceAtLeast(180.0)
         val proteinBias = remainingProtein.coerceAtLeast(15.0)
-        val unlogged = MealSlot.entries.filter { it !in loggedSlots }
+        val unlogged = PLANNED_SLOTS.filter { it !in loggedSlots }
 
         if (budgetKcal <= 420.0 || unlogged == listOf(MealSlot.SNACK) || unlogged.isEmpty()) {
             val culture = pickCulture(activeCuisine, includeIndian, seed)
@@ -137,7 +140,7 @@ object PantryMealPlanner {
                 val meal = if (onlySlot == MealSlot.BREAKFAST) {
                     buildBreakfast(budgetKcal, basePool, culture, activeCuisine, seed)
                 } else {
-                    buildMainPlate(onlySlot, budgetKcal, basePool, culture, activeCuisine, seed)
+                    buildMainPlate(onlySlot, budgetKcal, basePool, culture, activeCuisine, seed, halfHalfSides)
                 }
                 return listOfNotNull(meal)
             }
@@ -147,7 +150,7 @@ object PantryMealPlanner {
             val mainMeal = if (mainSlot == MealSlot.BREAKFAST) {
                 buildBreakfast(budgetKcal * mainWeight, basePool, mainCulture, activeCuisine, seed)
             } else {
-                buildMainPlate(mainSlot, budgetKcal * mainWeight, basePool, mainCulture, activeCuisine, seed)
+                buildMainPlate(mainSlot, budgetKcal * mainWeight, basePool, mainCulture, activeCuisine, seed, halfHalfSides)
             }
             val snackMeal = if (MealSlot.SNACK in unlogged) {
                 val snackCulture = pickCulture(activeCuisine, includeIndian, seed + 1)
@@ -173,9 +176,10 @@ object PantryMealPlanner {
             val culture = pickCulture(activeCuisine, includeIndian, seed + idx)
             when (slot) {
                 MealSlot.BREAKFAST -> buildBreakfast(slotBudget, basePool, culture, activeCuisine, seed + idx)
-                MealSlot.LUNCH -> buildMainPlate(MealSlot.LUNCH, slotBudget, basePool, culture, activeCuisine, seed + idx)
-                MealSlot.DINNER -> buildMainPlate(MealSlot.DINNER, slotBudget, basePool, culture, activeCuisine, seed + idx)
+                MealSlot.LUNCH -> buildMainPlate(MealSlot.LUNCH, slotBudget, basePool, culture, activeCuisine, seed + idx, halfHalfSides)
+                MealSlot.DINNER -> buildMainPlate(MealSlot.DINNER, slotBudget, basePool, culture, activeCuisine, seed + idx, halfHalfSides)
                 MealSlot.SNACK -> buildSnack(slotBudget, proteinBias * share, basePool, culture, activeCuisine, seed + idx)
+                MealSlot.BEVERAGES -> null
             }
         }
     }
@@ -206,7 +210,8 @@ object PantryMealPlanner {
         cuisine: PlannerCuisine = PlannerCuisine.ALL,
         seed: Int = 0,
         includeIndian: Boolean = true,
-        excludedIngredients: Set<String> = emptySet()
+        excludedIngredients: Set<String> = emptySet(),
+        halfHalfSides: Boolean = false
     ): List<PlannedDay> {
         val basePool = buildSafePool(foods, includeIndian, excludedIngredients)
         if (basePool.isEmpty()) return emptyList()
@@ -230,7 +235,8 @@ object PantryMealPlanner {
                 basePool,
                 pickCulture(activeCuisine, includeIndian, offset + 1),
                 activeCuisine,
-                offset + 1
+                offset + 1,
+                halfHalfSides
             )
             val dinner = buildMainPlate(
                 MealSlot.DINNER,
@@ -238,7 +244,8 @@ object PantryMealPlanner {
                 basePool,
                 pickCulture(activeCuisine, includeIndian, offset + 2),
                 activeCuisine,
-                offset + 2
+                offset + 2,
+                halfHalfSides
             )
             val snack = buildSnack(
                 targetKcal * 0.13,
@@ -595,17 +602,44 @@ object PantryMealPlanner {
         pool: List<FoodItemEntity>,
         culture: MealCulture,
         cuisine: PlannerCuisine,
-        seed: Int
+        seed: Int,
+        halfHalfSides: Boolean = false
     ): PlannedMeal? = when (culture) {
         MealCulture.INDIAN -> {
             val indianPool = pool.filter(::isIndianFood)
             if (indianPool.isNotEmpty()) {
-                buildIndianMainPlate(slot, budgetKcal, indianPool, cuisine, seed)
+                buildIndianMainPlate(slot, budgetKcal, indianPool, cuisine, seed, halfHalfSides)
             } else {
-                buildItalianMainPlate(slot, budgetKcal, pool, cuisine, seed)
+                buildItalianMainPlate(slot, budgetKcal, pool, cuisine, seed, halfHalfSides)
             }
         }
-        MealCulture.ITALIAN -> buildItalianMainPlate(slot, budgetKcal, pool, cuisine, seed)
+        MealCulture.ITALIAN -> buildItalianMainPlate(slot, budgetKcal, pool, cuisine, seed, halfHalfSides)
+    }
+
+    private fun pickVegSidePortions(
+        vegPool: List<FoodItemEntity>,
+        excludeIds: Set<Long>,
+        vegBudgetKcal: Double,
+        halfHalfSides: Boolean,
+        seed: Int,
+        fullMinG: Double,
+        fullMaxG: Double
+    ): List<PlannedFoodPortion> {
+        val available = vegPool.filter { it.id !in excludeIds }
+        if (available.isEmpty()) return emptyList()
+        val firstIdx = abs(seed) % available.size
+        val veg1 = available[firstIdx]
+        if (!halfHalfSides || available.size < 2) {
+            return listOfNotNull(fitPortion(veg1, vegBudgetKcal, minG = fullMinG, maxG = fullMaxG))
+        }
+        val secondCandidates = available.filter { it.id != veg1.id }
+        val veg2 = secondCandidates[abs(seed + 1) % secondCandidates.size]
+        val halfMinG = (fullMinG * 0.5).coerceAtLeast(45.0)
+        val halfMaxG = (fullMaxG * 0.5).coerceAtLeast(80.0)
+        return listOfNotNull(
+            fitPortion(veg1, vegBudgetKcal * 0.5, minG = halfMinG, maxG = halfMaxG),
+            fitPortion(veg2, vegBudgetKcal * 0.5, minG = halfMinG, maxG = halfMaxG)
+        )
     }
 
     private fun buildItalianMainPlate(
@@ -613,7 +647,8 @@ object PantryMealPlanner {
         budgetKcal: Double,
         pool: List<FoodItemEntity>,
         cuisine: PlannerCuisine,
-        seed: Int
+        seed: Int,
+        halfHalfSides: Boolean = false
     ): PlannedMeal? {
         val itPool = pool.filter { !isIndianFood(it) }
         val vegSides = itPool.filter(::isItalianVegSide)
@@ -624,12 +659,17 @@ object PantryMealPlanner {
 
         if (usePrimoPattern) {
             val primo = bolognaPrimi[abs(seed) % bolognaPrimi.size]
-            val veg = vegSides.firstOrNull { it.id != primo.id }
-            val items = if (veg != null) {
-                listOfNotNull(
-                    fitPortion(primo, budgetKcal * 0.82, minG = 140.0, maxG = 340.0),
-                    fitPortion(veg, budgetKcal * 0.18, minG = 90.0, maxG = 220.0)
-                )
+            val vegItems = pickVegSidePortions(
+                vegPool = vegSides,
+                excludeIds = setOf(primo.id),
+                vegBudgetKcal = budgetKcal * 0.18,
+                halfHalfSides = halfHalfSides,
+                seed = seed + 1,
+                fullMinG = 90.0,
+                fullMaxG = 220.0
+            )
+            val items = if (vegItems.isNotEmpty()) {
+                listOfNotNull(fitPortion(primo, budgetKcal * 0.82, minG = 140.0, maxG = 340.0)) + vegItems
             } else {
                 listOfNotNull(fitPortion(primo, budgetKcal, minG = 160.0, maxG = 360.0))
             }
@@ -644,23 +684,41 @@ object PantryMealPlanner {
         val main = proteins.getOrNull(abs(seed) % proteins.size.coerceAtLeast(1)) ?: return null
         val base = carbs.filter { it.id != main.id }
             .let { list -> list.getOrNull(abs(seed + 1) % list.size.coerceAtLeast(1)) }
-        val veg = vegSides.filter { it.id != main.id && it.id != base?.id }
-            .let { list -> list.getOrNull(abs(seed + 2) % list.size.coerceAtLeast(1)) }
+        val usedIds = setOfNotNull(main.id, base?.id)
+        val availVegCount = vegSides.count { it.id !in usedIds }
 
         val items = when {
-            base != null && veg != null -> listOfNotNull(
-                fitPortion(main, budgetKcal * 0.44, minG = 100.0, maxG = 260.0),
-                fitPortion(base, budgetKcal * 0.38, minG = 70.0, maxG = 240.0),
-                fitPortion(veg, budgetKcal * 0.18, minG = 90.0, maxG = 220.0)
-            )
+            base != null && availVegCount > 0 -> {
+                val vegItems = pickVegSidePortions(
+                    vegPool = vegSides,
+                    excludeIds = usedIds,
+                    vegBudgetKcal = budgetKcal * 0.18,
+                    halfHalfSides = halfHalfSides,
+                    seed = seed + 2,
+                    fullMinG = 90.0,
+                    fullMaxG = 220.0
+                )
+                listOfNotNull(
+                    fitPortion(main, budgetKcal * 0.44, minG = 100.0, maxG = 260.0),
+                    fitPortion(base, budgetKcal * 0.38, minG = 70.0, maxG = 240.0)
+                ) + vegItems
+            }
             base != null -> listOfNotNull(
                 fitPortion(main, budgetKcal * 0.54, minG = 100.0, maxG = 280.0),
                 fitPortion(base, budgetKcal * 0.46, minG = 80.0, maxG = 260.0)
             )
-            veg != null -> listOfNotNull(
-                fitPortion(main, budgetKcal * 0.78, minG = 120.0, maxG = 300.0),
-                fitPortion(veg, budgetKcal * 0.22, minG = 100.0, maxG = 240.0)
-            )
+            availVegCount > 0 -> {
+                val vegItems = pickVegSidePortions(
+                    vegPool = vegSides,
+                    excludeIds = setOf(main.id),
+                    vegBudgetKcal = budgetKcal * 0.22,
+                    halfHalfSides = halfHalfSides,
+                    seed = seed + 2,
+                    fullMinG = 100.0,
+                    fullMaxG = 240.0
+                )
+                listOfNotNull(fitPortion(main, budgetKcal * 0.78, minG = 120.0, maxG = 300.0)) + vegItems
+            }
             else -> listOfNotNull(fitPortion(main, budgetKcal, minG = 120.0, maxG = 340.0))
         }.distinctBy { it.food.id }
 
@@ -672,7 +730,8 @@ object PantryMealPlanner {
         budgetKcal: Double,
         indianPool: List<FoodItemEntity>,
         cuisine: PlannerCuisine,
-        seed: Int
+        seed: Int,
+        halfHalfSides: Boolean = false
     ): PlannedMeal? {
         val proteins = indianPool.filter(::isIndianSavoryProtein)
             .let { list ->
@@ -686,15 +745,25 @@ object PantryMealPlanner {
         val main = proteins.getOrNull(abs(seed) % proteins.size.coerceAtLeast(1)) ?: return null
         val base = bases.filter { it.id != main.id }
             .let { list -> list.getOrNull(abs(seed + 1) % list.size.coerceAtLeast(1)) }
-        val veg = vegSides.filter { it.id != main.id && it.id != base?.id }
-            .let { list -> list.getOrNull(abs(seed + 2) % list.size.coerceAtLeast(1)) }
+        val usedIds = setOfNotNull(main.id, base?.id)
+        val availVegCount = vegSides.count { it.id !in usedIds }
 
         val items = when {
-            base != null && veg != null -> listOfNotNull(
-                fitPortion(main, budgetKcal * 0.44, minG = 120.0, maxG = 280.0),
-                fitPortion(base, budgetKcal * 0.36, minG = 80.0, maxG = 260.0),
-                fitPortion(veg, budgetKcal * 0.20, minG = 80.0, maxG = 200.0)
-            )
+            base != null && availVegCount > 0 -> {
+                val vegItems = pickVegSidePortions(
+                    vegPool = vegSides,
+                    excludeIds = usedIds,
+                    vegBudgetKcal = budgetKcal * 0.20,
+                    halfHalfSides = halfHalfSides,
+                    seed = seed + 2,
+                    fullMinG = 80.0,
+                    fullMaxG = 200.0
+                )
+                listOfNotNull(
+                    fitPortion(main, budgetKcal * 0.44, minG = 120.0, maxG = 280.0),
+                    fitPortion(base, budgetKcal * 0.36, minG = 80.0, maxG = 260.0)
+                ) + vegItems
+            }
             base != null -> listOfNotNull(
                 fitPortion(main, budgetKcal * 0.55, minG = 120.0, maxG = 300.0),
                 fitPortion(base, budgetKcal * 0.45, minG = 90.0, maxG = 260.0)

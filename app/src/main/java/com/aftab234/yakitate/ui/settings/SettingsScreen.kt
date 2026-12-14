@@ -2,6 +2,7 @@ package com.aftab234.yakitate.ui.settings
 
 import android.Manifest
 import android.os.Build
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -26,7 +27,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PlayArrow
@@ -59,7 +63,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -71,6 +77,8 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.domain.wellness.AiSkillParser
+import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.ui.components.MascotVoiceClip
 import com.aftab234.yakitate.ui.components.MascotVoicePlayer
@@ -100,6 +108,13 @@ fun SettingsScreen(
     updateStatusText: String,
     availableUpdate: AppUpdateInfo?,
     appLanguage: AppLanguage,
+    aiSkills: List<AiSkillPlugin> = emptyList(),
+    activeSkillId: String? = null,
+    externalAiUrl: String = "",
+    onImportAiSkillMarkdown: (String, String) -> Unit = { _, _ -> },
+    onSelectActiveSkill: (String) -> Unit = {},
+    onDeleteAiSkill: (String) -> Unit = {},
+    onSaveExternalAiUrl: (String) -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit,
     onUpdateReminderSettings: (ReminderSettings) -> Unit = {},
     onToggleMascotVoice: (Boolean) -> Unit = {},
@@ -124,11 +139,33 @@ fun SettingsScreen(
     var targetWeightStr by remember(dailyGoal) { mutableStateOf(dailyGoal.targetWeightKg?.toString() ?: "") }
     var mascotNameDraft by remember(mascotName) { mutableStateOf(mascotName) }
     var showTargetCalculator by remember { mutableStateOf(false) }
+    var externalUrlDraft by remember(externalAiUrl) { mutableStateOf(externalAiUrl) }
+    var copiedSkillSnippet by remember { mutableStateOf(false) }
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
 
     val dbPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) onImportBundleUri(uri)
+    }
+
+    val skillMdLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val fileName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                } ?: uri.lastPathSegment ?: "SKILL.md"
+                if (raw.isNotBlank()) {
+                    onImportAiSkillMarkdown(raw, fileName)
+                }
+            }
+        }
     }
 
     val bitePalCsvLauncher = rememberLauncherForActivityResult(
@@ -149,7 +186,6 @@ fun SettingsScreen(
         if (uri != null) onExportJsonBackupUri(uri)
     }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
     var pendingReminderAfterPerm by remember { mutableStateOf<ReminderSettings?>(null) }
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -225,7 +261,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.surface
                             ) {
                                 Text(
-                                    "$totalFoods foods",
+                                    if (s.isItalian) "$totalFoods cibi" else "$totalFoods foods",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -236,7 +272,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
                                 Text(
-                                    "$verifiedCount verified",
+                                    if (s.isItalian) "$verifiedCount verificati" else "$verifiedCount verified",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -351,7 +387,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = proteinStr,
                             onValueChange = { proteinStr = it },
-                            label = { Text("Protein (g)") },
+                            label = { Text("${s.protein} (g)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -361,7 +397,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = carbsStr,
                             onValueChange = { carbsStr = it },
-                            label = { Text("Carbs (g)") },
+                            label = { Text("${s.carbs} (g)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -369,7 +405,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = fatStr,
                             onValueChange = { fatStr = it },
-                            label = { Text("Fat (g)") },
+                            label = { Text("${s.fat} (g)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -379,7 +415,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = fiberStr,
                             onValueChange = { fiberStr = it },
-                            label = { Text("Fiber (g)") },
+                            label = { Text("${s.fiber} (g)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -387,7 +423,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = waterStr,
                             onValueChange = { waterStr = it },
-                            label = { Text("Water (ml)") },
+                            label = { Text(if (s.isItalian) "Acqua (ml)" else "Water (ml)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -397,7 +433,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = fastingStr,
                             onValueChange = { fastingStr = it },
-                            label = { Text("Fast Goal (hrs)") },
+                            label = { Text(if (s.isItalian) "Digiuno (ore)" else "Fast Goal (hrs)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -405,7 +441,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = targetWeightStr,
                             onValueChange = { targetWeightStr = it },
-                            label = { Text("Goal Wt (kg)") },
+                            label = { Text(s.goalWeightKgLabel) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -502,9 +538,17 @@ fun SettingsScreen(
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Vision API (BYOK) — Plate AI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Keys are encrypted locally with Android Keystore (AES-256-GCM) and never stored in GitHub. Enabled providers are tried in top-to-bottom priority order with automatic fallback on HTTP 429.",
+                        if (s.isItalian) "API Vision (BYOK) — Scansiona Piatto" else "Vision API (BYOK) — Plate AI",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (s.isItalian) {
+                            "Le chiavi sono cifrate in locale con Android Keystore (AES-256-GCM) e non lasciano mai il dispositivo. I provider attivi vengono provati in ordine dall'alto verso il basso con fallback automatico su HTTP 429."
+                        } else {
+                            "Keys are encrypted locally with Android Keystore (AES-256-GCM) and never stored in GitHub. Enabled providers are tried in top-to-bottom priority order with automatic fallback on HTTP 429."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -512,6 +556,7 @@ fun SettingsScreen(
                     providers.forEachIndexed { index, config ->
                         ProviderConfigRow(
                             config = config,
+                            isItalian = s.isItalian,
                             canMoveUp = index > 0,
                             canMoveDown = index < providers.lastIndex,
                             onMoveUp = {
@@ -540,12 +585,134 @@ fun SettingsScreen(
         }
 
         item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            if (s.isItalian) "Skill AI (SKILL.md) e Ponte Esterno" else "AI Skills (SKILL.md) & External AI Bridge",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        if (s.isItalian) {
+                            "Importa file SKILL.md personali (con regole nutrizionali o mensa) per l'assistente BYOK, oppure copia il blocco di output Yakitate per condividere risposte da Gemini, ChatGPT o Claude senza API key."
+                        } else {
+                            "Import custom SKILL.md nutrition plugins for the in-app BYOK assistant, or copy Yakitate's output block into Gemini Skills / ChatGPT / Claude to Share → Yakitate with zero API keys."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                skillMdLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*"))
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (s.isItalian) "Importa .md" else "Import SKILL.md")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                clipboard.setText(AnnotatedString(AiSkillParser.YAKITATE_SKILL_FORMAT_SNIPPET))
+                                copiedSkillSnippet = true
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (copiedSkillSnippet) {
+                                    if (s.isItalian) "✓ Copiato" else "✓ Copied"
+                                } else {
+                                    if (s.isItalian) "Copia Formato" else "Copy Format"
+                                }
+                            )
+                        }
+                    }
+
+                    aiSkills.forEach { sk ->
+                        val isActive = sk.id == activeSkillId || (activeSkillId == null && sk == aiSkills.firstOrNull())
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(sk.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    if (sk.description.isNotBlank()) {
+                                        Text(
+                                            sk.description,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                if (!isActive) {
+                                    TextButton(onClick = { onSelectActiveSkill(sk.id) }) {
+                                        Text(if (s.isItalian) "Attiva" else "Use")
+                                    }
+                                }
+                                IconButton(onClick = { onDeleteAiSkill(sk.id) }) {
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = s.delete)
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = externalUrlDraft,
+                            onValueChange = { externalUrlDraft = it },
+                            label = {
+                                Text(if (s.isItalian) "URL AI / Skill esterno (opzionale)" else "External AI / Skill URL (optional)")
+                            },
+                            placeholder = { Text("https://gemini.google.com/...") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { onSaveExternalAiUrl(externalUrlDraft) }) {
+                            Text(s.save)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Offline Food Database", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    val totalFoods = sourceCounts.sumOf { it.total }
                     Text(
-                        "Total foods: $totalFoods  •  Verified Pantry: $verifiedCount",
+                        if (s.isItalian) "Database Alimenti Offline" else "Offline Food Database",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val totalFoodsCount = sourceCounts.sumOf { it.total }
+                    Text(
+                        if (s.isItalian) {
+                            "Alimenti totali: $totalFoodsCount  •  Dispensa Verificata: $verifiedCount"
+                        } else {
+                            "Total foods: $totalFoodsCount  •  Verified Pantry: $verifiedCount"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -557,14 +724,18 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        "Generate a slim Italy Open Food Facts + USDA SQLite file using scripts/build_offline_food_db.py and import it here.",
+                        if (s.isItalian) {
+                            "Genera un file SQLite leggero Open Food Facts Italia + USDA con scripts/build_offline_food_db.py e importalo qui."
+                        } else {
+                            "Generate a slim Italy Open Food Facts + USDA SQLite file using scripts/build_offline_food_db.py and import it here."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedButton(onClick = { dbPickerLauncher.launch(arrayOf("*/*")) }) {
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Import Offline SQLite (.db)")
+                        Text(if (s.isItalian) "Importa SQLite Offline (.db)" else "Import Offline SQLite (.db)")
                     }
                 }
             }
@@ -595,7 +766,11 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (exportBusy) "Exporting…" else s.exportCsvBtn)
+                        Text(
+                            if (exportBusy) {
+                                if (s.isItalian) "Esportazione…" else "Exporting…"
+                            } else s.exportCsvBtn
+                        )
                     }
                     OutlinedButton(
                         enabled = !exportBusy,
@@ -618,9 +793,17 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("External Import", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Import exported meal history, weight logs, profile targets, or workout logs from external CSV files. Select one or multiple CSV files — columns are auto-detected and duplicate meals are skipped.",
+                        if (s.isItalian) "Importazione Esterna (CSV)" else "External Import",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (s.isItalian) {
+                            "Importa storico pasti, peso, obiettivi profilo o allenamenti da file CSV esterni. Seleziona uno o più CSV — le colonne vengono riconosciute in automatico e i pasti duplicati vengono saltati."
+                        } else {
+                            "Import exported meal history, weight logs, profile targets, or workout logs from external CSV files. Select one or multiple CSV files — columns are auto-detected and duplicate meals are skipped."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -639,7 +822,13 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (bitePalImportBusy) "Importing External CSV…" else "Import External CSV(s)")
+                        Text(
+                            if (bitePalImportBusy) {
+                                if (s.isItalian) "Importazione CSV…" else "Importing External CSV…"
+                            } else {
+                                if (s.isItalian) "Importa CSV Esterni" else "Import External CSV(s)"
+                            }
+                        )
                     }
                 }
             }
@@ -660,7 +849,11 @@ fun SettingsScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "Update endpoint: anunfatediteration.me/yakitate_version.json (cached from GitHub Releases). Built for Redmi Note 15 Pro 5G.",
+                        if (s.isItalian) {
+                            "Endpoint aggiornamenti: anunfatediteration.me/yakitate_version.json (da GitHub Releases). Progettata per studenti in Italia."
+                        } else {
+                            "Update endpoint: anunfatediteration.me/yakitate_version.json (cached from GitHub Releases)."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -673,7 +866,10 @@ fun SettingsScreen(
                         }
                         if (availableUpdate != null) {
                             Button(onClick = { onDownloadUpdate(availableUpdate) }) {
-                                Text("Download v${availableUpdate.version}")
+                                Text(
+                                    if (s.isItalian) "Scarica v${availableUpdate.version}"
+                                    else "Download v${availableUpdate.version}"
+                                )
                             }
                         }
                     }
@@ -692,6 +888,7 @@ fun SettingsScreen(
 @Composable
 private fun ProviderConfigRow(
     config: ProviderConfig,
+    isItalian: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onMoveUp: () -> Unit,
@@ -712,7 +909,7 @@ private fun ProviderConfigRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(config.type.displayName, fontWeight = FontWeight.SemiBold)
                     Text(
-                        config.type.helperHint,
+                        config.type.localizedHint(isItalian),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -728,17 +925,23 @@ private fun ProviderConfigRow(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "Hide Config" else "Configure Key & Model")
+                    Text(
+                        if (expanded) {
+                            if (isItalian) "Nascondi Configurazione" else "Hide Config"
+                        } else {
+                            if (isItalian) "Configura Chiave e Modello" else "Configure Key & Model"
+                        }
+                    )
                 }
                 Spacer(Modifier.weight(1f))
                 if (canMoveUp) {
                     IconButton(onClick = onMoveUp) {
-                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move priority up")
+                        Icon(Icons.Default.ArrowUpward, contentDescription = if (isItalian) "Sposta su" else "Move priority up")
                     }
                 }
                 if (canMoveDown) {
                     IconButton(onClick = onMoveDown) {
-                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move priority down")
+                        Icon(Icons.Default.ArrowDownward, contentDescription = if (isItalian) "Sposta giù" else "Move priority down")
                     }
                 }
             }
@@ -747,14 +950,14 @@ private fun ProviderConfigRow(
                 OutlinedTextField(
                     value = config.apiKey,
                     onValueChange = { onChange(config.copy(apiKey = it)) },
-                    label = { Text("API Key / Token") },
+                    label = { Text(if (isItalian) "Chiave API / Token" else "API Key / Token") },
                     singleLine = true,
                     visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { showSecret = !showSecret }) {
                             Icon(
                                 if (showSecret) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Toggle key visibility"
+                                contentDescription = if (isItalian) "Mostra/nascondi chiave" else "Toggle key visibility"
                             )
                         }
                     },
@@ -767,10 +970,10 @@ private fun ProviderConfigRow(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     OutlinedTextField(
-                        value = selectedPreset?.label ?: "Custom model ID",
+                        value = selectedPreset?.label ?: if (isItalian) "ID modello personalizzato" else "Custom model ID",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Recommended Vision Models") },
+                        label = { Text(if (isItalian) "Modelli Vision Consigliati" else "Recommended Vision Models") },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelMenuExpanded)
                         },
@@ -805,7 +1008,7 @@ private fun ProviderConfigRow(
                 OutlinedTextField(
                     value = config.model,
                     onValueChange = { onChange(config.copy(model = it)) },
-                    label = { Text("Model ID (or custom tag)") },
+                    label = { Text(if (isItalian) "ID Modello (o tag personalizzato)" else "Model ID (or custom tag)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -820,7 +1023,7 @@ private fun ProviderConfigRow(
                 }
                 if (config.apiKey.isNotBlank()) {
                     TextButton(onClick = { onChange(config.copy(apiKey = "", enabled = false)) }) {
-                        Text("Clear Saved Key")
+                        Text(if (isItalian) "Cancella Chiave Salvata" else "Clear Saved Key")
                     }
                 }
             }

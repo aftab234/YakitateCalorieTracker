@@ -3,6 +3,7 @@ package com.aftab234.yakitate.domain.wellness
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -185,5 +186,24 @@ class PantryMealPlannerTest {
         assertFalse(allNames.any { "salmone" in it })
         assertFalse(allNames.any { "paneer" in it })
         assertFalse(allNames.any { "mandorle" in it })
+    }
+
+    @Test
+    fun halfHalfSidesPairsTwoVegSidesAndBeveragesSlotDoesNotBreak4MealBudget() {
+        val plan = PantryMealPlanner.suggestForRemainingBudget(
+            remainingKcal = 1850.0,
+            remainingProtein = 130.0,
+            foods = sampleFoods,
+            cuisine = PlannerCuisine.HIGH_PROTEIN,
+            seed = 0,
+            loggedSlots = setOf(MealSlot.BEVERAGES),
+            includeIndian = false,
+            halfHalfSides = true
+        )
+        assertTrue("Expected 4 food slots cleanly ignoring BEVERAGES", plan.none { it.slot == MealSlot.BEVERAGES })
+        assertTrue(plan.any { it.slot == MealSlot.LUNCH })
+        val lunchVegs = plan.first { it.slot == MealSlot.LUNCH }.items.filter { it.food.brand == "Verdura" }
+        assertEquals("Expected 2 half-and-half veg sides in Lunch", 2, lunchVegs.size)
+        assertTrue(lunchVegs[0].food.id != lunchVegs[1].food.id)
     }
 }

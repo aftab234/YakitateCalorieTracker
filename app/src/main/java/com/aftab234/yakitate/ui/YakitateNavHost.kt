@@ -39,6 +39,7 @@ import androidx.navigation.compose.rememberNavController
 import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
+import com.aftab234.yakitate.ui.components.ImportAiMealBlockDialog
 import com.aftab234.yakitate.ui.components.MascotCelebrationDialog
 import com.aftab234.yakitate.ui.components.MascotVoiceOnboardingDialog
 import com.aftab234.yakitate.ui.diary.DiaryScreen
@@ -72,7 +73,9 @@ enum class TopRoute(val route: String, @DrawableRes val iconRes: Int) {
 fun YakitateNavHost(
     viewModel: YakitateViewModel,
     launchAction: String? = null,
-    onConsumeLaunchAction: () -> Unit = {}
+    onConsumeLaunchAction: () -> Unit = {},
+    sharedAiText: String? = null,
+    onConsumeSharedAiText: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -87,6 +90,7 @@ fun YakitateNavHost(
     val globalSelectedOutfit by viewModel.selectedOutfit.collectAsState()
     val mascotName by viewModel.mascotName.collectAsState()
     var pendingMensaFromWidget by remember { mutableStateOf(false) }
+    var pendingSharedMealBlock by remember { mutableStateOf<String?>(null) }
     val isItalian = appLanguage.isItalianResolved()
     val strings = if (isItalian) ItalianStrings else EnglishStrings
     val locale = if (isItalian) Locale.ITALIAN else Locale.ENGLISH
@@ -107,6 +111,15 @@ fun YakitateNavHost(
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    LaunchedEffect(sharedAiText) {
+        val text = sharedAiText?.trim()
+        if (!text.isNullOrEmpty()) {
+            pendingSharedMealBlock = text
+            navigateTop(TopRoute.DIARY)
+            onConsumeSharedAiText()
         }
     }
 
@@ -198,6 +211,9 @@ fun YakitateNavHost(
                     val providers by viewModel.visionProviders.collectAsState()
                     val plannerIncludeIndian by viewModel.plannerIncludeIndian.collectAsState()
                     val plannerExcludedIngredients by viewModel.plannerExcludedIngredients.collectAsState()
+                    val aiSkills by viewModel.aiSkills.collectAsState()
+                    val activeSkillId by viewModel.activeSkillId.collectAsState()
+                    val externalAiUrl by viewModel.externalAiUrl.collectAsState()
 
                     DiaryScreen(
                         selectedDate = selectedDate,
@@ -215,6 +231,15 @@ fun YakitateNavHost(
                         onTogglePlannerIncludeIndian = viewModel::setPlannerIncludeIndian,
                         plannerExcludedIngredients = plannerExcludedIngredients,
                         onUpdatePlannerExcludedIngredients = viewModel::setPlannerExcludedIngredients,
+                        aiSkills = aiSkills,
+                        activeSkillId = activeSkillId,
+                        externalAiUrl = externalAiUrl,
+                        onSaveExternalAiUrl = viewModel::saveExternalAiUrl,
+                        onSelectActiveSkill = viewModel::selectActiveSkill,
+                        onRunSkillAssistant = viewModel::runSkillAssistant,
+                        onLogStructuredMealDishes = viewModel::logStructuredMealDishes,
+                        onLogCoffeeDrink = viewModel::logCoffeeDrink,
+                        onDescribeMensaTrayWithAi = viewModel::guessMensaTrayFromDescriptionWithAi,
                         calendarMonth = calendarMonth,
                         monthSummaries = monthSummaries,
                         last30DaysSummaries = last30DaysSummaries,
@@ -340,6 +365,7 @@ fun YakitateNavHost(
                         onLogFood = viewModel::logFood,
                         onLogMensaTray = viewModel::logMensaTray,
                         onGuessMensaTray = viewModel::guessMensaTrayWithAi,
+                        onDescribeMensaTrayWithAi = viewModel::guessMensaTrayFromDescriptionWithAi,
                         onAskAiExtrapolate = viewModel::extrapolateMissingWithAi,
                         onSaveFood = viewModel::saveFood,
                         onDeleteFood = viewModel::deleteFood,
@@ -367,6 +393,9 @@ fun YakitateNavHost(
                     val exportBusy by viewModel.exportBusy.collectAsState()
                     val updateCheckBusy by viewModel.updateCheckBusy.collectAsState()
                     val updateStatusText by viewModel.updateStatusText.collectAsState()
+                    val aiSkills by viewModel.aiSkills.collectAsState()
+                    val activeSkillId by viewModel.activeSkillId.collectAsState()
+                    val externalAiUrl by viewModel.externalAiUrl.collectAsState()
 
                     SettingsScreen(
                         dailyGoal = goal,
@@ -384,6 +413,13 @@ fun YakitateNavHost(
                         updateStatusText = updateStatusText,
                         availableUpdate = availableUpdate,
                         appLanguage = appLanguage,
+                        aiSkills = aiSkills,
+                        activeSkillId = activeSkillId,
+                        externalAiUrl = externalAiUrl,
+                        onImportAiSkillMarkdown = viewModel::importAiSkillMarkdown,
+                        onSelectActiveSkill = viewModel::selectActiveSkill,
+                        onDeleteAiSkill = viewModel::deleteAiSkill,
+                        onSaveExternalAiUrl = viewModel::saveExternalAiUrl,
                         onSelectLanguage = viewModel::setAppLanguage,
                         onUpdateReminderSettings = viewModel::updateReminderSettings,
                         onToggleMascotVoice = viewModel::setMascotVoiceEnabled,
@@ -472,6 +508,20 @@ fun YakitateNavHost(
                     onDismiss = viewModel::dismissCelebration
                 )
             }
+        }
+
+        val sharedBlock = pendingSharedMealBlock
+        if (sharedBlock != null) {
+            val currentSlot by viewModel.selectedMealSlot.collectAsState()
+            ImportAiMealBlockDialog(
+                initialText = sharedBlock,
+                defaultMealSlot = currentSlot,
+                onDismiss = { pendingSharedMealBlock = null },
+                onConfirmLog = { dishes, slot, asMensa ->
+                    viewModel.logStructuredMealDishes(dishes, slot, asMensa)
+                    pendingSharedMealBlock = null
+                }
+            )
         }
     }
 }

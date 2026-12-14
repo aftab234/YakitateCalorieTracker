@@ -28,20 +28,27 @@ import com.aftab234.yakitate.data.repository.BarcodeLookupResult
 import com.aftab234.yakitate.data.repository.FoodRepository
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.data.vision.SkillAssistantReply
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.ocr.NutritionLabelParser
 import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.ocr.TextElementBox
+import com.aftab234.yakitate.domain.wellness.AiSkillParser
+import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
+import com.aftab234.yakitate.domain.wellness.CoffeeDrinkSpec
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
+import com.aftab234.yakitate.domain.wellness.ParsedDishLine
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
 import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.domain.wellness.SugarLevel
 import com.aftab234.yakitate.ui.components.MascotCelebrationEvent
 import com.aftab234.yakitate.ui.components.MascotMomentKind
 import com.aftab234.yakitate.ui.i18n.AppLanguage
@@ -183,6 +190,15 @@ class YakitateViewModel(
 
     private val _plannerExcludedIngredients = MutableStateFlow(repository.loadPlannerExcludedIngredients())
     val plannerExcludedIngredients: StateFlow<List<String>> = _plannerExcludedIngredients.asStateFlow()
+
+    private val _aiSkills = MutableStateFlow(repository.loadAiSkills())
+    val aiSkills: StateFlow<List<AiSkillPlugin>> = _aiSkills.asStateFlow()
+
+    private val _activeSkillId = MutableStateFlow(repository.loadActiveSkillId())
+    val activeSkillId: StateFlow<String?> = _activeSkillId.asStateFlow()
+
+    private val _externalAiUrl = MutableStateFlow(repository.loadExternalAiUrl())
+    val externalAiUrl: StateFlow<String> = _externalAiUrl.asStateFlow()
 
     init {
         checkForUpdates(manual = false)
@@ -404,11 +420,13 @@ class YakitateViewModel(
 
     fun logPlateItems(
         items: List<com.aftab234.yakitate.data.vision.PlateEstimateItem>,
-        mealSlot: MealSlot
+        mealSlot: MealSlot,
+        asMensaTray: Boolean = false
     ) {
         viewModelScope.launch {
             val dateIso = _selectedDate.value.toString()
             val loggedItems = items.filter { it.estimatedGrams > 0.0 }
+            val origin = if (asMensaTray) "MENSA_TRAY" else "PLATE_AI"
             loggedItems.forEach { item ->
                 repository.insertDirectLog(
                     FoodLogEntity(
@@ -424,7 +442,7 @@ class YakitateViewModel(
                         fiber = item.totalFiber,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
-                        entryOrigin = "PLATE_AI"
+                        entryOrigin = origin
                     )
                 )
             }
@@ -458,11 +476,13 @@ class YakitateViewModel(
 
     fun logDescribedMealItems(
         items: List<com.aftab234.yakitate.data.vision.PlateEstimateItem>,
-        mealSlot: MealSlot
+        mealSlot: MealSlot,
+        asMensaTray: Boolean = false
     ) {
         viewModelScope.launch {
             val dateIso = _selectedDate.value.toString()
             val loggedItems = items.filter { it.estimatedGrams > 0.0 }
+            val origin = if (asMensaTray) "MENSA_TRAY" else "AI_DESCRIBE"
             loggedItems.forEach { item ->
                 repository.insertDirectLog(
                     FoodLogEntity(
@@ -478,7 +498,7 @@ class YakitateViewModel(
                         fiber = item.totalFiber,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
-                        entryOrigin = "AI_DESCRIBE"
+                        entryOrigin = origin
                     )
                 )
             }
@@ -964,6 +984,117 @@ class YakitateViewModel(
 
     suspend fun guessMensaTrayWithAi(jpegBytes: ByteArray): Result<MensaTrayGuess> =
         repository.guessMensaTrayFromJpeg(jpegBytes, mensaFoods.value)
+
+    suspend fun guessMensaTrayFromDescriptionWithAi(description: String): Result<MensaTrayGuess> =
+        repository.guessMensaTrayFromDescription(description, mensaFoods.value)
+
+    suspend fun runSkillAssistant(
+        systemInstructions: String,
+        userPrompt: String,
+        jpegBytes: ByteArray?
+    ): Result<SkillAssistantReply> =
+        repository.runSkillAssistant(systemInstructions, userPrompt, jpegBytes)
+
+    fun importAiSkillMarkdown(rawText: String, fileName: String) {
+        val cleanFallback = fileName.substringBeforeLast('.').ifBlank { "Custom Skill" }
+        val skill = AiSkillParser.parseMarkdown(rawText, fallbackName = cleanFallback)
+        val updated = (_aiSkills.value.filterNot { it.name.equals(skill.name, ignoreCase = true) } + skill)
+        _aiSkills.value = updated
+        _activeSkillId.value = skill.id
+        repository.saveAiSkills(updated)
+        repository.saveActiveSkillId(skill.id)
+        _statusBanner.value = "Imported AI Skill: ${skill.name}"
+    }
+
+    fun selectActiveSkill(id: String) {
+        _activeSkillId.value = id
+        repository.saveActiveSkillId(id)
+    }
+
+    fun deleteAiSkill(id: String) {
+        val updated = _aiSkills.value.filterNot { it.id == id }
+        _aiSkills.value = updated
+        repository.saveAiSkills(updated)
+        if (_activeSkillId.value == id) {
+            val next = updated.firstOrNull()?.id
+            _activeSkillId.value = next
+            repository.saveActiveSkillId(next)
+        }
+    }
+
+    fun saveExternalAiUrl(url: String) {
+        val clean = url.trim()
+        _externalAiUrl.value = clean
+        repository.saveExternalAiUrl(clean)
+        _statusBanner.value = if (clean.isNotEmpty()) "Saved AI Skill shortcut URL" else "Cleared AI Skill URL"
+    }
+
+    fun logCoffeeDrink(drink: CoffeeDrinkSpec, sugarLevel: SugarLevel, caffeineOnly: Boolean) {
+        viewModelScope.launch {
+            val dateIso = _selectedDate.value.toString()
+            val extraJson = NutrientCatalog.encodeNutrientMap(
+                mapOf("caffeine_mg" to drink.caffeineMg)
+            )
+            val displayName = if (caffeineOnly) {
+                "${drink.name} (caffeine only)"
+            } else if (sugarLevel == SugarLevel.NONE) {
+                drink.name
+            } else {
+                "${drink.name} • ${sugarLevel.localizedLabel(_appLanguage.value.isItalianResolved())}"
+            }
+            repository.insertDirectLog(
+                FoodLogEntity(
+                    dateIso = dateIso,
+                    mealSlot = MealSlot.BEVERAGES.name,
+                    foodItemId = null,
+                    name = displayName,
+                    grams = drink.servingMl,
+                    kcal = if (caffeineOnly) 0.0 else drink.kcalWithSugar(sugarLevel),
+                    protein = if (caffeineOnly) 0.0 else drink.protein,
+                    carbs = if (caffeineOnly) 0.0 else drink.carbs + sugarLevel.carbsAdded,
+                    fat = if (caffeineOnly) 0.0 else drink.fat,
+                    sugars = if (caffeineOnly) 0.0 else drink.sugars + sugarLevel.sugarsAdded,
+                    extraNutrientsJson = extraJson,
+                    entryOrigin = "COFFEE:${drink.category.id}"
+                )
+            )
+            _statusBanner.value = "Logged ${drink.name} (${drink.caffeineMg.toInt()} mg caf)"
+            checkMealCelebrationsIfToday()
+        }
+    }
+
+    fun logStructuredMealDishes(
+        dishes: List<ParsedDishLine>,
+        mealSlot: MealSlot,
+        asMensaTray: Boolean
+    ) {
+        if (dishes.isEmpty()) return
+        viewModelScope.launch {
+            val dateIso = _selectedDate.value.toString()
+            val origin = if (asMensaTray) "MENSA_TRAY" else "AI_SKILL_IMPORT"
+            dishes.forEach { dish ->
+                repository.insertDirectLog(
+                    FoodLogEntity(
+                        dateIso = dateIso,
+                        mealSlot = mealSlot.name,
+                        foodItemId = null,
+                        name = dish.name,
+                        grams = dish.grams,
+                        kcal = dish.kcal,
+                        protein = dish.protein,
+                        carbs = dish.carbs,
+                        fat = dish.fat,
+                        fiber = dish.fiber,
+                        salt = dish.sodiumMg / 400.0,
+                        sodiumMg = dish.sodiumMg,
+                        entryOrigin = origin
+                    )
+                )
+            }
+            _statusBanner.value = "Logged ${dishes.size} dish(es) to ${mealSlot.label}"
+            checkMealCelebrationsIfToday()
+        }
+    }
 
     fun exportCsvToUri(context: Context, uri: Uri) {
         if (_exportBusy.value) return

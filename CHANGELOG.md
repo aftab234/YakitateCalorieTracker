@@ -4,6 +4,25 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.7.0` — Beverages Slot, Coffee & Caffeine Counter, ½+½ Contorni, Dual-Mode AI Skills (`SKILL.md`), Describe AI ↔ Mensa Tray & 100% Italian Audit
+- **Two Half-and-Half Contorni (`½ + ½`) across Mensa Builder & Meal Planner (`MensaTrayBuilderDialog`, `MensaTrayMatcher`, `PantryMealPlanner`, `MealPlannerDialog`):**
+  - Added a **`Half & Half Contorno (½ + ½)`** toggle in **Create Your Mensa Menu** (`MensaTrayBuilderDialog`) to pair any two side dishes at `50%` gram weight (`½`), updating `MensaTrayMatcher` to detect phrases like *"half broccoli half carrots"* or *"mezzo spinaci mezzo patate"*.
+  - Added **`Half & Half Veg Sides (½ + ½)`** in **Pantry & Macro Planner** to pair two complementary veg sides on Lunch and Dinner plates.
+- **Dedicated `Beverages` (`Bevande`) Meal Slot & Anime Drink Icon (`MealSlot.BEVERAGES`):**
+  - Added a dedicated 5th meal slot (**Beverages / Bevande**) with a custom transparent anime cappuccino sticker icon (`icon_meal_beverages.webp`), keeping drinks organized outside **Snacks** and keeping 4-meal food planning intact (`PLANNED_SLOTS`). External CSV `beverage`/`drink` rows now import into **Beverages** too.
+- **Categorized Coffee & Caffeine Counter (`CoffeeCaffeineCatalog` + `CoffeeCounterDialog` + Diary Card):**
+  - Built a 32-drink catalog matching UniBo vending machines plus **Ginseng** (**Caffè in grani** `11`–`20`, **Decaffeinato** `51`–`56`, **Orzo** `41`–`46`, **Ginseng** `G1`–`G6`, **Cioccolate** `38`–`39`, **Altre Bevande** `37` & `47`), complete with **Sugar Level** chips (`0` / `+10` / `+20` / `+30 kcal`), a **caffeine-only (`0 kcal`)** vs **calories + Beverages** mode, categorized cup counts, and an **EFSA `400 mg` daily caffeine gauge**.
+- **Describe AI ↔ Mensa Tray Integration (`MensaTrayBuilderDialog`, `PlateResultSheet`, `MultiProviderPlateVisionClient`):**
+  - Added **`AI Describe`** directly inside **Create Your Mensa Menu** (`guessMensaTrayFromDescription`) alongside offline matching & tray photo AI, plus a **`Log as Mensa Tray`** option inside **Plate AI / Describe AI** (`PlateResultDialog`) and the structured AI importer (`entryOrigin = "MENSA_TRAY"`).
+- **Dual-Mode AI Skills (`SKILL.md`) & External AI Bridge (`AiSkillModels`, `StructuredMealBlockParser`, `AiSkillDialogs`, `AndroidManifest.xml`, `SettingsScreen`):**
+  - **Mode 1 — External AI (Zero API Keys):** Register Android `ACTION_SEND` (`text/plain`) so users can **Share → Yakitate** directly from Gemini, ChatGPT, or Claude (plus 1-tap **Copy `SKILL.md` Output Format**, **Paste AI Meal**, and optional saved AI/Skill shortcut URL).
+  - **Mode 2 — In-App `SKILL.md` Runner (BYOK):** Import local `.md` / `SKILL.md` files (with YAML frontmatter parsing) in **Settings**, attach optional photos, run configured BYOK AI providers (`runSkillAssistant`), and log parsed meals in one tap.
+  - **`Total:` Arithmetic Checksum Guard (`StructuredMealBlockParser`):** Cross-checks every AI-reported `Total:` line against the computed sum of parsed dishes, surfaces an amber mismatch warning whenever AI arithmetic drifts, and always logs the verified computed dish totals.
+- **100% Italian Localization Audit (`SettingsScreen`, `PantryRecipesScreen`, `PlateVisionModels`, `YakitateStrings`):**
+  - Translated all remaining hardcoded English labels across BYOK Vision settings & provider dropdown hints, Offline DB, External CSV Import, App Updates, all 4 **Kitchen & Pantry** filter groups (`FoodCuisineFilter`, `CanteenCourseFilter`, `BakerySubFilter`, `RecipeCategoryFilter`), and Food/Recipe creation & logging dialogs.
+
+---
+
 ## `v1.6.2` — Culturally Coherent Meal Planner, 4-Schema External Importer, Custom Mascot Name & Everyday Staples
 - **Slot-Aware `Today Left` & Realistic Culture Pairing (`PantryMealPlanner`):**
   - `Today Left` now automatically includes **Breakfast** whenever Breakfast has not been logged yet (skipping it once logged), and splits into realistic remaining slots throughout the day.
