@@ -4,6 +4,11 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.8.2`
+- **📷 Live Camera First for "Verify via OCR" (`YakitateViewModel`, `ScannerScreen`, `YakitateNavHost`):** Tapping **Verify via OCR** stages the selected food and opens the live **Label OCR** camera with an instruction banner before opening the side-by-side comparison dialog.
+
+---
+
 ## ✅ Shipped in `v1.8.1`
 - **🎯 Target ↔ Home Consistency (`CalorieArcGauge`, `DiaryScreen`, `YakitateWidgetProvider`):** Added a compact `+<burned> 🔥` label on the Calorie Gauge, aligned **Baker Companion** + **Home Widget** with `effectiveKcalTarget`, wired the **Fiber** target progress bar, and surfaced custom Fasting hour goals (`8–36h`) alongside `14h / 16h / 18h`.
 
@@ -87,7 +92,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.8.1`)
+## 🚀 Upcoming (Post-`v1.8.2`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

@@ -313,6 +313,7 @@ fun YakitateNavHost(
                 composable(TopRoute.SCAN.route) {
                     val scanMode by viewModel.scanMode.collectAsState()
                     val pendingBarcode by viewModel.pendingBarcodeForOcr.collectAsState()
+                    val pendingFoodForOcr by viewModel.pendingFoodForOcr.collectAsState()
                     val barcodeBusy by viewModel.barcodeBusy.collectAsState()
                     val scannedFood by viewModel.scannedFoodForLog.collectAsState()
                     val missingBarcode by viewModel.missingBarcodePrompt.collectAsState()
@@ -329,6 +330,7 @@ fun YakitateNavHost(
                     ScannerScreen(
                         scanMode = scanMode,
                         pendingBarcodeForOcr = pendingBarcode,
+                        pendingFoodForOcr = pendingFoodForOcr,
                         barcodeBusy = barcodeBusy,
                         scannedFoodForLog = scannedFood,
                         missingBarcodePrompt = missingBarcode,
@@ -348,6 +350,7 @@ fun YakitateNavHost(
                         onStartLabelVerifyForExisting = viewModel::startLabelVerifyForExisting,
                         onSwitchToOcrForMissingBarcode = viewModel::switchToOcrForMissingBarcode,
                         onOpenBlankLabelVerify = viewModel::openBlankLabelVerify,
+                        onClearPendingOcr = viewModel::clearPendingOcrTarget,
                         onProcessOcrBoxes = { boxes -> viewModel.processOcrBoxes(boxes) },
                         onDismissLabelVerification = viewModel::dismissLabelVerification,
                         onSaveVerifiedLabel = viewModel::saveVerifiedLabelAndOptionallyLog,

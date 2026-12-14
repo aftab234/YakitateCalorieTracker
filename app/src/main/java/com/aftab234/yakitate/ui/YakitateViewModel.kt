@@ -100,6 +100,9 @@ class YakitateViewModel(
     private val _pendingBarcodeForOcr = MutableStateFlow<String?>(null)
     val pendingBarcodeForOcr: StateFlow<String?> = _pendingBarcodeForOcr.asStateFlow()
 
+    private val _pendingFoodForOcr = MutableStateFlow<FoodItemEntity?>(null)
+    val pendingFoodForOcr: StateFlow<FoodItemEntity?> = _pendingFoodForOcr.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -323,6 +326,10 @@ class YakitateViewModel(
 
     fun setScanMode(mode: ScanMode) {
         _scanMode.value = mode
+        if (mode != ScanMode.LABEL_OCR) {
+            _pendingFoodForOcr.value = null
+            _pendingBarcodeForOcr.value = null
+        }
     }
 
     fun setSearchQuery(q: String) {
@@ -341,6 +348,8 @@ class YakitateViewModel(
         if (_barcodeBusy.value || _scannedFoodForLog.value != null || _missingBarcodePrompt.value != null) {
             return
         }
+        _pendingFoodForOcr.value = null
+        _pendingBarcodeForOcr.value = null
         _barcodeBusy.value = true
         viewModelScope.launch {
             when (val res = repository.lookupBarcode(barcode)) {
@@ -362,40 +371,48 @@ class YakitateViewModel(
 
     fun startLabelVerifyForExisting(food: FoodItemEntity) {
         _scannedFoodForLog.value = null
+        _missingBarcodePrompt.value = null
+        _labelVerification.value = null
+        _pendingFoodForOcr.value = food
         _pendingBarcodeForOcr.value = food.barcode
-        _labelVerification.value = LabelVerificationContext(
-            parsed = ParsedNutritionLabel(
-                kcalPer100g = food.kcalPer100g,
-                proteinPer100g = food.proteinPer100g,
-                carbsPer100g = food.carbsPer100g,
-                fatPer100g = food.fatPer100g,
-                fiberPer100g = food.fiberPer100g,
-                servingSizeGrams = food.servingSizeGrams
-            ),
-            existingFood = food,
-            prefilledBarcode = food.barcode
-        )
         _scanMode.value = ScanMode.LABEL_OCR
     }
 
     fun switchToOcrForMissingBarcode(barcode: String) {
         _missingBarcodePrompt.value = null
+        _labelVerification.value = null
+        _pendingFoodForOcr.value = null
         _pendingBarcodeForOcr.value = barcode
         _scanMode.value = ScanMode.LABEL_OCR
     }
 
     fun openBlankLabelVerify(barcode: String? = null) {
         _missingBarcodePrompt.value = null
+        val stagedFood = _pendingFoodForOcr.value
+        val parsedPrefill = if (stagedFood != null) {
+            ParsedNutritionLabel(
+                kcalPer100g = stagedFood.kcalPer100g,
+                proteinPer100g = stagedFood.proteinPer100g,
+                carbsPer100g = stagedFood.carbsPer100g,
+                fatPer100g = stagedFood.fatPer100g,
+                fiberPer100g = stagedFood.fiberPer100g,
+                servingSizeGrams = stagedFood.servingSizeGrams
+            )
+        } else {
+            ParsedNutritionLabel()
+        }
         _labelVerification.value = LabelVerificationContext(
-            parsed = ParsedNutritionLabel(),
-            existingFood = null,
-            prefilledBarcode = barcode ?: _pendingBarcodeForOcr.value
+            parsed = parsedPrefill,
+            existingFood = stagedFood,
+            prefilledBarcode = barcode ?: stagedFood?.barcode ?: _pendingBarcodeForOcr.value
         )
     }
 
     fun processOcrBoxes(boxes: List<TextElementBox>, existingFoodToCompare: FoodItemEntity? = null) {
         val parsed = NutritionLabelParser.parse(boxes)
-        val existing = existingFoodToCompare ?: _labelVerification.value?.existingFood
+        val existing = existingFoodToCompare
+            ?: _pendingFoodForOcr.value
+            ?: _labelVerification.value?.existingFood
         val barcode = _pendingBarcodeForOcr.value ?: existing?.barcode
         _labelVerification.value = LabelVerificationContext(
             parsed = parsed,
@@ -406,6 +423,10 @@ class YakitateViewModel(
 
     fun dismissLabelVerification() {
         _labelVerification.value = null
+    }
+
+    fun clearPendingOcrTarget() {
+        _pendingFoodForOcr.value = null
         _pendingBarcodeForOcr.value = null
     }
 
@@ -435,6 +456,7 @@ class YakitateViewModel(
                 _statusBanner.value = "Saved ${saved.name} to Verified Pantry"
             }
             _labelVerification.value = null
+            _pendingFoodForOcr.value = null
             _pendingBarcodeForOcr.value = null
         }
     }

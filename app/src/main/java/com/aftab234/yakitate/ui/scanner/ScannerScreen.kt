@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
@@ -116,6 +117,7 @@ import java.util.concurrent.Executors
 fun ScannerScreen(
     scanMode: ScanMode,
     pendingBarcodeForOcr: String?,
+    pendingFoodForOcr: FoodItemEntity? = null,
     barcodeBusy: Boolean,
     scannedFoodForLog: Pair<FoodItemEntity, Boolean>?,
     missingBarcodePrompt: String?,
@@ -135,6 +137,7 @@ fun ScannerScreen(
     onStartLabelVerifyForExisting: (FoodItemEntity) -> Unit,
     onSwitchToOcrForMissingBarcode: (String) -> Unit,
     onOpenBlankLabelVerify: (String?) -> Unit,
+    onClearPendingOcr: () -> Unit = {},
     onProcessOcrBoxes: (List<TextElementBox>) -> Unit,
     onDismissLabelVerification: () -> Unit,
     onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot) -> Unit,
@@ -277,19 +280,47 @@ fun ScannerScreen(
             }
         }
 
-        if (pendingBarcodeForOcr != null && scanMode == ScanMode.LABEL_OCR) {
+        if ((pendingFoodForOcr != null || pendingBarcodeForOcr != null) && scanMode == ScanMode.LABEL_OCR) {
+            val bannerText = when {
+                pendingFoodForOcr != null && s.isItalian ->
+                    "Inquadra la tabella nutrizionale di ${pendingFoodForOcr.name} e tocca ${s.captureLabelBtn} (o ${s.manualBtn})"
+                pendingFoodForOcr != null ->
+                    "Point camera at nutrition label for ${pendingFoodForOcr.name} and tap ${s.captureLabelBtn} (or ${s.manualBtn})"
+                s.isItalian ->
+                    "Inquadra la tabella nutrizionale per il codice $pendingBarcodeForOcr e tocca ${s.captureLabelBtn}"
+                else ->
+                    "Point camera at nutrition label for barcode $pendingBarcodeForOcr and tap ${s.captureLabelBtn}"
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
-                Text(
-                    "Scanning label for barcode: $pendingBarcodeForOcr",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(10.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        bannerText,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = onClearPendingOcr,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = s.close,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
 

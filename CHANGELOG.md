@@ -4,6 +4,11 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.8.2` — Live Camera First for "Verify via OCR"
+- **Scanner & Pantry OCR Verification Flow (`YakitateViewModel`, `ScannerScreen`, `YakitateNavHost`):** Tapping **Verify via OCR** on an existing barcode match or Pantry food no longer pops the manual override dialog immediately over the camera. Instead, it stages the target food (`pendingFoodForOcr`), opens the live **Label OCR** camera with a bilingual instruction banner, lets you aim and tap **Capture Label** (or choose a photo / **Manual** override), preserves the comparison target if an OCR capture is dismissed, and then displays the side-by-side diff inside `LabelVerifyDialog`.
+
+---
+
 ## `v1.8.1` — Target & Diary Home Consistency Polish
 - **Calorie Gauge Burned Exercise Indicator (`CalorieArcGauge` + `DiaryScreen`):** Shows a compact **`+<burned> 🔥`** breakdown right under the target when **Add burned exercise calories to daily target** is active, making the adjusted budget immediately clear against Settings.
 - **Companion & Home Widget Alignment (`DiaryScreen`, `BakeryCompanionEngine`, `YakitateWidgetProvider`, `FoodRepository`):** Both **Baker Companion** daily coaching/scoring and the **Android Home Widget** now read `effectiveKcalTarget` (caching today's Health Connect active kcal + `Room` workouts) instead of ignoring exercise eat-back calories.

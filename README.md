@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.8.1-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.8.2-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -206,12 +206,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.8.1` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.8.2` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.8.1` |
+| Area | Status in `v1.8.2` |
 |---|---|
+| **`v1.8.2` Fix** | ✅ **Verify via OCR Opens Live Camera First** — tapping **Verify via OCR** from a barcode scan or Pantry now opens the live **Label OCR** camera with a product instruction banner (`Capture Label` or `Manual` override) before showing the side-by-side comparison sheet |
 | **`v1.8.1` Fixes** | ✅ **Calorie Gauge `+<burned> 🔥` Indicator** • **Companion &amp; Home Widget Aligned with Burned Exercise Target** • **Fiber Goal Progress Bar on Diary** • **Custom Fasting Goal Chip (`8–36h`) Alongside `14h / 16h / 18h`** |
 | **`v1.8.0` New Features** | ✅ **Two-Way Google Health Connect** (`connect-client:1.1.0`, 100% local on-device: reads Steps, Active Calories, Workouts &amp; Weight; optional writes for Meals incl. caffeine/sodium, Water, Weight &amp; Workouts; opt-in **"Add burned exercise calories to daily target"**) • **Unified Activity &amp; Workouts** (`Room v5`, `MIGRATION_4_5` + legacy import migration, Diary **Activity &amp; Workouts** card &amp; **Insights → Activity** tab) • **Full JSON Backup `v2` &amp; Restore (`.json`)** in Settings |
 | **`v1.7.0` Features** | ✅ **Half &amp; Half (`½ + ½`) Contorni &amp; Veg Sides** (Mensa Builder + Pantry Planner) • **Dedicated `Beverages` (`Bevande`) Slot &amp; Anime Icon** • **Categorized Coffee &amp; Caffeine Counter** (32 vending drinks incl. **Ginseng**, Sugar kcal &amp; `400 mg` gauge) • **Describe AI ↔ Mensa Tray** (`Log as Mensa Tray` + BYOK text tray matching) • **Dual-Mode `SKILL.md` Runner &amp; External AI `Share → Yakitate` Bridge** (with `Total:` checksum check) • **100% Italian Localization** (Settings + Pantry) |
