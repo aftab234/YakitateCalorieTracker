@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -71,6 +72,8 @@ import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.ui.components.MascotVoiceClip
+import com.aftab234.yakitate.ui.components.MascotVoicePlayer
 import com.aftab234.yakitate.ui.components.TargetCalculatorDialog
 import com.aftab234.yakitate.ui.components.avatarRes
 import com.aftab234.yakitate.ui.i18n.AppLanguage
@@ -86,6 +89,7 @@ fun SettingsScreen(
     latestWeightKg: Double? = null,
     selectedOutfit: CompanionOutfit = CompanionOutfit.CLASSIC,
     reminderSettings: ReminderSettings = ReminderSettings(),
+    mascotVoiceEnabled: Boolean = false,
     providers: List<ProviderConfig>,
     verifiedCount: Int,
     sourceCounts: List<SourceCount>,
@@ -97,6 +101,7 @@ fun SettingsScreen(
     appLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
     onUpdateReminderSettings: (ReminderSettings) -> Unit = {},
+    onToggleMascotVoice: (Boolean) -> Unit = {},
     onSaveDailyGoal: (DailyGoalEntity) -> Unit,
     onUpdateProviders: (List<ProviderConfig>) -> Unit,
     onImportBundleUri: (android.net.Uri) -> Unit,
@@ -154,7 +159,7 @@ fun SettingsScreen(
     }
 
     fun applyReminderUpdate(next: ReminderSettings) {
-        val turningOnAny = next.lunchEnabled || next.dinnerEnabled || next.hydrationEnabled
+        val turningOnAny = next.lunchEnabled || next.dinnerEnabled || next.hydrationEnabled || next.streakNudgeEnabled
         if (turningOnAny &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !YakitateReminderWorker.hasNotificationPermission(context)
@@ -264,6 +269,43 @@ fun SettingsScreen(
                                 label = { Text(chipLabel) }
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(s.mascotVoiceSettingsTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        s.mascotVoiceSettingsSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    ReminderToggleRow(
+                        label = s.mascotVoiceToggleLabel,
+                        checked = mascotVoiceEnabled,
+                        onCheckedChange = onToggleMascotVoice
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            MascotVoicePlayer.play(
+                                context = context,
+                                clip = MascotVoiceClip.HELLO,
+                                isItalian = s.isItalian,
+                                ignoreSilentMode = true
+                            )
+                        }
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(s.previewVoiceBtn)
                     }
                 }
             }
@@ -428,6 +470,11 @@ fun SettingsScreen(
                         label = s.fastingReminderLabel,
                         checked = reminderSettings.fastingAlertEnabled,
                         onCheckedChange = { applyReminderUpdate(reminderSettings.copy(fastingAlertEnabled = it)) }
+                    )
+                    ReminderToggleRow(
+                        label = s.streakNudgeLabel,
+                        checked = reminderSettings.streakNudgeEnabled,
+                        onCheckedChange = { applyReminderUpdate(reminderSettings.copy(streakNudgeEnabled = it)) }
                     )
                 }
             }

@@ -5,6 +5,9 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 ---
 
 ## ✅ Shipped in `v1.6.1`
+- **☕ Dedicated Breakfast Planner (`PantryMealPlanner`):** Adds a **Breakfast / Colazione** planning mode featuring *Cappuccino*, *Oat Cappuccino*, *Matcha Latte*, *Masala Chai*, *Cornetto / Brioche*, and *Besan Chilla* ideas with realistic drink caps.
+- **🎙️ Voiced Anime Baker & Celebration Screens (`MascotVoicePlayer` + `MascotVoiceDialogs`):** Opt-in offline EN/IT anime baker voice cheers + custom celebration scene cards for streaks, milestone outfit unlocks, Golden Crust goals, hydration, and completed fasts — toggleable on first launch/upgrade, in **Settings**, and in **Baker Cheer Studio**.
+- **❄️ Streak Freezes, 7-Day Flame Strip & Evening Nudge:** Earn 1 `❄️` Oven Rest Day per 7 logged days (max 2 stored) to bridge missed days, inspect your 7-day flame strip, and optionally enable a `20:30` **Save-Your-Streak** local reminder.
 - **🍽️ Meal Planner Role Fix (`PantryMealPlanner`):** Strictly separates savory protein mains, rice/pasta/grain bases, and veg sides (never putting bread loaves/pretzels in Lunch/Dinner entrees).
 - **🥐 Bologna `Cornetto / Brioche` Naming:** Updated all 6 bar/bakery cornetto entries & recipe with clean local Bologna terminology (`Cornetto / Brioche`) via in-place DB migration.
 - **📐 Dialog & Wardrobe Wrap Polish:** Replaced cramped dialog `TabRow`s (fixing `"Wardrob\ne"`) with clean single-line segmented pill tabs across **Companion**, **Quick Log**, **Calendar**, **Mensa Builder**, and **Pantry**.
@@ -55,7 +58,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.6.0`)
+## 🚀 Upcoming (Post-`v1.6.1`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

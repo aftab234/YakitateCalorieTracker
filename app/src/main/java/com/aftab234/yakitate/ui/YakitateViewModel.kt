@@ -42,7 +42,10 @@ import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.ui.components.MascotCelebrationEvent
+import com.aftab234.yakitate.ui.components.MascotMomentKind
 import com.aftab234.yakitate.ui.i18n.AppLanguage
+import com.aftab234.yakitate.ui.i18n.isItalianResolved
 import com.aftab234.yakitate.work.ReminderSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -162,6 +165,15 @@ class YakitateViewModel(
 
     private val _exportBusy = MutableStateFlow(false)
     val exportBusy: StateFlow<Boolean> = _exportBusy.asStateFlow()
+
+    private val _mascotVoiceEnabled = MutableStateFlow(repository.loadMascotVoiceEnabled())
+    val mascotVoiceEnabled: StateFlow<Boolean> = _mascotVoiceEnabled.asStateFlow()
+
+    private val _showMascotVoicePrompt = MutableStateFlow(!repository.hasAnsweredMascotVoicePrompt())
+    val showMascotVoicePrompt: StateFlow<Boolean> = _showMascotVoicePrompt.asStateFlow()
+
+    private val _pendingCelebration = MutableStateFlow<MascotCelebrationEvent?>(null)
+    val pendingCelebration: StateFlow<MascotCelebrationEvent?> = _pendingCelebration.asStateFlow()
 
     init {
         checkForUpdates(manual = false)
@@ -351,6 +363,7 @@ class YakitateViewModel(
                     origin = "LABEL_OCR"
                 )
                 _statusBanner.value = "Verified & logged ${saved.name}"
+                checkMealCelebrationsIfToday()
             } else {
                 _statusBanner.value = "Saved ${saved.name} to Verified Pantry"
             }
@@ -386,7 +399,8 @@ class YakitateViewModel(
     ) {
         viewModelScope.launch {
             val dateIso = _selectedDate.value.toString()
-            items.filter { it.estimatedGrams > 0.0 }.forEach { item ->
+            val loggedItems = items.filter { it.estimatedGrams > 0.0 }
+            loggedItems.forEach { item ->
                 repository.insertDirectLog(
                     FoodLogEntity(
                         dateIso = dateIso,
@@ -407,7 +421,10 @@ class YakitateViewModel(
             }
             _plateResult.value = null
             _lastPlateJpeg.value = null
-            _statusBanner.value = "Logged ${items.size} plate item(s) to ${mealSlot.label}"
+            _statusBanner.value = "Logged ${loggedItems.size} plate item(s) to ${mealSlot.label}"
+            if (loggedItems.isNotEmpty()) {
+                checkMealCelebrationsIfToday()
+            }
         }
     }
 
@@ -436,7 +453,8 @@ class YakitateViewModel(
     ) {
         viewModelScope.launch {
             val dateIso = _selectedDate.value.toString()
-            items.filter { it.estimatedGrams > 0.0 }.forEach { item ->
+            val loggedItems = items.filter { it.estimatedGrams > 0.0 }
+            loggedItems.forEach { item ->
                 repository.insertDirectLog(
                     FoodLogEntity(
                         dateIso = dateIso,
@@ -456,7 +474,10 @@ class YakitateViewModel(
                 )
             }
             _describeMealResult.value = null
-            _statusBanner.value = "Logged ${items.size} AI-estimated item(s) to ${mealSlot.label}"
+            _statusBanner.value = "Logged ${loggedItems.size} AI-estimated item(s) to ${mealSlot.label}"
+            if (loggedItems.isNotEmpty()) {
+                checkMealCelebrationsIfToday()
+            }
         }
     }
 
@@ -471,6 +492,7 @@ class YakitateViewModel(
             )
             _scannedFoodForLog.value = null
             _statusBanner.value = "Logged ${food.name} (${grams.toInt()} g)"
+            checkMealCelebrationsIfToday()
         }
     }
 
@@ -499,6 +521,7 @@ class YakitateViewModel(
                 )
             )
             _statusBanner.value = "Quick-added $name"
+            checkMealCelebrationsIfToday()
         }
     }
 
@@ -560,6 +583,7 @@ class YakitateViewModel(
                 )
             )
             _statusBanner.value = "Logged ${recipeWith.recipe.name}"
+            checkMealCelebrationsIfToday()
         }
     }
 
@@ -669,8 +693,21 @@ class YakitateViewModel(
 
     fun addWater(deltaMl: Int) {
         viewModelScope.launch {
-            val updated = repository.addWaterMl(_selectedDate.value.toString(), deltaMl)
+            val date = _selectedDate.value
+            val dateIso = date.toString()
+            val updated = repository.addWaterMl(dateIso, deltaMl)
             _statusBanner.value = "Hydration updated: $updated ml"
+            if (deltaMl > 0 && date == LocalDate.now()) {
+                val goal = repository.getDailyGoalSnapshot()
+                if (updated >= goal.waterTargetMl && repository.getLastCelebratedDate("hydration") != dateIso) {
+                    repository.setLastCelebratedDate("hydration", dateIso)
+                    _pendingCelebration.value = MascotCelebrationEvent(
+                        kind = MascotMomentKind.HYDRATION_GOAL,
+                        streakStats = repository.getStreakStatsSnapshot(),
+                        detailMetric = "$updated / ${goal.waterTargetMl} ml"
+                    )
+                }
+            }
         }
     }
 
@@ -683,8 +720,17 @@ class YakitateViewModel(
 
     fun endActiveFast() {
         viewModelScope.launch {
-            if (repository.endActiveFast()) {
-                _statusBanner.value = "Completed fasting session"
+            val ended = repository.endActiveFast() ?: return@launch
+            _statusBanner.value = "Completed fasting session"
+            val endMs = ended.endEpochMs ?: System.currentTimeMillis()
+            val elapsedMs = (endMs - ended.startEpochMs).coerceAtLeast(0L)
+            if (elapsedMs >= ended.targetHours * 3_600_000L) {
+                val hoursStr = String.format("%.1f", elapsedMs / 3_600_000.0)
+                _pendingCelebration.value = MascotCelebrationEvent(
+                    kind = MascotMomentKind.FASTING_COMPLETE,
+                    streakStats = repository.getStreakStatsSnapshot(),
+                    detailMetric = "${hoursStr}h / ${ended.targetHours}h"
+                )
             }
         }
     }
@@ -782,6 +828,7 @@ class YakitateViewModel(
             val count = repository.logMealPreset(_selectedDate.value.toString(), slot.name, preset)
             if (count > 0) {
                 _statusBanner.value = "Logged ${preset.preset.name} ($count items) to ${slot.label}"
+                checkMealCelebrationsIfToday()
             }
         }
     }
@@ -800,6 +847,9 @@ class YakitateViewModel(
             } else {
                 "Nothing logged for ${slot.label} on $sourceDate"
             }
+            if (count > 0) {
+                checkMealCelebrationsIfToday()
+            }
         }
     }
 
@@ -817,6 +867,7 @@ class YakitateViewModel(
                 )
             }
             _statusBanner.value = "Logged planned ${targetSlot.label} (${planned.items.size} items)"
+            checkMealCelebrationsIfToday()
         }
     }
 
@@ -854,6 +905,7 @@ class YakitateViewModel(
                 )
             }
             _statusBanner.value = "Logged Mensa tray (${items.size} items) to ${mealSlot.label}"
+            checkMealCelebrationsIfToday()
         }
     }
 
@@ -881,6 +933,7 @@ class YakitateViewModel(
                 )
             )
             _statusBanner.value = "Reused ${match.name} (${g.toInt()} g) in ${mealSlot.label}"
+            checkMealCelebrationsIfToday()
         }
     }
 
@@ -945,8 +998,86 @@ class YakitateViewModel(
             }
             if (loggedCount > 0) {
                 _statusBanner.value = "Logged $loggedCount item(s) to ${slot.label}"
+                checkMealCelebrationsIfToday()
             } else {
                 _statusBanner.value = "No matching foods found in pantry for that sentence"
+            }
+        }
+    }
+
+    fun completeMascotVoiceOnboarding(enableVoice: Boolean) {
+        _mascotVoiceEnabled.value = enableVoice
+        repository.saveMascotVoiceEnabled(enableVoice)
+        repository.markMascotVoicePromptAnswered()
+        _showMascotVoicePrompt.value = false
+    }
+
+    fun setMascotVoiceEnabled(enabled: Boolean) {
+        _mascotVoiceEnabled.value = enabled
+        repository.saveMascotVoiceEnabled(enabled)
+    }
+
+    fun dismissCelebration() {
+        _pendingCelebration.value = null
+    }
+
+    private suspend fun checkMealCelebrationsIfToday() {
+        if (_selectedDate.value != LocalDate.now()) return
+        val todayIso = LocalDate.now().toString()
+        val stats = repository.getStreakStatsSnapshot()
+        val isIt = _appLanguage.value.isItalianResolved()
+
+        if (repository.getLastCelebratedDate("streak") != todayIso && stats.currentStreak >= 1) {
+            repository.setLastCelebratedDate("streak", todayIso)
+            val unlocked = CompanionOutfit.entries.firstOrNull {
+                it.requiredLoggedDays > 0 && it.requiredLoggedDays == stats.totalLoggedDays
+            }
+            val detail = when {
+                stats.usedFreezeYesterday && isIt ->
+                    "❄️ Un Congelamento Serie ha protetto la tua serie di ${stats.currentStreak} giorni!"
+                stats.usedFreezeYesterday ->
+                    "❄️ An Oven Rest Day protected your ${stats.currentStreak}-day streak!"
+                isIt ->
+                    "Serie attuale: ${stats.currentStreak}g • Record: ${stats.bestStreak}g"
+                else ->
+                    "Current streak: ${stats.currentStreak}d • Best: ${stats.bestStreak}d"
+            }
+            _pendingCelebration.value = MascotCelebrationEvent(
+                kind = if (unlocked != null) MascotMomentKind.MILESTONE_UNLOCKED else MascotMomentKind.STREAK_KEPT,
+                streakStats = stats,
+                unlockedOutfit = unlocked,
+                detailMetric = detail
+            )
+            return
+        }
+
+        if (repository.getLastCelebratedDate("goal") != todayIso) {
+            val todayLogs = repository.getLogsForDateSnapshot(todayIso)
+            val goal = repository.getDailyGoalSnapshot()
+            val waterMl = repository.getWaterForDateSnapshot(todayIso)
+            val totalKcal = todayLogs.sumOf { it.kcal }
+            val totalProtein = todayLogs.sumOf { it.protein }
+            val totalFiber = todayLogs.sumOf { it.fiber }
+            val totalSodiumMg = todayLogs.sumOf {
+                if (it.sodiumMg > 0.0) it.sodiumMg else it.salt * 400.0
+            }
+            val status = BakeryCompanionEngine.evaluateDailyCompanion(
+                totalKcal = totalKcal,
+                totalProtein = totalProtein,
+                totalFiber = totalFiber,
+                totalSodiumMg = totalSodiumMg,
+                waterMl = waterMl,
+                goal = goal,
+                streak = stats,
+                isItalian = isIt
+            )
+            if (status.balanceScore >= 85) {
+                repository.setLastCelebratedDate("goal", todayIso)
+                _pendingCelebration.value = MascotCelebrationEvent(
+                    kind = MascotMomentKind.GOLDEN_CRUST_GOAL,
+                    streakStats = stats,
+                    detailMetric = "${status.badgeLabel} • ${totalKcal.toInt()} / ${goal.kcalTarget} kcal"
+                )
             }
         }
     }

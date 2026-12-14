@@ -243,7 +243,26 @@ data class YakitateStrings(
     val guessTrayOfflineHint: String,
     val guessTrayOfflineMatchBtn: String,
     val guessingTrayBusy: String,
-    val noAiProviderForTrayHint: String
+    val noAiProviderForTrayHint: String,
+    // Breakfast Planner, Mascot Voice & Celebrations, Streak Freezes
+    val breakfastPlanChip: String,
+    val mascotVoiceSettingsTitle: String,
+    val mascotVoiceSettingsSubtitle: String,
+    val mascotVoiceToggleLabel: String,
+    val previewVoiceBtn: String,
+    val voiceOnboardingTitle: String,
+    val voiceOnboardingBody: String,
+    val enableVoiceBtn: String,
+    val keepSilentBtn: String,
+    val streakCelebrationTitle: String,
+    val streakMilestoneUnlocked: String,
+    val goldenCrustCelebrationTitle: String,
+    val hydrationCelebrationTitle: String,
+    val fastingCelebrationTitle: String,
+    val replayCheerBtn: String,
+    val streakNudgeLabel: String,
+    val streakFreezesLabel: String,
+    val mascotStudioTitle: String
 )
 
 val EnglishStrings = YakitateStrings(
@@ -455,7 +474,25 @@ val EnglishStrings = YakitateStrings(
     guessTrayOfflineHint = "e.g. penne lentils, trout, broccoli, whole wheat bread, plain yogurt",
     guessTrayOfflineMatchBtn = "Match",
     guessingTrayBusy = "Guessing tray dishes with AI…",
-    noAiProviderForTrayHint = "Configure a BYOK Vision AI key in Settings for tray photo guessing (built-in text match works offline anytime)."
+    noAiProviderForTrayHint = "Configure a BYOK Vision AI key in Settings for tray photo guessing (built-in text match works offline anytime).",
+    breakfastPlanChip = "Breakfast",
+    mascotVoiceSettingsTitle = "Mascot Voice & Streak Cheers",
+    mascotVoiceSettingsSubtitle = "Offline cute anime baker voice lines celebrating your daily streaks, outfit unlocks, and goals (muted automatically in silent/vibrate mode).",
+    mascotVoiceToggleLabel = "Enable Voiced Baker Cheers",
+    previewVoiceBtn = "Preview Voice",
+    voiceOnboardingTitle = "Meet Your Voiced Baker!",
+    voiceOnboardingBody = "Want Yakitate's baker mascot to cheer for you out loud with cute voice lines on daily streaks, milestones, and hydrated days? You can toggle this anytime in Settings.",
+    enableVoiceBtn = "Enable Voice",
+    keepSilentBtn = "Keep Silent",
+    streakCelebrationTitle = "Streak Kept!",
+    streakMilestoneUnlocked = "New Outfit Unlocked:",
+    goldenCrustCelebrationTitle = "Golden Crust Day!",
+    hydrationCelebrationTitle = "Hydration Goal Hit!",
+    fastingCelebrationTitle = "Fasting Goal Complete!",
+    replayCheerBtn = "Replay Cheer",
+    streakNudgeLabel = "Save-Your-Streak Nudge (20:30)",
+    streakFreezesLabel = "Streak Freezes",
+    mascotStudioTitle = "Baker Cheer Studio"
 )
 
 val ItalianStrings = YakitateStrings(
@@ -667,7 +704,25 @@ val ItalianStrings = YakitateStrings(
     guessTrayOfflineHint = "es. penne lenticchie, trota, broccoli, pane integrale, yogurt bianco",
     guessTrayOfflineMatchBtn = "Abbina",
     guessingTrayBusy = "Riconoscimento vassoio con AI…",
-    noAiProviderForTrayHint = "Configura una chiave Vision AI in Impostazioni per riconoscere le foto (l'abbinamento testo funziona sempre offline)."
+    noAiProviderForTrayHint = "Configura una chiave Vision AI in Impostazioni per riconoscere le foto (l'abbinamento testo funziona sempre offline).",
+    breakfastPlanChip = "Colazione",
+    mascotVoiceSettingsTitle = "Voce Mascotte e Serie",
+    mascotVoiceSettingsSubtitle = "Frasi offline con voce anime della nostra pasticcera per festeggiare serie, nuovi stili e obiettivi (rispetta la modalità silenziosa).",
+    mascotVoiceToggleLabel = "Attiva Voce della Mascotte",
+    previewVoiceBtn = "Prova Voce",
+    voiceOnboardingTitle = "Attiva la Voce della Mascotte!",
+    voiceOnboardingBody = "Vuoi che la pasticcera di Yakitate faccia il tifo per te a voce alta quando mantieni la serie o raggiungi gli obiettivi? Puoi cambiarlo in ogni momento dalle Impostazioni.",
+    enableVoiceBtn = "Attiva Voce",
+    keepSilentBtn = "Tieni Silenziosa",
+    streakCelebrationTitle = "Serie Mantenuta!",
+    streakMilestoneUnlocked = "Nuovo Stile Sbloccato:",
+    goldenCrustCelebrationTitle = "Giornata Crosta Dorata!",
+    hydrationCelebrationTitle = "Obiettivo Acqua Raggiunto!",
+    fastingCelebrationTitle = "Digiuno Completato!",
+    replayCheerBtn = "Riascolta Tifo",
+    streakNudgeLabel = "Avviso Salva-Serie (20:30)",
+    streakFreezesLabel = "Congelamenti Serie",
+    mascotStudioTitle = "Angolo Tifo della Mascotte"
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }

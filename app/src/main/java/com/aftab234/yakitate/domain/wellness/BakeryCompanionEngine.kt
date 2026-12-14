@@ -63,10 +63,26 @@ enum class CompanionOutfit(
     }
 }
 
+enum class DayFlameState {
+    LOGGED,
+    FROZEN,
+    MISSED,
+    TODAY_PENDING
+}
+
+data class DayFlameCell(
+    val dateIso: String,
+    val state: DayFlameState
+)
+
 data class StreakStats(
     val currentStreak: Int,
     val bestStreak: Int,
-    val totalLoggedDays: Int
+    val totalLoggedDays: Int,
+    val availableFreezes: Int = 0,
+    val frozenDatesIso: Set<String> = emptySet(),
+    val usedFreezeYesterday: Boolean = false,
+    val last7Days: List<DayFlameCell> = emptyList()
 )
 
 data class CompanionStatus(
@@ -101,37 +117,114 @@ object BakeryCompanionEngine {
             .sorted()
 
         if (uniqueDates.isEmpty()) {
-            return StreakStats(currentStreak = 0, bestStreak = 0, totalLoggedDays = 0)
+            val last7 = (-6L..0L).map { offset ->
+                val d = today.plusDays(offset)
+                DayFlameCell(
+                    dateIso = d.toString(),
+                    state = if (d == today) DayFlameState.TODAY_PENDING else DayFlameState.MISSED
+                )
+            }
+            return StreakStats(
+                currentStreak = 0,
+                bestStreak = 0,
+                totalLoggedDays = 0,
+                availableFreezes = 0,
+                frozenDatesIso = emptySet(),
+                usedFreezeYesterday = false,
+                last7Days = last7
+            )
         }
 
         val dateSet = uniqueDates.toHashSet()
-        // Current streak stays alive if today OR yesterday was logged
-        var anchor = when {
-            today in dateSet -> today
-            today.minusDays(1) in dateSet -> today.minusDays(1)
-            else -> null
+        val frozenDates = LinkedHashSet<LocalDate>()
+
+        // Chronological freeze simulation:
+        // Earn 1 Streak Freeze per 7 logged days (max 2 stored).
+        // Automatically spend stored freezes to bridge short missed gaps.
+        var freezes = 0
+        var runLogged = 1
+        var bestStreak = 1
+        var loggedCounterSinceFreeze = 1
+
+        for (i in 1 until uniqueDates.size) {
+            if (loggedCounterSinceFreeze >= 7) {
+                if (freezes < 2) freezes++
+                loggedCounterSinceFreeze = 0
+            }
+
+            val prev = uniqueDates[i - 1]
+            val curr = uniqueDates[i]
+            val gapDays = (curr.toEpochDay() - prev.toEpochDay() - 1).toInt()
+
+            if (gapDays == 0) {
+                runLogged++
+                if (runLogged > bestStreak) bestStreak = runLogged
+            } else if (gapDays in 1..freezes) {
+                for (step in 1..gapDays) {
+                    frozenDates.add(prev.plusDays(step.toLong()))
+                }
+                freezes -= gapDays
+                runLogged++
+                if (runLogged > bestStreak) bestStreak = runLogged
+            } else {
+                runLogged = 1
+            }
+            loggedCounterSinceFreeze++
         }
-        var currentStreak = 0
-        while (anchor != null && anchor in dateSet) {
-            currentStreak++
-            anchor = anchor.minusDays(1)
+        if (loggedCounterSinceFreeze >= 7 && freezes < 2) {
+            freezes++
         }
 
-        var bestStreak = 1
-        var run = 1
-        for (i in 1 until uniqueDates.size) {
-            if (uniqueDates[i] == uniqueDates[i - 1].plusDays(1)) {
-                run++
-                if (run > bestStreak) bestStreak = run
-            } else {
-                run = 1
+        // Check if yesterday was missed while today is not yet logged and we have a freeze available
+        val yesterday = today.minusDays(1)
+        var usedFreezeYesterday = false
+        val lastLogged = uniqueDates.last()
+        var anchor: LocalDate? = when {
+            today in dateSet -> today
+            yesterday in dateSet -> yesterday
+            today !in dateSet && lastLogged == today.minusDays(2) && freezes > 0 -> {
+                frozenDates.add(yesterday)
+                freezes--
+                usedFreezeYesterday = true
+                yesterday
             }
+            else -> null
+        }
+
+        var currentStreak = 0
+        while (anchor != null) {
+            when {
+                anchor in dateSet -> {
+                    currentStreak++
+                    anchor = anchor.minusDays(1)
+                }
+                anchor in frozenDates -> {
+                    anchor = anchor.minusDays(1)
+                }
+                else -> break
+            }
+        }
+
+        val frozenIsoSet = frozenDates.map { it.toString() }.toSet()
+        val last7 = (-6L..0L).map { offset ->
+            val d = today.plusDays(offset)
+            val state = when {
+                d in dateSet -> DayFlameState.LOGGED
+                d in frozenDates -> DayFlameState.FROZEN
+                d == today -> DayFlameState.TODAY_PENDING
+                else -> DayFlameState.MISSED
+            }
+            DayFlameCell(dateIso = d.toString(), state = state)
         }
 
         return StreakStats(
             currentStreak = currentStreak,
             bestStreak = maxOf(bestStreak, currentStreak),
-            totalLoggedDays = uniqueDates.size
+            totalLoggedDays = uniqueDates.size,
+            availableFreezes = freezes.coerceIn(0, 2),
+            frozenDatesIso = frozenIsoSet,
+            usedFreezeYesterday = usedFreezeYesterday,
+            last7Days = last7
         )
     }
 

@@ -119,4 +119,31 @@ class BakeryCompanionEngineTest {
         assertEquals("Crosta Dorata!", scoredIt.moodTitle)
         assertTrue(scoredIt.badgeLabel.startsWith("Punteggio"))
     }
+
+    @Test
+    fun streakFreezesEarnAndBridgeMissedSingleDay() {
+        val today = LocalDate.of(2026, 12, 14)
+        // Log 7 consecutive days (Dec 6 .. Dec 12) -> earns 1 freeze, skip Dec 13, log Dec 14
+        val dates = listOf(
+            "2026-12-06",
+            "2026-12-07",
+            "2026-12-08",
+            "2026-12-09",
+            "2026-12-10",
+            "2026-12-11",
+            "2026-12-12",
+            "2026-12-14"
+        )
+        val stats = BakeryCompanionEngine.computeStreaks(dates, today = today)
+        assertEquals(8, stats.totalLoggedDays)
+        assertEquals(8, stats.currentStreak)
+        assertEquals(8, stats.bestStreak)
+        assertEquals(0, stats.availableFreezes)
+        assertTrue("Expected Dec 13 to be bridged by freeze", "2026-12-13" in stats.frozenDatesIso)
+        assertEquals(7, stats.last7Days.size)
+        val dec13Cell = stats.last7Days.first { it.dateIso == "2026-12-13" }
+        assertEquals(DayFlameState.FROZEN, dec13Cell.state)
+        val dec14Cell = stats.last7Days.first { it.dateIso == "2026-12-14" }
+        assertEquals(DayFlameState.LOGGED, dec14Cell.state)
+    }
 }

@@ -39,6 +39,8 @@ import androidx.navigation.compose.rememberNavController
 import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
+import com.aftab234.yakitate.ui.components.MascotCelebrationDialog
+import com.aftab234.yakitate.ui.components.MascotVoiceOnboardingDialog
 import com.aftab234.yakitate.ui.diary.DiaryScreen
 import com.aftab234.yakitate.ui.i18n.EnglishStrings
 import com.aftab234.yakitate.ui.i18n.ItalianStrings
@@ -79,6 +81,10 @@ fun YakitateNavHost(
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val showUpdateDialog by viewModel.showUpdateDialog.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
+    val mascotVoiceEnabled by viewModel.mascotVoiceEnabled.collectAsState()
+    val showMascotVoicePrompt by viewModel.showMascotVoicePrompt.collectAsState()
+    val pendingCelebration by viewModel.pendingCelebration.collectAsState()
+    val globalSelectedOutfit by viewModel.selectedOutfit.collectAsState()
     var pendingMensaFromWidget by remember { mutableStateOf(false) }
     val isItalian = appLanguage.isItalianResolved()
     val strings = if (isItalian) ItalianStrings else EnglishStrings
@@ -199,6 +205,8 @@ fun YakitateNavHost(
                         activeFast = activeFast,
                         streakStats = streakStats,
                         selectedOutfit = selectedOutfit,
+                        mascotVoiceEnabled = mascotVoiceEnabled,
+                        onToggleMascotVoice = viewModel::setMascotVoiceEnabled,
                         calendarMonth = calendarMonth,
                         monthSummaries = monthSummaries,
                         last30DaysSummaries = last30DaysSummaries,
@@ -357,6 +365,7 @@ fun YakitateNavHost(
                         latestWeightKg = weightEntries.firstOrNull()?.weightKg,
                         selectedOutfit = selectedOutfit,
                         reminderSettings = reminderSettings,
+                        mascotVoiceEnabled = mascotVoiceEnabled,
                         providers = providers,
                         verifiedCount = verifiedCount,
                         sourceCounts = sourceCounts,
@@ -368,6 +377,7 @@ fun YakitateNavHost(
                         appLanguage = appLanguage,
                         onSelectLanguage = viewModel::setAppLanguage,
                         onUpdateReminderSettings = viewModel::updateReminderSettings,
+                        onToggleMascotVoice = viewModel::setMascotVoiceEnabled,
                         onSaveDailyGoal = viewModel::saveDailyGoal,
                         onUpdateProviders = viewModel::updateVisionProviders,
                         onImportBundleUri = viewModel::importOfflineBundle,
@@ -433,6 +443,24 @@ fun YakitateNavHost(
                     }
                 }
             )
+        }
+
+        if (showMascotVoicePrompt) {
+            MascotVoiceOnboardingDialog(
+                selectedOutfit = globalSelectedOutfit,
+                onEnableVoice = { viewModel.completeMascotVoiceOnboarding(true) },
+                onKeepSilent = { viewModel.completeMascotVoiceOnboarding(false) }
+            )
+        } else {
+            pendingCelebration?.let { event ->
+                MascotCelebrationDialog(
+                    event = event,
+                    selectedOutfit = globalSelectedOutfit,
+                    voiceEnabled = mascotVoiceEnabled,
+                    onToggleVoice = viewModel::setMascotVoiceEnabled,
+                    onDismiss = viewModel::dismissCelebration
+                )
+            }
         }
     }
 }

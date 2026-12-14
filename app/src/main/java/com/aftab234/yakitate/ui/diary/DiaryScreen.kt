@@ -52,6 +52,8 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -126,6 +128,7 @@ import com.aftab234.yakitate.ui.components.CalorieArcGauge
 import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MacroProgressTile
+import com.aftab234.yakitate.ui.components.MascotCheerStudioDialog
 import com.aftab234.yakitate.ui.components.MealPlannerDialog
 import com.aftab234.yakitate.ui.components.MealPresetsDialog
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
@@ -169,6 +172,8 @@ fun DiaryScreen(
     activeFast: FastingSessionEntity?,
     streakStats: StreakStats,
     selectedOutfit: CompanionOutfit,
+    mascotVoiceEnabled: Boolean = false,
+    onToggleMascotVoice: (Boolean) -> Unit = {},
     calendarMonth: YearMonth,
     monthSummaries: Map<String, DailySummaryRow>,
     last30DaysSummaries: List<DailySummaryRow>,
@@ -228,6 +233,7 @@ fun DiaryScreen(
     var showMensaBuilderDialog by remember { mutableStateOf(false) }
     var showPresetsDialog by remember { mutableStateOf(false) }
     var showPlannerDialog by remember { mutableStateOf(false) }
+    var showCheerStudio by remember { mutableStateOf(false) }
     var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
@@ -471,19 +477,40 @@ fun DiaryScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = outfitAccent.copy(alpha = 0.14f)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(
-                                companionStatus.badgeLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = outfitAccent,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = outfitAccent.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    companionStatus.badgeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = outfitAccent,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                            if (streakStats.availableFreezes > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0xFF29B6F6).copy(alpha = 0.16f)
+                                ) {
+                                    Text(
+                                        "❄️ ${streakStats.availableFreezes}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0277BD),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                         }
                         Text(
                             companionStatus.message,
@@ -491,6 +518,17 @@ fun DiaryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(
+                        onClick = { showCheerStudio = true },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            if (mascotVoiceEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                            contentDescription = s.mascotStudioTitle,
+                            tint = outfitAccent,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Icon(
@@ -893,6 +931,20 @@ fun DiaryScreen(
                 onLogPlannedMeal(planned)
                 showPlannerDialog = false
             }
+        )
+    }
+
+    if (showCheerStudio) {
+        MascotCheerStudioDialog(
+            streakStats = streakStats,
+            selectedOutfit = selectedOutfit,
+            voiceEnabled = mascotVoiceEnabled,
+            onToggleVoice = onToggleMascotVoice,
+            onOpenWardrobe = {
+                insightsInitialTab = 2
+                showInsightsDialog = true
+            },
+            onDismiss = { showCheerStudio = false }
         )
     }
 

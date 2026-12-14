@@ -23,6 +23,7 @@ import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.YakitateDatabase
+import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.ui.MainActivity
 import com.aftab234.yakitate.ui.i18n.AppLanguage
 import com.aftab234.yakitate.ui.i18n.isItalianResolved
@@ -106,6 +107,26 @@ class YakitateReminderWorker(
                     }
                 )
             }
+
+            KIND_STREAK_NUDGE -> {
+                val todayLogs = dao.getLogsForDateSnapshot(today)
+                if (todayLogs.isNotEmpty()) return Result.success()
+                val dates = dao.getAllLoggedDatesSnapshot()
+                val streak = BakeryCompanionEngine.computeStreaks(dates, LocalDate.now())
+                if (streak.currentStreak < 2) return Result.success()
+                val freezeNote = if (streak.availableFreezes > 0) {
+                    if (isIt) " (${streak.availableFreezes} congelamento serie disponibile)" else " (${streak.availableFreezes} freeze ready)"
+                } else ""
+                postNotification(
+                    id = 2005,
+                    title = if (isIt) "🔥 Salva la tua serie da ${streak.currentStreak} giorni!" else "🔥 Keep your ${streak.currentStreak}-day Yakitate streak alive!",
+                    body = if (isIt) {
+                        "Registra un pasto veloce stasera per tenere caldo il forno!$freezeNote"
+                    } else {
+                        "Log a quick meal tonight to keep the oven warm!$freezeNote"
+                    }
+                )
+            }
         }
         return Result.success()
     }
@@ -141,6 +162,7 @@ class YakitateReminderWorker(
         const val KIND_DINNER = "dinner"
         const val KIND_HYDRATION = "hydration"
         const val KIND_FASTING = "fasting"
+        const val KIND_STREAK_NUDGE = "streak_nudge"
 
         fun hasNotificationPermission(context: Context): Boolean {
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -161,6 +183,7 @@ object YakitateReminderScheduler {
     private const val WORK_DINNER = "yakitate_dinner_reminder"
     private const val WORK_HYDRATION = "yakitate_hydration_reminder"
     private const val WORK_FASTING = "yakitate_fasting_complete"
+    private const val WORK_STREAK_NUDGE = "yakitate_streak_nudge_reminder"
 
     fun ensureNotificationChannel(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
@@ -218,6 +241,22 @@ object YakitateReminderScheduler {
             wm.enqueueUniquePeriodicWork(WORK_HYDRATION, ExistingPeriodicWorkPolicy.UPDATE, req)
         } else {
             wm.cancelUniqueWork(WORK_HYDRATION)
+        }
+
+        if (settings.streakNudgeEnabled) {
+            val delayMin = ReminderScheduleCalc.computeInitialDelayMinutes(
+                now.hour,
+                now.minute,
+                settings.streakNudgeHour,
+                settings.streakNudgeMinute
+            )
+            val req = PeriodicWorkRequestBuilder<YakitateReminderWorker>(24, TimeUnit.HOURS)
+                .setInitialDelay(delayMin, TimeUnit.MINUTES)
+                .setInputData(workDataOf(YakitateReminderWorker.KEY_KIND to YakitateReminderWorker.KIND_STREAK_NUDGE))
+                .build()
+            wm.enqueueUniquePeriodicWork(WORK_STREAK_NUDGE, ExistingPeriodicWorkPolicy.UPDATE, req)
+        } else {
+            wm.cancelUniqueWork(WORK_STREAK_NUDGE)
         }
     }
 

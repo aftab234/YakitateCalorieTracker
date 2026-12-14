@@ -170,6 +170,9 @@ interface YakitateDao {
     @Query("SELECT DISTINCT dateIso FROM food_logs ORDER BY dateIso DESC")
     fun observeAllLoggedDates(): Flow<List<String>>
 
+    @Query("SELECT DISTINCT dateIso FROM food_logs ORDER BY dateIso DESC")
+    suspend fun getAllLoggedDatesSnapshot(): List<String>
+
     @Query("SELECT * FROM food_logs ORDER BY dateIso DESC, loggedAtEpochMs DESC")
     suspend fun getAllLogs(): List<FoodLogEntity>
 

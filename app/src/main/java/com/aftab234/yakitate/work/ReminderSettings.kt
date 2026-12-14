@@ -8,7 +8,10 @@ data class ReminderSettings(
     val dinnerHour: Int = 19,
     val dinnerMinute: Int = 45,
     val hydrationEnabled: Boolean = false,
-    val fastingAlertEnabled: Boolean = true
+    val fastingAlertEnabled: Boolean = true,
+    val streakNudgeEnabled: Boolean = false,
+    val streakNudgeHour: Int = 20,
+    val streakNudgeMinute: Int = 30
 )
 
 object ReminderScheduleCalc {

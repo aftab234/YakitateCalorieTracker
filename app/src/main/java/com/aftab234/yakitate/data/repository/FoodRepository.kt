@@ -35,11 +35,13 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
 import com.aftab234.yakitate.domain.wellness.NutritionTrendsAnalyzer
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.domain.wellness.StreakStats
 import com.aftab234.yakitate.ui.i18n.AppLanguage
 import com.aftab234.yakitate.ui.widget.YakitateWidgetProvider
 import com.aftab234.yakitate.work.ReminderSettings
@@ -326,11 +328,12 @@ class FoodRepository(
         return id
     }
 
-    suspend fun endActiveFast(): Boolean {
-        val active = dao.getActiveFastSnapshot() ?: return false
-        dao.updateFast(active.copy(endEpochMs = System.currentTimeMillis()))
+    suspend fun endActiveFast(): FastingSessionEntity? {
+        val active = dao.getActiveFastSnapshot() ?: return null
+        val finished = active.copy(endEpochMs = System.currentTimeMillis())
+        dao.updateFast(finished)
         appCtx?.let { YakitateReminderScheduler.cancelFastingCompletion(it) }
-        return true
+        return finished
     }
 
     fun observeMensaFoods(): Flow<List<FoodItemEntity>> = dao.observeMensaFoods()
@@ -363,7 +366,10 @@ class FoodRepository(
             dinnerHour = prefs.getInt("rem_dinner_hr", 19),
             dinnerMinute = prefs.getInt("rem_dinner_min", 45),
             hydrationEnabled = prefs.getBoolean("rem_hydration_on", false),
-            fastingAlertEnabled = prefs.getBoolean("rem_fasting_on", true)
+            fastingAlertEnabled = prefs.getBoolean("rem_fasting_on", true),
+            streakNudgeEnabled = prefs.getBoolean("rem_streak_nudge_on", false),
+            streakNudgeHour = prefs.getInt("rem_streak_nudge_hr", 20),
+            streakNudgeMinute = prefs.getInt("rem_streak_nudge_min", 30)
         )
     }
 
@@ -377,9 +383,45 @@ class FoodRepository(
             ?.putInt("rem_dinner_min", settings.dinnerMinute)
             ?.putBoolean("rem_hydration_on", settings.hydrationEnabled)
             ?.putBoolean("rem_fasting_on", settings.fastingAlertEnabled)
+            ?.putBoolean("rem_streak_nudge_on", settings.streakNudgeEnabled)
+            ?.putInt("rem_streak_nudge_hr", settings.streakNudgeHour)
+            ?.putInt("rem_streak_nudge_min", settings.streakNudgeMinute)
             ?.apply()
         appCtx?.let { YakitateReminderScheduler.applySchedule(it, settings) }
     }
+
+    fun loadMascotVoiceEnabled(): Boolean =
+        companionPrefs?.getBoolean("mascot_voice_enabled", false) ?: false
+
+    fun saveMascotVoiceEnabled(enabled: Boolean) {
+        companionPrefs?.edit()?.putBoolean("mascot_voice_enabled", enabled)?.apply()
+    }
+
+    fun hasAnsweredMascotVoicePrompt(): Boolean =
+        companionPrefs?.getBoolean("mascot_voice_prompt_answered_v161", false) ?: false
+
+    fun markMascotVoicePromptAnswered() {
+        companionPrefs?.edit()?.putBoolean("mascot_voice_prompt_answered_v161", true)?.apply()
+    }
+
+    fun getLastCelebratedDate(kindKey: String): String? =
+        companionPrefs?.getString("last_celebrated_$kindKey", null)
+
+    fun setLastCelebratedDate(kindKey: String, dateIso: String) {
+        companionPrefs?.edit()?.putString("last_celebrated_$kindKey", dateIso)?.apply()
+    }
+
+    suspend fun getStreakStatsSnapshot(): StreakStats =
+        BakeryCompanionEngine.computeStreaks(dao.getAllLoggedDatesSnapshot())
+
+    suspend fun getLogsForDateSnapshot(dateIso: String): List<FoodLogEntity> =
+        dao.getLogsForDateSnapshot(dateIso)
+
+    suspend fun getDailyGoalSnapshot(): DailyGoalEntity =
+        dao.getDailyGoalSnapshot() ?: DailyGoalEntity()
+
+    suspend fun getWaterForDateSnapshot(dateIso: String): Int =
+        dao.getWaterForDate(dateIso)?.totalMl ?: 0
 
     // Saved Meal Presets & Copy Yesterday
     fun observeMealPresets(): Flow<List<MealPresetWithItems>> = dao.observeMealPresetsWithItems()

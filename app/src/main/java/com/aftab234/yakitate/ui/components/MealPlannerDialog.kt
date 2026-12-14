@@ -47,6 +47,7 @@ import kotlin.math.roundToInt
 
 private enum class PlannerMode {
     REMAINING_TODAY,
+    BREAKFAST,
     THREE_DAY,
     SEVEN_DAY
 }
@@ -82,9 +83,17 @@ fun MealPlannerDialog(
 
     val multiDayPlan = remember(mode, cuisine, seed, goal, pantryFoods) {
         when (mode) {
-            PlannerMode.REMAINING_TODAY -> emptyList()
             PlannerMode.THREE_DAY -> PantryMealPlanner.generateMultiDayPlan(3, goal, pantryFoods, cuisine, seed)
             PlannerMode.SEVEN_DAY -> PantryMealPlanner.generateMultiDayPlan(7, goal, pantryFoods, cuisine, seed)
+            else -> emptyList()
+        }
+    }
+
+    val breakfastIdeas = remember(mode, cuisine, seed, goal, pantryFoods) {
+        if (mode == PlannerMode.BREAKFAST) {
+            PantryMealPlanner.suggestBreakfastIdeas(goal, pantryFoods, cuisine, seed, count = 3)
+        } else {
+            emptyList()
         }
     }
 
@@ -119,6 +128,11 @@ fun MealPlannerDialog(
                                 else "Today Left (${remainingKcal.coerceAtLeast(0.0).roundToInt()} kcal)"
                             )
                         }
+                    )
+                    FilterChip(
+                        selected = mode == PlannerMode.BREAKFAST,
+                        onClick = { mode = PlannerMode.BREAKFAST },
+                        label = { Text(s.breakfastPlanChip) }
                     )
                     FilterChip(
                         selected = mode == PlannerMode.THREE_DAY,
@@ -161,6 +175,15 @@ fun MealPlannerDialog(
                     )
                 } else if (mode == PlannerMode.REMAINING_TODAY) {
                     remainingSuggestions.forEach { meal ->
+                        PlannedMealCard(
+                            meal = meal,
+                            slotLabel = meal.slot.localizedLabel(s),
+                            logLabel = s.logPresetBtn,
+                            onLog = { onLogPlannedMeal(meal) }
+                        )
+                    }
+                } else if (mode == PlannerMode.BREAKFAST) {
+                    breakfastIdeas.forEach { meal ->
                         PlannedMealCard(
                             meal = meal,
                             slotLabel = meal.slot.localizedLabel(s),

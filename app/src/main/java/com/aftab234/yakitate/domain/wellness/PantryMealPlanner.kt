@@ -133,6 +133,21 @@ object PantryMealPlanner {
         return listOfNotNull(lunch, dinner, snack)
     }
 
+    fun suggestBreakfastIdeas(
+        goal: DailyGoalEntity,
+        foods: List<FoodItemEntity>,
+        cuisine: PlannerCuisine = PlannerCuisine.ALL,
+        seed: Int = 0,
+        count: Int = 3
+    ): List<PlannedMeal> {
+        val pool = filterByCuisine(foods, cuisine).filter { it.kcalPer100g > 1.0 }
+        if (pool.isEmpty()) return emptyList()
+        val budgetKcal = (goal.kcalTarget * 0.22).coerceIn(300.0, 650.0)
+        return (0 until count.coerceIn(1, 5)).mapNotNull { idx ->
+            buildBreakfast(budgetKcal, pool, foods, seed + idx * 2)
+        }.distinctBy { it.title }
+    }
+
     fun generateMultiDayPlan(
         days: Int,
         goal: DailyGoalEntity,
@@ -277,17 +292,26 @@ object PantryMealPlanner {
         fallbackAll: List<FoodItemEntity>,
         seed: Int
     ): PlannedMeal? {
-        val sourceFoods = (pool + fallbackAll.filter { "bakery • sweet" in it.brand.lowercase() || it.brand == "Bologna" }).distinctBy { it.id }
+        val sourceFoods = (pool + fallbackAll.filter {
+            "bakery • sweet" in it.brand.lowercase() ||
+                it.brand == "Bologna" ||
+                it.brand == "Bar Italia"
+        }).distinctBy { it.id }
+
         val breakfastFoods = sourceFoods.filter {
             if (isDrink(it)) return@filter false
             val hay = "${it.name} ${it.brand}".lowercase()
             "cornetto" in hay || "brioche" in hay || "plumcake" in hay || "muffin" in hay ||
-                "yogurt" in hay || "chilla" in hay || "idli" in hay || "dosa" in hay ||
-                "poha" in hay || "paratha" in hay || "oats" in hay || "egg" in hay ||
-                "toast" in hay || "sattu" in hay || "pane integrale" in hay
+                "pain au chocolat" in hay || "yogurt" in hay || "chilla" in hay || "idli" in hay ||
+                "dosa" in hay || "poha" in hay || "paratha" in hay || "oats" in hay || "egg" in hay ||
+                "toast" in hay || "sattu" in hay || "pane integrale" in hay || "focaccia" in hay
         }.ifEmpty { pool.filter { !isDrink(it) }.ifEmpty { pool } }
 
-        val drinksOrYogurt = pool.filter {
+        val drinksOrYogurt = (pool + fallbackAll.filter {
+            val b = it.brand.lowercase()
+            val n = it.name.lowercase()
+            b == "bologna drinks" || b == "bar italia" || "cappuccino" in n || "chai" in n || "matcha" in n || "spremuta" in n
+        }).distinctBy { it.id }.filter {
             isDrink(it) || isYogurt(it)
         }.ifEmpty { fallbackAll.filter { isDrink(it) || isYogurt(it) } }
 
@@ -296,10 +320,13 @@ object PantryMealPlanner {
         val second = pairCandidates.getOrNull(abs(seed + 1) % pairCandidates.size.coerceAtLeast(1))
 
         val portions = if (second != null) {
-            val secondShare = if (isDrink(second)) 0.30 else 0.38
+            val isSecDrink = isDrink(second)
+            val secondShare = if (isSecDrink) 0.28 else 0.35
+            val secMin = if (isSecDrink) (second.servingSizeGrams.takeIf { it > 0.0 } ?: 150.0).coerceIn(100.0, 180.0) else 120.0
+            val secMax = if (isSecDrink) (second.servingSizeGrams.takeIf { it > 0.0 } ?: 250.0).coerceIn(180.0, 350.0) else 220.0
             listOfNotNull(
                 fitPortion(anchor, budgetKcal * (1.0 - secondShare), minG = 60.0, maxG = 240.0),
-                fitPortion(second, budgetKcal * secondShare, minG = 120.0, maxG = 250.0)
+                fitPortion(second, budgetKcal * secondShare, minG = secMin, maxG = secMax)
             )
         } else {
             listOfNotNull(fitPortion(anchor, budgetKcal, minG = 60.0, maxG = 280.0))

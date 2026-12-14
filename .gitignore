@@ -15,3 +15,8 @@
 *.db
 !curated_foods.json
 .env
+
+# Local asset generation tools & internal voice/art guide
+scripts/generate_yakitate_anime_assets.py
+scripts/generate_yakitate_voice_lines.py
+docs/MASCOT_VOICE_GUIDE.md

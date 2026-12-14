@@ -110,7 +110,8 @@ fun CalendarOverviewDialog(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
-                        "🔥 ${streakStats.currentStreak}d",
+                        if (streakStats.availableFreezes > 0) "🔥 ${streakStats.currentStreak}d · ❄️${streakStats.availableFreezes}"
+                        else "🔥 ${streakStats.currentStreak}d",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -189,8 +190,10 @@ fun CalendarOverviewDialog(
                                 val dayNum = cellIndex - leadingBlanks + 1
                                 if (dayNum in 1..daysInMonth) {
                                     val cellDate = calendarMonth.atDay(dayNum)
-                                    val summary = monthSummaries[cellDate.toString()]
+                                    val cellIso = cellDate.toString()
+                                    val summary = monthSummaries[cellIso]
                                     val hasLogs = summary != null && (summary.mealCount > 0 || summary.totalKcal > 0.0)
+                                    val isFreezeProtected = !hasLogs && cellIso in streakStats.frozenDatesIso
                                     val onTarget = hasLogs && summary != null &&
                                         abs(summary.totalKcal - targetKcal) <= targetKcal * 0.15
                                     val isOver = hasLogs && summary != null && summary.totalKcal > targetKcal * 1.15
@@ -199,6 +202,7 @@ fun CalendarOverviewDialog(
                                         onTarget -> Color(0xFF2E7D4F).copy(alpha = 0.22f)
                                         isOver -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.22f)
                                         hasLogs -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                        isFreezeProtected -> Color(0xFF29B6F6).copy(alpha = 0.20f)
                                         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                                     }
                                     val isSelectedCell = cellDate == previewDate
@@ -248,6 +252,13 @@ fun CalendarOverviewDialog(
                                                                 else -> MaterialTheme.colorScheme.primary
                                                             }
                                                         )
+                                                )
+                                            } else if (isFreezeProtected) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(5.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(0xFF0288D1))
                                                 )
                                             }
                                         }

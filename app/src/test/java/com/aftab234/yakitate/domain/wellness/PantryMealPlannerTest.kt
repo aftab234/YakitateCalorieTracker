@@ -73,4 +73,44 @@ class PantryMealPlannerTest {
             assertTrue(day.totalProtein > 30.0)
         }
     }
+
+    @Test
+    fun suggestsBreakfastIdeasWithCappuccinoAndRegionalOptions() {
+        val goal = DailyGoalEntity(kcalTarget = 2000, proteinTarget = 130, fiberTarget = 28)
+
+        val bolognaBreakfast = PantryMealPlanner.suggestBreakfastIdeas(
+            goal = goal,
+            foods = sampleFoods,
+            cuisine = PlannerCuisine.BOLOGNA_MENSA,
+            seed = 0,
+            count = 3
+        )
+        assertTrue(bolognaBreakfast.isNotEmpty())
+        bolognaBreakfast.forEach { meal ->
+            assertTrue(meal.slot == MealSlot.BREAKFAST)
+            assertTrue(meal.items.isNotEmpty())
+            assertTrue(meal.totalKcal > 0.0)
+        }
+        assertTrue(
+            bolognaBreakfast.any { meal ->
+                meal.items.any {
+                    val n = it.food.name.lowercase()
+                    "cornetto" in n || "brioche" in n || "cappuccino" in n || "yogurt" in n
+                }
+            }
+        )
+
+        val indianBreakfast = PantryMealPlanner.suggestBreakfastIdeas(
+            goal = goal,
+            foods = sampleFoods,
+            cuisine = PlannerCuisine.INDIAN_KITCHEN,
+            seed = 0,
+            count = 3
+        )
+        assertTrue(indianBreakfast.isNotEmpty())
+        indianBreakfast.forEach { meal ->
+            assertTrue(meal.slot == MealSlot.BREAKFAST)
+            assertTrue(meal.totalKcal > 0.0)
+        }
+    }
 }

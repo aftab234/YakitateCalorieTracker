@@ -205,16 +205,17 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.6.0` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.6.1` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.6.0` |
+| Area | Status in `v1.6.1` |
 |---|---|
-| **`v1.6.0` New Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Auto-Guess Mensa Tray (AI + Offline)** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
+| **`v1.6.1` New Features** | ✅ **Breakfast Planner** (*Cappuccino / Cornetto / Brioche / Besan Chilla*) • **Opt-in Voiced Anime Baker &amp; Celebration Screens** • **Streak Freezes (`❄️`) &amp; 7-Day Flame Strip** • **Evening Save-Your-Streak Nudge (`20:30`)** • **Meal Planner Role Fix** • **Wardrobe &amp; Narrow-Dialog Wrap Polish** |
+| **`v1.6.0` Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Auto-Guess Mensa Tray (AI + Offline)** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
 | **`v1.5.0` Core Upgrades** | ✅ **Target Calorie &amp; Nutrient Calculator** • **Home-Page Mensa Tray Builder** • **Reuse Previously Eaten** • **Missing Nutrient Extrapolator** • **Full Italian / English UI** |
 | **Export & Calendar** | ✅ **CSV / JSON / PDF Export** • **Monthly Calendar View &amp; Streak Heatmap** |
-| **Companion & Habits** | ✅ **Baker Companion Card &amp; 5 Custom Art Outfits** • **Hydration (`ml`) Tracker** • **Intermittent Fasting Timer** |
+| **Companion & Habits** | ✅ **Baker Companion Card, Voiced Cheers &amp; 5 Custom Art Outfits** • **Hydration (`ml`) Tracker** • **Intermittent Fasting Timer** |
 | **Insights & Smart Log** | ✅ **Weight Trend Chart** • **7d/30d Trends &amp; Contributors** • **Voice / Sentence Log** • **Recipe URL Importer** • **Auto Update Check** |
 
 ---
@@ -239,14 +240,13 @@ YakitateCalorieTracker/
 │   │   ├── domain/wellness/                # Baker Companion, Meal Planner, Trends Analyzer & sentence parser
 │   │   ├── work/                           # Offline WorkManager smart meal, hydration & fasting reminders
 │   │   └── ui/                             # Jetpack Compose M3 screens, home widget, EN/IT i18n & calculators
-│   └── res/                                # Adaptive + mipmap anime mascot launcher & WebP UI icons
+│   └── res/                                # Adaptive + mipmap anime mascot launcher, WebP UI icons & raw/ OGG voice cheers
 ├── docs/assets/
 │   ├── yakitate_anime_christmas_banner.png # 1280×640 anime Christmas hero & GitHub Social Preview banner
 │   └── mascot_christmas_avatar.png         # 512×512 Christmas baker-girl sticker badge
 ├── ROADMAP.md                              # Shipped milestones & upcoming roadmap
 ├── scripts/
-│   ├── build_offline_food_db.py            # Slim Italy OFF + USDA SQLite bundle builder
-│   └── generate_yakitate_anime_assets.py   # Custom anime asset utilities
+│   └── build_offline_food_db.py            # Slim Italy OFF + USDA SQLite bundle builder
 └── .github/
     ├── ISSUE_TEMPLATE/                     # Bug report & Bologna/Bakery/Indian food request templates
     └── workflows/                          # Android CI & signed Release APK (Obtainium-compatible)
@@ -262,7 +262,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (55/55)
+# Run all JUnit unit tests (57/57)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs
