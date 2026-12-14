@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/assets/mascot_christmas_avatar.png" alt="Yakitate Christmas Baker Mascot" width="144" />
   <h1>🎄 Yakitate (焼きたて) Calorie Tracker ❄️</h1>
-  <p><strong>Freshly Baked (<em>appena sfornato</em>) local-first Android calorie, macro &amp; micronutrient tracker — built for Bologna locals, UniBo students, Italian bakeries &amp; regional Indian kitchens.</strong></p>
+  <p><strong>Freshly Baked (<em>appena sfornato</em>) student-first, offline Android calorie, macro &amp; micronutrient tracker for Bologna, Italy — built for UniBo students, Bologna locals, Italian bakeries &amp; regional Indian kitchens.</strong></p>
 
   <p>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/releases/latest">

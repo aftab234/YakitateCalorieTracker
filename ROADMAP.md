@@ -1,6 +1,6 @@
 # 🗺️ Roadmap & Shipped Milestones — Yakitate (焼きたて) Calorie Tracker
 
-Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, built around our anime baker mascot, Bologna/UniBo daily life, Italian bakeries, and Indian kitchens.
+Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-account**, built around our anime baker mascot, Bologna/UniBo daily life, Italian bakeries, and Indian kitchens.
 
 ---
 
