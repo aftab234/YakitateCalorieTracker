@@ -1,8 +1,10 @@
 package com.aftab234.yakitate.data.vision
 
+import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 
 data class VisionModelPreset(
     val id: String,
@@ -133,4 +135,10 @@ interface PlateVisionAnalyzer {
         missingKeys: Set<MajorNutrientKey>,
         configs: List<ProviderConfig>
     ): Result<ExtrapolationProposal>
+
+    suspend fun guessMensaTrayFromJpeg(
+        jpegBytes: ByteArray,
+        mensaFoods: List<FoodItemEntity>,
+        configs: List<ProviderConfig>
+    ): Result<MensaTrayGuess>
 }

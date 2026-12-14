@@ -89,6 +89,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.R
@@ -111,6 +112,7 @@ import com.aftab234.yakitate.domain.nutrition.NutrientCategory
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
 import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
@@ -198,6 +200,7 @@ fun DiaryScreen(
     onDismissDescribeMealDialogs: () -> Unit,
     onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
+    onGuessMensaTray: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
     onAddWater: (Int) -> Unit,
     onStartFast: (Int) -> Unit,
     onEndFast: () -> Unit,
@@ -465,7 +468,7 @@ fun DiaryScreen(
                             "${selectedOutfit.emoji} ${companionStatus.moodTitle}",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Surface(
@@ -486,7 +489,7 @@ fun DiaryScreen(
                             companionStatus.message,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -607,19 +610,21 @@ fun DiaryScreen(
                 ) {
                     OutlinedButton(
                         onClick = { showPresetsDialog = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.Bookmarks, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(s.savedPresetsBtn, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.savedPresetsBtn, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = { showPlannerDialog = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.CalendarViewWeek, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(s.mealPlannerBtn, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.mealPlannerBtn, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -743,7 +748,7 @@ fun DiaryScreen(
                                     log.name,
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 2,
+                                    maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
@@ -854,6 +859,8 @@ fun DiaryScreen(
         MensaTrayBuilderDialog(
             mensaFoods = mensaFoods,
             defaultMealSlot = defaultMealSlot,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onGuessTrayWithAi = onGuessMensaTray,
             onDismiss = { showMensaBuilderDialog = false },
             onSavePreset = { name, slot, items ->
                 onSaveFoodsAsPreset(name, slot, items)
@@ -1000,7 +1007,8 @@ private fun DiaryActionTile(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1246,13 +1254,20 @@ private fun QuickAddDialog(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Text(
-                                        "${prev.name} (${prev.typicalGrams.roundToInt()}g • $prevKcal kcal)",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Column {
+                                        Text(
+                                            prev.name,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            "${prev.typicalGrams.roundToInt()} g • $prevKcal kcal",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                                 Text(
                                     "${prev.timesEaten}×",

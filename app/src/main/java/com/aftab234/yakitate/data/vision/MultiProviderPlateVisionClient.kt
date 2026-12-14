@@ -2,11 +2,14 @@ package com.aftab234.yakitate.data.vision
 
 import android.graphics.Bitmap
 import android.util.Base64
+import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.domain.nutrition.ExtrapolatedField
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
+import com.aftab234.yakitate.domain.wellness.MensaTrayMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -153,6 +156,48 @@ class MultiProviderPlateVisionClient(
                 fields = fields,
                 sourceLabelEn = "${plate.providerUsed.displayName} • ${plate.modelUsed}",
                 sourceLabelIt = "${plate.providerUsed.displayName} • ${plate.modelUsed}"
+            )
+        }
+    }
+
+    override suspend fun guessMensaTrayFromJpeg(
+        jpegBytes: ByteArray,
+        mensaFoods: List<FoodItemEntity>,
+        configs: List<ProviderConfig>
+    ): Result<MensaTrayGuess> = withContext(Dispatchers.IO) {
+        val dataUri = "data:image/jpeg;base64,${base64Encoder(jpegBytes)}"
+        val primiList = mensaFoods
+            .filter { it.brand.contains("Primi", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+        val secondiList = mensaFoods
+            .filter { it.brand.contains("Secondi", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+        val contorniList = mensaFoods
+            .filter { it.brand.contains("Contorni", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+        val extrasList = mensaFoods
+            .filter { it.brand.contains("Extra", ignoreCase = true) }
+            .joinToString("; ") { it.name.removeSuffix(" (Mensa UniBo)") }
+
+        val prompt = """
+            You are identifying dishes on an Italian university cafeteria tray (Mensa UniBo / ER.GO).
+            Look carefully at every plate, bread roll, and yogurt cup on the tray.
+            Match each item as closely as possible to the official Mensa UniBo menu names below (prefer the exact Italian menu name when it matches):
+            - PRIMO: $primiList
+            - SECONDO: $secondiList
+            - CONTORNO: $contorniList
+            - BREAD & EXTRAS: $extrasList
+            Return ONLY valid JSON matching this schema without any prose:
+            {"items":[{"name":"exact Italian Mensa dish or extra name","estimated_grams":200,"kcal_per_100g":150,"protein_per_100g":10,"carbs_per_100g":15,"fat_per_100g":5,"fiber_per_100g":2,"sodium_mg_per_100g":300}]}
+        """.trimIndent()
+
+        runWithFallback(configs) { model ->
+            buildRequestJson(model, prompt, dataUri)
+        }.map { plate ->
+            MensaTrayMatcher.matchCandidateNames(
+                detectedNames = plate.items.map { it.name },
+                mensaFoods = mensaFoods,
+                sourceLabel = "${plate.providerUsed.displayName} • ${plate.modelUsed}"
             )
         }
     }

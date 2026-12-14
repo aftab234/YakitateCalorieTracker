@@ -211,7 +211,7 @@ See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
 | Area | Status in `v1.6.0` |
 |---|---|
-| **`v1.6.0` New Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
+| **`v1.6.0` New Features** | ✅ **Home-Screen Widget** • **WorkManager Reminders** • **Saved Favorites &amp; Copy Yesterday** • **Pantry Meal Planner** • **Auto-Guess Mensa Tray (AI + Offline)** • **Top Contributors &amp; PDF Report** • **Custom Wardrobe Avatars** |
 | **`v1.5.0` Core Upgrades** | ✅ **Target Calorie &amp; Nutrient Calculator** • **Home-Page Mensa Tray Builder** • **Reuse Previously Eaten** • **Missing Nutrient Extrapolator** • **Full Italian / English UI** |
 | **Export & Calendar** | ✅ **CSV / JSON / PDF Export** • **Monthly Calendar View &amp; Streak Heatmap** |
 | **Companion & Habits** | ✅ **Baker Companion Card &amp; 5 Custom Art Outfits** • **Hydration (`ml`) Tracker** • **Intermittent Fasting Timer** |
@@ -262,7 +262,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (52/52)
+# Run all JUnit unit tests (55/55)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

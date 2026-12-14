@@ -68,6 +68,7 @@ import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
@@ -204,6 +205,7 @@ fun PantryRecipesScreen(
     onVerifiedOnlyChange: (Boolean) -> Unit,
     onLogFood: (FoodItemEntity, Double, MealSlot, String) -> Unit,
     onLogMensaTray: (List<FoodItemEntity>, MealSlot) -> Unit,
+    onGuessMensaTray: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     onSaveFood: (FoodItemEntity) -> Unit,
     onDeleteFood: (FoodItemEntity) -> Unit,
@@ -691,6 +693,8 @@ fun PantryRecipesScreen(
         MensaTrayBuilderDialog(
             mensaFoods = mensaFoods,
             defaultMealSlot = defaultMealSlot,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onGuessTrayWithAi = onGuessMensaTray,
             onDismiss = { showMensaTrayDialog = false },
             onConfirmLogTray = { items, slot ->
                 onLogMensaTray(items, slot)

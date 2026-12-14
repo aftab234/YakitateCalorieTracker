@@ -4,7 +4,8 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
-## `v1.6.0` — Home Widget, WorkManager Reminders, Saved Presets, Meal Planner, Trends PDF & Custom Wardrobe Avatars
+## `v1.6.0` — Home Widget, WorkManager Reminders, Saved Presets, Meal Planner, Trends PDF, Hybrid Mensa Tray Guesser & Custom Wardrobe Avatars
+- **Auto-Guess Mensa Tray (BYOK Vision AI Photo + Built-in Offline Matcher) + UI Readability Fixes (`MensaTrayMatcher`):** Inside **Create Your Mensa Menu**, snap/pick a photo of your Mensa tray to let your configured Vision AI match every plate, bread roll, and yogurt cup to the official UniBo menu, or type dishes (*e.g. `lentil pasta, trout, broccoli, whole bread, plain yogurt`*) for instant bilingual offline matching. Also fixed single-line text truncations across Yogurt extras (`Bianco` vs `alla Frutta` clearly displayed), Reuse History, Action Tiles, Companion Card, Calendar title, and Top Contributors.
 - **1. Home-Screen Android Widget (`YakitateWidgetProvider`):** Resizable Material-palette home widget showing remaining calories, progress bar, protein & water intake, your active baker outfit avatar, and 3 quick actions (`+250 ml` water toggle, **Scan**, **Mensa** Tray Builder).
 - **2. Local Smart Reminders (`WorkManager`, 100% Offline):** Opt-in notifications in **Settings** for **Lunch (12:45)**, **Dinner (19:45)**, **Hydration (every 3h)**, and **Fasting Goal Completion** — automatically skipping meal alerts when you've already logged that slot or met your water goal.
 - **3. Saved Meal Presets ("Favorites") & Copy Yesterday (`Room v4`, `MIGRATION_3_4`):** Save any logged meal slot or Mensa UniBo tray as a reusable **Favorite** (`BookmarkAdd`), re-log anytime from **Diary → Saved Favorites**, or tap **Copy** on any slot header to duplicate yesterday's meal into today.

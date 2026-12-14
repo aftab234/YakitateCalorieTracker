@@ -1,5 +1,15 @@
 package com.aftab234.yakitate.ui.components
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,8 +29,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RestaurantMenu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -27,6 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,23 +55,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
+import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
+import com.aftab234.yakitate.domain.wellness.MensaTrayMatcher
+import com.aftab234.yakitate.domain.wellness.MensaTrayMode
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
+import kotlinx.coroutines.launch
+import java.io.File
 import kotlin.math.roundToInt
-
-enum class MensaTrayMode {
-    COMPLETO,
-    RIDOTTO_PRIMO,
-    RIDOTTO_SECONDO
-}
 
 private enum class CoursePickerTarget {
     PRIMO,
@@ -69,11 +87,15 @@ private enum class CoursePickerTarget {
 fun MensaTrayBuilderDialog(
     mensaFoods: List<FoodItemEntity>,
     defaultMealSlot: MealSlot,
+    hasReadyAiProvider: Boolean = false,
+    onGuessTrayWithAi: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
     onDismiss: () -> Unit,
     onSavePreset: ((String, MealSlot, List<FoodItemEntity>) -> Unit)? = null,
     onConfirmLogTray: (List<FoodItemEntity>, MealSlot) -> Unit
 ) {
     val s = LocalAppStrings.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val primi = remember(mensaFoods) {
         mensaFoods.filter { it.brand.contains("Primi", ignoreCase = true) }
@@ -85,7 +107,18 @@ fun MensaTrayBuilderDialog(
         mensaFoods.filter { it.brand.contains("Contorni", ignoreCase = true) }
     }
     val extras = remember(mensaFoods) {
-        mensaFoods.filter { it.brand.contains("Extra", ignoreCase = true) }
+        mensaFoods
+            .filter { it.brand.contains("Extra", ignoreCase = true) }
+            .sortedBy {
+                val lower = it.name.lowercase()
+                when {
+                    "pane bianco" in lower -> 0
+                    "pane integrale" in lower -> 1
+                    "yogurt" in lower && "bianco" in lower -> 2
+                    "yogurt" in lower && "frutta" in lower -> 3
+                    else -> 4
+                }
+            }
     }
 
     var trayMode by remember { mutableStateOf(MensaTrayMode.COMPLETO) }
@@ -97,6 +130,71 @@ fun MensaTrayBuilderDialog(
     var activePicker by remember { mutableStateOf<CoursePickerTarget?>(null) }
     var showSaveTrayDialog by remember { mutableStateOf(false) }
 
+    var offlineGuessText by remember { mutableStateOf("") }
+    var guessBusy by remember { mutableStateOf(false) }
+    var guessStatus by remember { mutableStateOf<String?>(null) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    fun applyGuess(guess: MensaTrayGuess) {
+        trayMode = guess.trayMode
+        guess.primo?.let { selectedPrimo = it }
+        guess.secondo?.let { selectedSecondo = it }
+        guess.contorno?.let { selectedContorno = it }
+        guess.extras.forEach { selectedExtraIds[it.id] = true }
+
+        val unmatchedNote = if (guess.unmatchedHints.isNotEmpty()) {
+            " • ${if (s.isItalian) "Non abbinati" else "Unmatched"}: ${guess.unmatchedHints.joinToString(", ")}"
+        } else ""
+        guessStatus = if (guess.matchedCount > 0) {
+            val base = if (s.isItalian) {
+                "Abbinati ${guess.matchedCount} piatti (${guess.sourceLabel})"
+            } else {
+                "Matched ${guess.matchedCount} item(s) (${guess.sourceLabel})"
+            }
+            base + unmatchedNote
+        } else {
+            if (s.isItalian) "Nessun piatto Mensa riconosciuto — scegli dai menu qui sotto.$unmatchedNote"
+            else "No Mensa dish matched — pick manually below.$unmatchedNote"
+        }
+    }
+
+    fun analyzeUriWithAi(uri: Uri) {
+        val aiCall = onGuessTrayWithAi ?: return
+        scope.launch {
+            guessBusy = true
+            guessStatus = null
+            runCatching {
+                val bmp = loadScaledBitmap(context, uri)
+                    ?: error(if (s.isItalian) "Immagine non leggibile" else "Could not decode image")
+                val jpeg = MultiProviderPlateVisionClient.compressBitmapForVision(bmp)
+                bmp.recycle()
+                aiCall(jpeg).getOrThrow()
+            }.onSuccess { guess ->
+                applyGuess(guess)
+            }.onFailure { err ->
+                guessStatus = err.message ?: if (s.isItalian) "Errore AI" else "AI error"
+            }
+            guessBusy = false
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { ok ->
+        val uri = pendingCameraUri
+        if (ok && uri != null) {
+            analyzeUriWithAi(uri)
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            analyzeUriWithAi(uri)
+        }
+    }
+
     val chosenItems = remember(trayMode, selectedPrimo, selectedSecondo, selectedContorno, selectedExtraIds.toMap(), extras) {
         buildList {
             if (trayMode == MensaTrayMode.COMPLETO || trayMode == MensaTrayMode.RIDOTTO_PRIMO) {
@@ -106,26 +204,39 @@ fun MensaTrayBuilderDialog(
                 selectedSecondo?.let(::add)
             }
             selectedContorno?.let(::add)
-            extras.forEach { extra ->
-                if (selectedExtraIds[extra.id] == true) add(extra)
+            extras.forEach { ex ->
+                if (selectedExtraIds[ex.id] == true) add(ex)
             }
         }
     }
 
-    val totalKcal = chosenItems.sumOf { it.kcalPer100g * (it.servingSizeGrams.takeIf { g -> g > 0 } ?: 100.0) / 100.0 }.roundToInt()
-    val totalP = chosenItems.sumOf { it.proteinPer100g * (it.servingSizeGrams.takeIf { g -> g > 0 } ?: 100.0) / 100.0 }.roundToInt()
-    val totalC = chosenItems.sumOf { it.carbsPer100g * (it.servingSizeGrams.takeIf { g -> g > 0 } ?: 100.0) / 100.0 }.roundToInt()
-    val totalF = chosenItems.sumOf { it.fatPer100g * (it.servingSizeGrams.takeIf { g -> g > 0 } ?: 100.0) / 100.0 }.roundToInt()
-    val totalFib = chosenItems.sumOf { it.fiberPer100g * (it.servingSizeGrams.takeIf { g -> g > 0 } ?: 100.0) / 100.0 }.roundToInt()
+    val totalKcal = chosenItems.sumOf {
+        val g = it.servingSizeGrams.takeIf { s -> s > 0.0 } ?: 100.0
+        it.kcalPer100g * g / 100.0
+    }.roundToInt()
+    val totalP = chosenItems.sumOf {
+        val g = it.servingSizeGrams.takeIf { s -> s > 0.0 } ?: 100.0
+        it.proteinPer100g * g / 100.0
+    }.roundToInt()
+    val totalC = chosenItems.sumOf {
+        val g = it.servingSizeGrams.takeIf { s -> s > 0.0 } ?: 100.0
+        it.carbsPer100g * g / 100.0
+    }.roundToInt()
+    val totalF = chosenItems.sumOf {
+        val g = it.servingSizeGrams.takeIf { s -> s > 0.0 } ?: 100.0
+        it.fatPer100g * g / 100.0
+    }.roundToInt()
+    val totalFib = chosenItems.sumOf {
+        val g = it.servingSizeGrams.takeIf { s -> s > 0.0 } ?: 100.0
+        it.fiberPer100g * g / 100.0
+    }.roundToInt()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.RestaurantMenu, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
                 Text(s.mensaBuilderTitle, fontWeight = FontWeight.Bold)
             }
         },
@@ -133,6 +244,7 @@ fun MensaTrayBuilderDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -159,6 +271,138 @@ fun MensaTrayBuilderDialog(
                         onClick = { trayMode = MensaTrayMode.RIDOTTO_SECONDO },
                         label = { Text(s.ridottoSecondo) }
                     )
+                }
+
+                // Hybrid Guess Your Tray card (AI Photo + Built-in Offline Matcher)
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                s.guessTraySectionTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            s.guessTraySectionSubtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        if (onGuessTrayWithAi != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                OutlinedButton(
+                                    enabled = hasReadyAiProvider && !guessBusy,
+                                    onClick = {
+                                        val dir = File(context.cacheDir, "tray_photos").apply { mkdirs() }
+                                        val file = File(dir, "tray_${System.currentTimeMillis()}.jpg")
+                                        val uri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            file
+                                        )
+                                        pendingCameraUri = uri
+                                        cameraLauncher.launch(uri)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(s.guessTrayPhotoCameraBtn, maxLines = 2)
+                                }
+                                OutlinedButton(
+                                    enabled = hasReadyAiProvider && !guessBusy,
+                                    onClick = {
+                                        galleryLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(s.guessTrayPhotoGalleryBtn, maxLines = 2)
+                                }
+                            }
+                            if (!hasReadyAiProvider) {
+                                Text(
+                                    s.noAiProviderForTrayHint,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = offlineGuessText,
+                                onValueChange = { offlineGuessText = it },
+                                placeholder = {
+                                    Text(
+                                        s.guessTrayOfflineHint,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2
+                                    )
+                                },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                enabled = !guessBusy && offlineGuessText.trim().length >= 2,
+                                onClick = {
+                                    val g = MensaTrayMatcher.matchFromFreeText(offlineGuessText, mensaFoods)
+                                    applyGuess(g)
+                                }
+                            ) {
+                                Text(s.guessTrayOfflineMatchBtn)
+                            }
+                        }
+
+                        if (guessBusy) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Text(s.guessingTrayBusy, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+
+                        guessStatus?.let { msg ->
+                            Text(
+                                msg,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
 
                 if (trayMode == MensaTrayMode.COMPLETO || trayMode == MensaTrayMode.RIDOTTO_PRIMO) {
@@ -206,7 +450,7 @@ fun MensaTrayBuilderDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Checkbox(
@@ -215,11 +459,10 @@ fun MensaTrayBuilderDialog(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            extra.name.removeSuffix(" (Mensa UniBo)"),
+                                            formatMensaExtraDisplayName(extra.name),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            maxLines = 3
                                         )
                                         Text(
                                             "${grams.roundToInt()} g • $kcal kcal",
@@ -319,6 +562,41 @@ fun MensaTrayBuilderDialog(
     }
 }
 
+private fun formatMensaExtraDisplayName(raw: String): String {
+    val clean = raw.removeSuffix(" (Mensa UniBo)")
+    val lower = clean.lowercase()
+    return when {
+        "yogurt" in lower && "vipiteno" in lower && "bianco" in lower ->
+            "Yogurt Vipiteno Bianco (Intero Biologico)"
+        "yogurt" in lower && "vipiteno" in lower && "frutta" in lower ->
+            "Yogurt Vipiteno alla Frutta (Intero Biologico)"
+        else -> clean
+    }
+}
+
+private fun loadScaledBitmap(context: Context, uri: Uri): Bitmap? {
+    return runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val src = ImageDecoder.createSource(context.contentResolver, uri)
+            ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                val maxEdge = maxOf(info.size.width, info.size.height)
+                if (maxEdge > 1280) {
+                    val ratio = 1280f / maxEdge.toFloat()
+                    decoder.setTargetSize(
+                        (info.size.width * ratio).toInt().coerceAtLeast(1),
+                        (info.size.height * ratio).toInt().coerceAtLeast(1)
+                    )
+                }
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+                ?: context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        }
+    }.getOrNull()
+}
+
 @Composable
 private fun MensaCourseSelectorCard(
     courseLabel: String,
@@ -366,7 +644,7 @@ private fun MensaCourseSelectorCard(
                         selected.name.removeSuffix(" (Mensa UniBo)"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -449,7 +727,6 @@ private fun MensaCoursePickerDialog(
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                Spacer(Modifier.width(4.dp))
                                 Text(
                                     "${g.roundToInt()} g • $kcal kcal • P ${p}g",
                                     style = MaterialTheme.typography.labelSmall,

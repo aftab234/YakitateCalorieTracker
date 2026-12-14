@@ -36,6 +36,7 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
 import com.aftab234.yakitate.domain.wellness.NutritionTrendsAnalyzer
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
@@ -246,6 +247,14 @@ class FoodRepository(
     ): Result<ExtrapolationProposal> {
         val configs = keyStore.loadProviderConfigs()
         return plateVision.extrapolateMissingWithAi(foodName, current, missingKeys, configs)
+    }
+
+    suspend fun guessMensaTrayFromJpeg(
+        jpegBytes: ByteArray,
+        mensaFoods: List<FoodItemEntity>
+    ): Result<MensaTrayGuess> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.guessMensaTrayFromJpeg(jpegBytes, mensaFoods, configs)
     }
 
     fun observeAllFoodsForReference(): Flow<List<FoodItemEntity>> = dao.observeFoods(false)

@@ -5,6 +5,7 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 ---
 
 ## ✅ Shipped in `v1.6.0`
+- **🤖 Auto-Guess Mensa Tray (Vision AI Photo + Built-in Bilingual Matcher):** Auto-fill **Menu Completo / Ridotto** + bread & **Yogurt Vipiteno Bianco / alla Frutta** from a tray photo or free-text list, plus multi-line UI truncation fixes.
 - **📱 Home-Screen Android Widget:** Remaining kcal, protein & water progress, `+250 ml` button, **Scan** & **Mensa** launcher shortcuts.
 - **🔔 Local `WorkManager` Reminders:** Smart offline Lunch, Dinner, Hydration, and Fasting completion notifications in **Settings**.
 - **🔖 Saved Meal Presets & Copy Yesterday (`Room v4`):** 1-tap reusable Favorite meal combos and per-slot Copy Yesterday on Diary.

@@ -36,6 +36,7 @@ import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.ocr.TextElementBox
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
 import com.aftab234.yakitate.domain.wellness.PlannedMeal
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
@@ -889,6 +890,9 @@ class YakitateViewModel(
         missingKeys: Set<MajorNutrientKey>
     ): Result<ExtrapolationProposal> =
         repository.extrapolateMissingWithAi(foodName, current, missingKeys)
+
+    suspend fun guessMensaTrayWithAi(jpegBytes: ByteArray): Result<MensaTrayGuess> =
+        repository.guessMensaTrayFromJpeg(jpegBytes, mensaFoods.value)
 
     fun exportCsvToUri(context: Context, uri: Uri) {
         if (_exportBusy.value) return

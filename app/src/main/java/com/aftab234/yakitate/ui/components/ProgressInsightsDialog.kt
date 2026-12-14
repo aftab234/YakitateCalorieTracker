@@ -303,13 +303,15 @@ private fun InsightsTabContent(
 private fun ContributorRow(index: Int, item: TopContributor, unit: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             "$index. ${item.name.substringBefore(" (")}",
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
         Text(

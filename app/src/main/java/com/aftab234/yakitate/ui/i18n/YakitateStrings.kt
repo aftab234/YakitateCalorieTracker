@@ -234,7 +234,16 @@ data class YakitateStrings(
     val hydrationReminderLabel: String,
     val fastingReminderLabel: String,
     val exportPdfReportBtn: String,
-    val topContributorsTitle: String
+    val topContributorsTitle: String,
+    // Guess Mensa Tray (AI + Built-in)
+    val guessTraySectionTitle: String,
+    val guessTraySectionSubtitle: String,
+    val guessTrayPhotoCameraBtn: String,
+    val guessTrayPhotoGalleryBtn: String,
+    val guessTrayOfflineHint: String,
+    val guessTrayOfflineMatchBtn: String,
+    val guessingTrayBusy: String,
+    val noAiProviderForTrayHint: String
 )
 
 val EnglishStrings = YakitateStrings(
@@ -438,7 +447,15 @@ val EnglishStrings = YakitateStrings(
     hydrationReminderLabel = "Hydration Nudge (every 3h, 09–21)",
     fastingReminderLabel = "Fasting Goal Completion Alert",
     exportPdfReportBtn = "Export PDF Report",
-    topContributorsTitle = "Top Contributors"
+    topContributorsTitle = "Top Contributors",
+    guessTraySectionTitle = "Auto-Guess Tray (AI Photo or Built-in)",
+    guessTraySectionSubtitle = "Snap your Mensa tray with AI Vision (best accuracy) or type dishes for instant offline matching.",
+    guessTrayPhotoCameraBtn = "Camera AI",
+    guessTrayPhotoGalleryBtn = "Gallery AI",
+    guessTrayOfflineHint = "e.g. penne lentils, trout, broccoli, whole wheat bread, plain yogurt",
+    guessTrayOfflineMatchBtn = "Match",
+    guessingTrayBusy = "Guessing tray dishes with AI…",
+    noAiProviderForTrayHint = "Configure a BYOK Vision AI key in Settings for tray photo guessing (built-in text match works offline anytime)."
 )
 
 val ItalianStrings = YakitateStrings(
@@ -642,7 +659,15 @@ val ItalianStrings = YakitateStrings(
     hydrationReminderLabel = "Promemoria Acqua (ogni 3h, 09–21)",
     fastingReminderLabel = "Avviso Fine Digiuno",
     exportPdfReportBtn = "Esporta Report PDF",
-    topContributorsTitle = "Principali Fonti"
+    topContributorsTitle = "Principali Fonti",
+    guessTraySectionTitle = "Indovina Vassoio (Foto AI o Offline)",
+    guessTraySectionSubtitle = "Fotografa il vassoio Mensa con l'AI oppure scrivi i piatti per abbinarli subito offline.",
+    guessTrayPhotoCameraBtn = "Foto AI",
+    guessTrayPhotoGalleryBtn = "Galleria AI",
+    guessTrayOfflineHint = "es. penne lenticchie, trota, broccoli, pane integrale, yogurt bianco",
+    guessTrayOfflineMatchBtn = "Abbina",
+    guessingTrayBusy = "Riconoscimento vassoio con AI…",
+    noAiProviderForTrayHint = "Configura una chiave Vision AI in Impostazioni per riconoscere le foto (l'abbinamento testo funziona sempre offline)."
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }
