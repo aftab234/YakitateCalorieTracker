@@ -90,6 +90,16 @@ class HealthConnectMapperTest {
     }
 
     @Test
+    fun effectiveCalorieTargetMatchesHomeGaugeWithBurnedExerciseBonus() {
+        val base = 1640
+        val burned = 754.0
+        val effective = HealthConnectMapper.effectiveCalorieTarget(base, burned, eatBackEnabled = true)
+        assertEquals(2394, effective)
+        assertEquals(754, effective - base)
+        assertEquals(1640, HealthConnectMapper.effectiveCalorieTarget(base, burned, eatBackEnabled = false))
+    }
+
+    @Test
     fun mapExerciseTypeLabelSupportsEnglishAndItalian() {
         assertEquals("Walking", HealthConnectMapper.mapExerciseTypeLabel(79, isItalian = false))
         assertEquals("Camminata", HealthConnectMapper.mapExerciseTypeLabel(79, isItalian = true))

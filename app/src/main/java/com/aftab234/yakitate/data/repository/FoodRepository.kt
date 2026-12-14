@@ -528,10 +528,12 @@ class FoodRepository(
         if (loadHcWriteEnabled()) {
             healthConnect?.writeWorkout(entity)
         }
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     suspend fun deleteWorkout(entry: WorkoutLogEntity) {
         dao.deleteWorkout(entry)
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     fun loadHcWriteEnabled(): Boolean =
@@ -546,6 +548,18 @@ class FoodRepository(
 
     fun saveEatBackExerciseKcal(enabled: Boolean) {
         companionPrefs?.edit()?.putBoolean("eat_back_exercise_kcal", enabled)?.apply()
+        YakitateWidgetProvider.requestRefresh(appCtx)
+    }
+
+    private fun cacheTodayHealthConnectActivityIfToday(snapshot: DailyActivitySnapshot) {
+        val today = LocalDate.now().toString()
+        if (snapshot.dateIso == today) {
+            companionPrefs?.edit()
+                ?.putString("hc_today_date", snapshot.dateIso)
+                ?.putFloat("hc_today_active_kcal", snapshot.activeKcal.toFloat())
+                ?.apply()
+            YakitateWidgetProvider.requestRefresh(appCtx)
+        }
     }
 
     fun checkHealthConnectAvailability(): HealthConnectAvailability =
@@ -560,9 +574,12 @@ class FoodRepository(
     suspend fun isHealthConnectConnected(): Boolean =
         healthConnect?.hasAnyReadPermission() ?: false
 
-    suspend fun readHealthConnectDailySnapshot(date: LocalDate): DailyActivitySnapshot =
-        healthConnect?.readDailyStepsAndActiveKcal(date)
+    suspend fun readHealthConnectDailySnapshot(date: LocalDate): DailyActivitySnapshot {
+        val snapshot = healthConnect?.readDailyStepsAndActiveKcal(date)
             ?: DailyActivitySnapshot(dateIso = date.toString())
+        cacheTodayHealthConnectActivityIfToday(snapshot)
+        return snapshot
+    }
 
     suspend fun syncHealthConnect(
         selectedDate: LocalDate,
@@ -591,6 +608,7 @@ class FoodRepository(
             )
         }
         val activity = mgr.readDailyStepsAndActiveKcal(selectedDate)
+        cacheTodayHealthConnectActivityIfToday(activity)
         val workouts = mgr.readRecentWorkouts(daysBack = daysBack, isItalian = isItalian)
         if (workouts.isNotEmpty()) {
             dao.upsertWorkouts(workouts)

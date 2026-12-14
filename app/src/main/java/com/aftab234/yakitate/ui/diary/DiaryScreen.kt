@@ -437,7 +437,8 @@ fun DiaryScreen(
                     CalorieArcGauge(
                         consumedKcal = totalKcal,
                         targetKcal = effectiveKcalTarget,
-                        size = 138.dp
+                        size = 138.dp,
+                        burnedBonusKcal = (effectiveKcalTarget - goal.kcalTarget).coerceAtLeast(0)
                     )
                     Column(
                         modifier = Modifier.weight(1f),
@@ -470,7 +471,7 @@ fun DiaryScreen(
                             MacroProgressTile(
                                 label = s.fiber,
                                 grams = totalFiber,
-                                targetGrams = null,
+                                targetGrams = goal.fiberTarget.takeIf { it > 0 }?.toDouble(),
                                 accentColor = FiberColor,
                                 modifier = Modifier.weight(1f)
                             )
@@ -481,14 +482,17 @@ fun DiaryScreen(
         }
 
         item {
-            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, goal, streakStats, s.isItalian) {
+            val effectiveGoal = remember(goal, effectiveKcalTarget) {
+                goal.copy(kcalTarget = effectiveKcalTarget)
+            }
+            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, effectiveGoal, streakStats, s.isItalian) {
                 BakeryCompanionEngine.evaluateDailyCompanion(
                     totalKcal = totalKcal,
                     totalProtein = totalProtein,
                     totalFiber = totalFiber,
                     totalSodiumMg = totalSodiumMg,
                     waterMl = waterMl,
-                    goal = goal,
+                    goal = effectiveGoal,
                     streak = streakStats,
                     isItalian = s.isItalian
                 )
@@ -1935,7 +1939,11 @@ private fun HydrationAndFastingRow(
 ) {
     val s = LocalAppStrings.current
     var selectedTargetHours by remember(defaultFastingHours) {
-        mutableIntStateOf(defaultFastingHours.coerceIn(8, 24))
+        mutableIntStateOf(defaultFastingHours.coerceIn(8, 36))
+    }
+    val fastingPresetChips = remember(defaultFastingHours) {
+        val clamped = defaultFastingHours.coerceIn(8, 36)
+        if (clamped in listOf(14, 16, 18)) listOf(14, 16, 18) else listOf(clamped, 14, 16, 18)
     }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -2090,12 +2098,15 @@ private fun HydrationAndFastingRow(
                     }
                 } else {
                     Text(
-                        "${s.planPrefix} ${selectedTargetHours}:${24 - selectedTargetHours}",
+                        "${s.planPrefix} ${selectedTargetHours}:${(24 - selectedTargetHours).coerceAtLeast(0)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(14, 16, 18).forEach { hrs ->
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        fastingPresetChips.forEach { hrs ->
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
                                 color = if (selectedTargetHours == hrs) {

@@ -12,6 +12,7 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.WaterLogEntity
 import com.aftab234.yakitate.data.db.YakitateDatabase
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.HealthConnectMapper
 import com.aftab234.yakitate.ui.MainActivity
 import com.aftab234.yakitate.ui.components.avatarRes
 import com.aftab234.yakitate.ui.i18n.AppLanguage
@@ -103,19 +104,29 @@ class YakitateWidgetProvider : AppWidgetProvider() {
             val outfit = CompanionOutfit.fromId(prefs.getString("selected_outfit", null))
             val isIt = AppLanguage.fromCode(prefs.getString("app_language", null)).isItalianResolved()
 
+            val eatBack = prefs.getBoolean("eat_back_exercise_kcal", false)
+            val hcActiveKcal = if (prefs.getString("hc_today_date", null) == today) {
+                prefs.getFloat("hc_today_active_kcal", 0f).toDouble()
+            } else {
+                0.0
+            }
+            val todayWorkouts = dao.getWorkoutsForDateSnapshot(today)
+            val burnedKcal = HealthConnectMapper.resolveDisplayedBurnedKcal(hcActiveKcal, todayWorkouts)
+            val effectiveTarget = HealthConnectMapper.effectiveCalorieTarget(goal.kcalTarget, burnedKcal, eatBack)
+
             val totalKcal = logs.sumOf { it.kcal }.roundToInt()
             val totalProtein = logs.sumOf { it.protein }.roundToInt()
-            val remaining = (goal.kcalTarget - totalKcal).coerceAtLeast(0)
-            val progressPct = if (goal.kcalTarget > 0) {
-                ((totalKcal.toDouble() / goal.kcalTarget.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
+            val remaining = (effectiveTarget - totalKcal).coerceAtLeast(0)
+            val progressPct = if (effectiveTarget > 0) {
+                ((totalKcal.toDouble() / effectiveTarget.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
             } else {
                 0
             }
 
             val headlineText = if (isIt) {
-                if (totalKcal <= goal.kcalTarget) "$remaining kcal rimaste" else "+${totalKcal - goal.kcalTarget} kcal oltre"
+                if (totalKcal <= effectiveTarget) "$remaining kcal rimaste" else "+${totalKcal - effectiveTarget} kcal oltre"
             } else {
-                if (totalKcal <= goal.kcalTarget) "$remaining kcal left" else "+${totalKcal - goal.kcalTarget} kcal over"
+                if (totalKcal <= effectiveTarget) "$remaining kcal left" else "+${totalKcal - effectiveTarget} kcal over"
             }
             val subText = if (isIt) {
                 "Prot ${totalProtein}/${goal.proteinTarget}g • Acqua ${waterMl}/${goal.waterTargetMl}ml"

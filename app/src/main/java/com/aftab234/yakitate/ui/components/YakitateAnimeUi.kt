@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aftab234.yakitate.ui.theme.BakeryGold
 import com.aftab234.yakitate.ui.theme.CarbsColor
 import com.aftab234.yakitate.ui.theme.CrustPrimary
@@ -142,7 +143,8 @@ fun CalorieArcGauge(
     consumedKcal: Double,
     targetKcal: Int,
     modifier: Modifier = Modifier,
-    size: Dp = 148.dp
+    size: Dp = 148.dp,
+    burnedBonusKcal: Int = 0
 ) {
     val safeTarget = targetKcal.coerceAtLeast(1)
     val rawRatio = (consumedKcal / safeTarget).toFloat()
@@ -208,7 +210,16 @@ fun CalorieArcGauge(
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(4.dp))
+            if (burnedBonusKcal > 0) {
+                Text(
+                    text = "+$burnedBonusKcal 🔥",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1
+                )
+            }
+            Spacer(Modifier.height(if (burnedBonusKcal > 0) 2.dp else 4.dp))
             val remaining = targetKcal - consumedKcal.roundToInt()
             Surface(
                 shape = RoundedCornerShape(999.dp),

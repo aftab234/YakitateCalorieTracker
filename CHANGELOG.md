@@ -4,6 +4,14 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.8.1` — Target & Diary Home Consistency Polish
+- **Calorie Gauge Burned Exercise Indicator (`CalorieArcGauge` + `DiaryScreen`):** Shows a compact **`+<burned> 🔥`** breakdown right under the target when **Add burned exercise calories to daily target** is active, making the adjusted budget immediately clear against Settings.
+- **Companion & Home Widget Alignment (`DiaryScreen`, `BakeryCompanionEngine`, `YakitateWidgetProvider`, `FoodRepository`):** Both **Baker Companion** daily coaching/scoring and the **Android Home Widget** now read `effectiveKcalTarget` (caching today's Health Connect active kcal + `Room` workouts) instead of ignoring exercise eat-back calories.
+- **Fiber Target Progress Bar (`DiaryScreen`):** Wired `goal.fiberTarget` into the **Fiber** `MacroProgressTile` so the bar fills against your Settings Fiber target instead of showing static `"daily total"`.
+- **Custom Fasting Goal Quick-Chip (`HydrationAndFastingRow`):** Automatically includes any custom saved `fastingTargetHours` (`8–36h`, e.g., `9h`) alongside `14h / 16h / 18h` chips with safe `24 - target` formatting.
+
+---
+
 ## `v1.8.0` — Two-Way Google Health Connect, Unified Activity & Workouts (`Room v5`) & Full JSON Backup Restore
 - **Two-Way Google Health Connect Integration (`androidx.health.connect:connect-client:1.1.0`):**
   - Strictly local on-device Android Health Connect bridge (`HealthConnectManager`, `HealthConnectMapper`, `HealthConnectRationaleActivity`) — zero third-party servers.
