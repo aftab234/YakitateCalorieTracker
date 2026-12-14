@@ -85,8 +85,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
       Interactive <strong>Monthly Calendar Heatmap</strong> with streak tracking, Daily Balance Score (<code>0–100</code>), unlockable baker outfits, <strong>Hydration</strong> &amp; <strong>Fasting</strong> timers, and a Canvas <strong>Weight Trend Graph</strong>.
     </td>
     <td width="50%" valign="top">
-      <h3>📤 Export, Reuse, Extrapolate &amp; EN / IT</h3>
-      <strong>CSV &amp; JSON Export</strong>, <strong>Reuse Previously Eaten Foods</strong>, opt-in <strong>Missing Nutrient Extrapolator</strong> (Atwater + Pantry + AI refine for missing fiber/sodium), <strong>Describe AI</strong>, full <strong>Italian / English</strong> UI &amp; automatic <strong>Update Checker</strong>.
+      <h3>📤 Export, Targets Calculator, Extrapolate &amp; EN / IT</h3>
+      <strong>CSV &amp; JSON Export</strong>, <strong>Reuse Previously Eaten Foods</strong>, clinical offline <strong>Target Calorie &amp; Nutrient Calculator</strong>, opt-in <strong>Missing Nutrient Extrapolator</strong>, <strong>Describe AI</strong>, full <strong>Italian / English</strong> UI &amp; automatic <strong>Update Checker</strong>.
     </td>
   </tr>
 </table>
@@ -260,7 +260,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (41/41)
+# Run all JUnit unit tests (48/48)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

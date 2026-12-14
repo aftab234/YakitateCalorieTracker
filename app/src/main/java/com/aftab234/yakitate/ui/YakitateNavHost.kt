@@ -303,6 +303,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
 
                 composable(TopRoute.SETTINGS.route) {
                     val goal by viewModel.dailyGoal.collectAsState()
+                    val weightEntries by viewModel.weightEntries.collectAsState()
                     val providers by viewModel.visionProviders.collectAsState()
                     val verifiedCount by viewModel.verifiedCount.collectAsState()
                     val sourceCounts by viewModel.sourceCounts.collectAsState()
@@ -313,6 +314,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
 
                     SettingsScreen(
                         dailyGoal = goal,
+                        latestWeightKg = weightEntries.firstOrNull()?.weightKg,
                         providers = providers,
                         verifiedCount = verifiedCount,
                         sourceCounts = sourceCounts,

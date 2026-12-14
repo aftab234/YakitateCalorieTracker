@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Visibility
@@ -67,6 +68,7 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.ui.components.TargetCalculatorDialog
 import com.aftab234.yakitate.ui.i18n.AppLanguage
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import java.time.LocalDate
@@ -75,6 +77,7 @@ import java.time.LocalDate
 @Composable
 fun SettingsScreen(
     dailyGoal: DailyGoalEntity,
+    latestWeightKg: Double? = null,
     providers: List<ProviderConfig>,
     verifiedCount: Int,
     sourceCounts: List<SourceCount>,
@@ -103,6 +106,7 @@ fun SettingsScreen(
     var waterStr by remember(dailyGoal) { mutableStateOf(dailyGoal.waterTargetMl.toString()) }
     var fastingStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fastingTargetHours.toString()) }
     var targetWeightStr by remember(dailyGoal) { mutableStateOf(dailyGoal.targetWeightKg?.toString() ?: "") }
+    var showTargetCalculator by remember { mutableStateOf(false) }
 
     val dbPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -312,24 +316,46 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Button(
-                        onClick = {
-                            onSaveDailyGoal(
-                                DailyGoalEntity(
-                                    id = 1,
-                                    kcalTarget = kcalStr.toIntOrNull() ?: dailyGoal.kcalTarget,
-                                    proteinTarget = proteinStr.toIntOrNull() ?: dailyGoal.proteinTarget,
-                                    carbsTarget = carbsStr.toIntOrNull() ?: dailyGoal.carbsTarget,
-                                    fatTarget = fatStr.toIntOrNull() ?: dailyGoal.fatTarget,
-                                    fiberTarget = fiberStr.toIntOrNull() ?: dailyGoal.fiberTarget,
-                                    waterTargetMl = waterStr.toIntOrNull() ?: dailyGoal.waterTargetMl,
-                                    fastingTargetHours = fastingStr.toIntOrNull()?.coerceIn(8, 36) ?: dailyGoal.fastingTargetHours,
-                                    targetWeightKg = targetWeightStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
-                                )
-                            )
-                        }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(s.saveTargetsBtn)
+                        Button(
+                            onClick = {
+                                onSaveDailyGoal(
+                                    DailyGoalEntity(
+                                        id = 1,
+                                        kcalTarget = kcalStr.toIntOrNull() ?: dailyGoal.kcalTarget,
+                                        proteinTarget = proteinStr.toIntOrNull() ?: dailyGoal.proteinTarget,
+                                        carbsTarget = carbsStr.toIntOrNull() ?: dailyGoal.carbsTarget,
+                                        fatTarget = fatStr.toIntOrNull() ?: dailyGoal.fatTarget,
+                                        fiberTarget = fiberStr.toIntOrNull() ?: dailyGoal.fiberTarget,
+                                        waterTargetMl = waterStr.toIntOrNull() ?: dailyGoal.waterTargetMl,
+                                        fastingTargetHours = fastingStr.toIntOrNull()?.coerceIn(8, 36) ?: dailyGoal.fastingTargetHours,
+                                        targetWeightKg = targetWeightStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
+                                    )
+                                )
+                            }
+                        ) {
+                            Text(s.saveTargetsBtn)
+                        }
+                        OutlinedButton(onClick = { showTargetCalculator = true }) {
+                            Icon(Icons.Default.Calculate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(s.calculateTargetsBtn)
+                        }
+                    }
+                    if (showTargetCalculator) {
+                        TargetCalculatorDialog(
+                            initialCurrentWeightKg = latestWeightKg,
+                            initialGoalWeightKg = dailyGoal.targetWeightKg,
+                            currentGoal = dailyGoal,
+                            onDismiss = { showTargetCalculator = false },
+                            onApplyGoal = { updatedGoal ->
+                                onSaveDailyGoal(updatedGoal)
+                                showTargetCalculator = false
+                            }
+                        )
                     }
                 }
             }

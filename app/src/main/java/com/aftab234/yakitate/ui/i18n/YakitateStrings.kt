@@ -198,7 +198,23 @@ data class YakitateStrings(
     val askingAi: String,
     val applySelectedBtn: String,
     val noMissingMajorNutrients: String,
-    val estimatedBadge: String
+    val estimatedBadge: String,
+    // Target Calorie & Nutrient Calculator
+    val calculateTargetsBtn: String,
+    val targetCalculatorTitle: String,
+    val targetCalculatorSubtitle: String,
+    val applyCalculatedTargetsBtn: String,
+    val sexLabel: String,
+    val sexMale: String,
+    val sexFemale: String,
+    val ageYearsLabel: String,
+    val heightCmLabel: String,
+    val goalWeightKgLabel: String,
+    val activityLevelLabel: String,
+    val weeklyPaceLabel: String,
+    val macroStyleLabel: String,
+    val safetyFloorNotice: String,
+    val enterValidMeasurementsHint: String
 )
 
 val EnglishStrings = YakitateStrings(
@@ -368,7 +384,22 @@ val EnglishStrings = YakitateStrings(
     askingAi = "Asking AI…",
     applySelectedBtn = "Apply Selected",
     noMissingMajorNutrients = "All major nutrients are already present.",
-    estimatedBadge = "Estimated"
+    estimatedBadge = "Estimated",
+    calculateTargetsBtn = "Calculate Targets",
+    targetCalculatorTitle = "Calorie & Nutrient Calculator",
+    targetCalculatorSubtitle = "Evidence-based offline math (Mifflin-St Jeor, ISSN & EFSA/IOM) — zero AI guesswork.",
+    applyCalculatedTargetsBtn = "Apply & Save Targets",
+    sexLabel = "Sex (for BMR formula)",
+    sexMale = "Male",
+    sexFemale = "Female",
+    ageYearsLabel = "Age (yrs)",
+    heightCmLabel = "Height (cm)",
+    goalWeightKgLabel = "Goal Wt (kg)",
+    activityLevelLabel = "Activity Level",
+    weeklyPaceLabel = "Target Pace",
+    macroStyleLabel = "Macro Style",
+    safetyFloorNotice = "Clamped to the clinical minimum daily intake for safety.",
+    enterValidMeasurementsHint = "Enter valid age (14–100), height (100–250 cm), and weights (30–300 kg)."
 )
 
 val ItalianStrings = YakitateStrings(
@@ -538,7 +569,22 @@ val ItalianStrings = YakitateStrings(
     askingAi = "Interrogazione AI…",
     applySelectedBtn = "Applica Selezionati",
     noMissingMajorNutrients = "Tutti i nutrienti principali sono già presenti.",
-    estimatedBadge = "Stimato"
+    estimatedBadge = "Stimato",
+    calculateTargetsBtn = "Calcola Obiettivi",
+    targetCalculatorTitle = "Calcolatore Calorie e Nutrienti",
+    targetCalculatorSubtitle = "Calcolo scientifico offline (Mifflin-St Jeor, ISSN ed EFSA/IOM) — nessuna stima AI casuale.",
+    applyCalculatedTargetsBtn = "Applica e Salva Obiettivi",
+    sexLabel = "Sesso (formula BMR)",
+    sexMale = "Uomo",
+    sexFemale = "Donna",
+    ageYearsLabel = "Età (anni)",
+    heightCmLabel = "Altezza (cm)",
+    goalWeightKgLabel = "Peso Obiettivo (kg)",
+    activityLevelLabel = "Livello di Attività",
+    weeklyPaceLabel = "Ritmo Obiettivo",
+    macroStyleLabel = "Stile Macro",
+    safetyFloorNotice = "Limitato al minimo giornaliero clinico di sicurezza.",
+    enterValidMeasurementsHint = "Inserisci età (14–100), altezza (100–250 cm) e pesi (30–300 kg) validi."
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }

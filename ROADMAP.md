@@ -5,6 +5,7 @@ Everything in Yakitate stays **100% local-first, ad-free, and zero-account**, bu
 ---
 
 ## ✅ Shipped in `v1.5.0`
+- **🧮 Target Calorie & Nutrient Calculator:** 100% offline **Mifflin-St Jeor + ISSN + EFSA/IOM** calculator inside **Settings → Daily Nutrition Targets** (Prefills your latest weigh-in & goal weight, applies clinical safety floors, and computes kcal, P/C/F, fiber, water, BMI & weeks to goal with zero AI guesswork).
 - **🍽️ Home-Page Mensa / UniBo Tray Builder:** Moved Mensa UniBo combos out of **Recipes** (`29` homemade recipes) into an interactive **Menu Completo / Ridotto Primo / Ridotto Secondo** tray builder right on the **Diary** home screen (with full `60 g` portions).
 - **♻️ Reuse Previously Eaten Foods:** *"Same as previously eaten?"* matching across **Plate AI**, **Describe AI**, and **Quick Log** for 1-tap macro/sodium reuse.
 - **✨ Missing Major Nutrient Extrapolator:** Opt-in **`Estimate missing`** button in Quick Log, Label Verify, Edit Log & AI Result dialogs filling blank `kcal / P / C / F / fiber / sodium` via Atwater math, curated pantry neighbors, category priors, and optional AI refine.
