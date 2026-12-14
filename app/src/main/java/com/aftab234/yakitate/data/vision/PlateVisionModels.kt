@@ -1,5 +1,9 @@
 package com.aftab234.yakitate.data.vision
 
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+
 data class VisionModelPreset(
     val id: String,
     val label: String
@@ -93,12 +97,16 @@ data class PlateEstimateItem(
     val kcalPer100g: Double,
     val proteinPer100g: Double,
     val carbsPer100g: Double,
-    val fatPer100g: Double
+    val fatPer100g: Double,
+    val fiberPer100g: Double = 0.0,
+    val sodiumMgPer100g: Double = 0.0
 ) {
     val totalKcal: Double get() = kcalPer100g * estimatedGrams / 100.0
     val totalProtein: Double get() = proteinPer100g * estimatedGrams / 100.0
     val totalCarbs: Double get() = carbsPer100g * estimatedGrams / 100.0
     val totalFat: Double get() = fatPer100g * estimatedGrams / 100.0
+    val totalFiber: Double get() = fiberPer100g * estimatedGrams / 100.0
+    val totalSodiumMg: Double get() = sodiumMgPer100g * estimatedGrams / 100.0
 }
 
 data class PlateVisionResult(
@@ -118,4 +126,11 @@ interface PlateVisionAnalyzer {
         description: String,
         configs: List<ProviderConfig>
     ): Result<PlateVisionResult>
+
+    suspend fun extrapolateMissingWithAi(
+        foodName: String,
+        current: MajorNutrientsPer100g,
+        missingKeys: Set<MajorNutrientKey>,
+        configs: List<ProviderConfig>
+    ): Result<ExtrapolationProposal>
 }

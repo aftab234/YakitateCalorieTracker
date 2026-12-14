@@ -65,6 +65,9 @@ import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
@@ -196,10 +199,12 @@ fun PantryRecipesScreen(
     recipes: List<RecipeWithIngredients>,
     mensaFoods: List<FoodItemEntity>,
     defaultMealSlot: MealSlot,
+    hasReadyVisionProvider: Boolean = false,
     onSearchQueryChange: (String) -> Unit,
     onVerifiedOnlyChange: (Boolean) -> Unit,
     onLogFood: (FoodItemEntity, Double, MealSlot, String) -> Unit,
     onLogMensaTray: (List<FoodItemEntity>, MealSlot) -> Unit,
+    onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     onSaveFood: (FoodItemEntity) -> Unit,
     onDeleteFood: (FoodItemEntity) -> Unit,
     onVerifyFoodViaOcr: (FoodItemEntity) -> Unit,
@@ -644,14 +649,17 @@ fun PantryRecipesScreen(
             food = food,
             initialMealSlot = defaultMealSlot,
             badgeLabel = if (food.isVerifiedPantry) "Verified Pantry" else food.source,
+            referenceFoods = foods,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = { selectedFoodForLog = null },
             onVerifyLabel = {
                 selectedFoodForLog = null
                 onVerifyFoodViaOcr(food)
             },
-            onConfirmLog = { grams, slot ->
+            onConfirmLog = { updatedFood, grams, slot ->
                 selectedFoodForLog = null
-                onLogFood(food, grams, slot, "PANTRY")
+                onLogFood(updatedFood, grams, slot, "PANTRY")
             }
         )
     }

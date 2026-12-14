@@ -9,11 +9,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +40,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import kotlin.math.roundToInt
@@ -43,26 +55,47 @@ fun QuickLogFoodDialog(
     food: FoodItemEntity,
     initialMealSlot: MealSlot,
     badgeLabel: String? = null,
+    referenceFoods: List<FoodItemEntity> = emptyList(),
+    hasReadyAiProvider: Boolean = false,
+    onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     onDismiss: () -> Unit,
     onVerifyLabel: (() -> Unit)? = null,
-    onConfirmLog: (grams: Double, mealSlot: MealSlot) -> Unit
+    onConfirmLog: (FoodItemEntity, grams: Double, mealSlot: MealSlot) -> Unit
 ) {
     val s = LocalAppStrings.current
-    val defaultGrams = food.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
+    var activeFood by remember(food) { mutableStateOf(food) }
+    val defaultGrams = activeFood.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
     var grams by remember { mutableDoubleStateOf(defaultGrams) }
     var gramsText by remember { mutableStateOf(defaultGrams.roundToInt().toString()) }
     var mealSlot by remember { mutableStateOf(initialMealSlot) }
+    var showExtrapolateDialog by remember { mutableStateOf(false) }
 
     val ratio = grams / 100.0
+    val effectiveSodium100 = if (activeFood.sodiumMgPer100g > 0.0) {
+        activeFood.sodiumMgPer100g
+    } else {
+        NutrientCatalog.saltGramsToSodiumMg(activeFood.saltPer100g)
+    }
+    val currentMajor = MajorNutrientsPer100g(
+        kcal = activeFood.kcalPer100g,
+        protein = activeFood.proteinPer100g,
+        carbs = activeFood.carbsPer100g,
+        fat = activeFood.fatPer100g,
+        fiber = activeFood.fiberPer100g,
+        sodiumMg = effectiveSodium100
+    )
+    val missingMajor = remember(activeFood) {
+        NutrientExtrapolator.detectMissingMajorKeys(activeFood.name, currentMajor)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text(food.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (food.brand.isNotBlank() || badgeLabel != null) {
+                Text(activeFood.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (activeFood.brand.isNotBlank() || badgeLabel != null) {
                     Text(
-                        listOfNotNull(food.brand.takeIf { it.isNotBlank() }, badgeLabel).joinToString(" • "),
+                        listOfNotNull(activeFood.brand.takeIf { it.isNotBlank() }, badgeLabel).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -70,22 +103,45 @@ fun QuickLogFoodDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        MacroPill("Kcal", "${(food.kcalPer100g * ratio).roundToInt()}")
-                        MacroPill("P", "${String.format("%.1f", food.proteinPer100g * ratio)}g")
-                        MacroPill("C", "${String.format("%.1f", food.carbsPer100g * ratio)}g")
-                        MacroPill("F", "${String.format("%.1f", food.fatPer100g * ratio)}g")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            MacroPill("Kcal", "${(activeFood.kcalPer100g * ratio).roundToInt()}")
+                            MacroPill("P", "${String.format("%.1f", activeFood.proteinPer100g * ratio)}g")
+                            MacroPill("C", "${String.format("%.1f", activeFood.carbsPer100g * ratio)}g")
+                            MacroPill("F", "${String.format("%.1f", activeFood.fatPer100g * ratio)}g")
+                        }
+                        if (activeFood.fiberPer100g > 0.0 || effectiveSodium100 > 0.0) {
+                            Text(
+                                "${s.fiber}: ${String.format("%.1f", activeFood.fiberPer100g * ratio)}g • ${s.sodiumLabel}: ${(effectiveSodium100 * ratio).roundToInt()} mg",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                if (missingMajor.isNotEmpty()) {
+                    TextButton(onClick = { showExtrapolateDialog = true }) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(s.estimateMissingBtn)
                     }
                 }
 
@@ -143,10 +199,10 @@ fun QuickLogFoodDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         val verifyLabel = if (s.isItalian) {
-                            if (food.isVerifiedPantry) "Ri-verifica Etichetta via OCR"
+                            if (activeFood.isVerifiedPantry) "Ri-verifica Etichetta via OCR"
                             else "Verifica / Correggi Etichetta via OCR"
                         } else {
-                            if (food.isVerifiedPantry) "Re-verify Label via OCR"
+                            if (activeFood.isVerifiedPantry) "Re-verify Label via OCR"
                             else "Verify / Override Label via OCR"
                         }
                         Text(verifyLabel)
@@ -156,9 +212,9 @@ fun QuickLogFoodDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirmLog(grams.coerceAtLeast(1.0), mealSlot) }
+                onClick = { onConfirmLog(activeFood, grams.coerceAtLeast(1.0), mealSlot) }
             ) {
-                Text("${s.logKcalPrefix} ${(food.kcalPer100g * ratio).roundToInt()} kcal")
+                Text("${s.logKcalPrefix} ${(activeFood.kcalPer100g * ratio).roundToInt()} kcal")
             }
         },
         dismissButton = {
@@ -167,6 +223,29 @@ fun QuickLogFoodDialog(
             }
         }
     )
+
+    if (showExtrapolateDialog) {
+        ExtrapolateNutrientsDialog(
+            foodName = activeFood.name,
+            currentPer100g = currentMajor,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyAiProvider,
+            onAskAi = onAskAiExtrapolate,
+            onApply = { updated ->
+                activeFood = activeFood.copy(
+                    kcalPer100g = updated.kcal,
+                    proteinPer100g = updated.protein,
+                    carbsPer100g = updated.carbs,
+                    fatPer100g = updated.fat,
+                    fiberPer100g = updated.fiber,
+                    sodiumMgPer100g = updated.sodiumMg,
+                    saltPer100g = NutrientCatalog.sodiumMgToSaltGrams(updated.sodiumMg)
+                )
+                showExtrapolateDialog = false
+            },
+            onDismiss = { showExtrapolateDialog = false }
+        )
+    }
 }
 
 @Composable

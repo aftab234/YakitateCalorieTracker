@@ -27,6 +27,9 @@ import com.aftab234.yakitate.data.security.SecureKeyStore
 import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
@@ -220,6 +223,17 @@ class FoodRepository(
         val configs = keyStore.loadProviderConfigs()
         return plateVision.analyzeMealDescription(description, configs)
     }
+
+    suspend fun extrapolateMissingWithAi(
+        foodName: String,
+        current: MajorNutrientsPer100g,
+        missingKeys: Set<MajorNutrientKey>
+    ): Result<ExtrapolationProposal> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.extrapolateMissingWithAi(foodName, current, missingKeys, configs)
+    }
+
+    fun observeAllFoodsForReference(): Flow<List<FoodItemEntity>> = dao.observeFoods(false)
 
     // Calendar, Insights, Hydration, Fasting, Weight & Companion
     fun observeDailySummaries(startDateIso: String, endDateIso: String): Flow<List<DailySummaryRow>> =

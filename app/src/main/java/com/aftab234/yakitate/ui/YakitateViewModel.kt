@@ -25,6 +25,9 @@ import com.aftab234.yakitate.data.repository.BarcodeLookupResult
 import com.aftab234.yakitate.data.repository.FoodRepository
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.ocr.NutritionLabelParser
 import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.ocr.TextElementBox
@@ -181,6 +184,9 @@ class YakitateViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val mensaFoods: StateFlow<List<FoodItemEntity>> = repository.observeMensaFoods()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val referenceFoods: StateFlow<List<FoodItemEntity>> = repository.observeAllFoodsForReference()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val previousFoods: StateFlow<List<PreviousFoodMatch>> = repository.observeRecentLogsForHistory()
@@ -376,6 +382,9 @@ class YakitateViewModel(
                         protein = item.totalProtein,
                         carbs = item.totalCarbs,
                         fat = item.totalFat,
+                        fiber = item.totalFiber,
+                        salt = item.totalSodiumMg / 400.0,
+                        sodiumMg = item.totalSodiumMg,
                         entryOrigin = "PLATE_AI"
                     )
                 )
@@ -423,6 +432,9 @@ class YakitateViewModel(
                         protein = item.totalProtein,
                         carbs = item.totalCarbs,
                         fat = item.totalFat,
+                        fiber = item.totalFiber,
+                        salt = item.totalSodiumMg / 400.0,
+                        sodiumMg = item.totalSodiumMg,
                         entryOrigin = "AI_DESCRIBE"
                     )
                 )
@@ -729,6 +741,13 @@ class YakitateViewModel(
             _statusBanner.value = "Reused ${match.name} (${g.toInt()} g) in ${mealSlot.label}"
         }
     }
+
+    suspend fun extrapolateMissingWithAi(
+        foodName: String,
+        current: MajorNutrientsPer100g,
+        missingKeys: Set<MajorNutrientKey>
+    ): Result<ExtrapolationProposal> =
+        repository.extrapolateMissingWithAi(foodName, current, missingKeys)
 
     fun exportCsvToUri(context: Context, uri: Uri) {
         if (_exportBusy.value) return

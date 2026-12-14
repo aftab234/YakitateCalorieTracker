@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandLess
@@ -50,11 +53,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.ocr.AtwaterValidator
 import com.aftab234.yakitate.domain.ocr.NutritionDiff
 import com.aftab234.yakitate.domain.ocr.NutritionField
 import com.aftab234.yakitate.ui.LabelVerificationContext
+import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
+import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.theme.AmberBorder
 import com.aftab234.yakitate.ui.theme.AmberText
 import com.aftab234.yakitate.ui.theme.AmberWarning
@@ -65,11 +74,16 @@ import kotlin.math.roundToInt
 fun LabelVerifyDialog(
     context: LabelVerificationContext,
     defaultMealSlot: MealSlot,
+    referenceFoods: List<FoodItemEntity> = emptyList(),
+    hasReadyAiProvider: Boolean = false,
+    onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     onDismiss: () -> Unit,
     onSave: (FoodItemEntity, gramsToLog: Double?, mealSlot: MealSlot) -> Unit
 ) {
+    val s = LocalAppStrings.current
     val parsed = context.parsed
     val existing = context.existingFood
+    var showExtrapolateDialog by remember { mutableStateOf(false) }
 
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var brand by remember { mutableStateOf(existing?.brand ?: "") }
@@ -360,6 +374,25 @@ fun LabelVerifyDialog(
                     )
                 }
 
+                val currentMajor = MajorNutrientsPer100g(
+                    kcal = kcal,
+                    protein = protein,
+                    carbs = carbs,
+                    fat = fat,
+                    fiber = fiber,
+                    sodiumMg = sodiumMg
+                )
+                val missingMajor = remember(name, kcal, protein, carbs, fat, fiber, sodiumMg) {
+                    NutrientExtrapolator.detectMissingMajorKeys(name, currentMajor)
+                }
+                if (missingMajor.isNotEmpty()) {
+                    TextButton(onClick = { showExtrapolateDialog = true }) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(s.estimateMissingBtn)
+                    }
+                }
+
                 // Vitamins, Minerals & Extended Health Nutrients
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -505,6 +538,28 @@ fun LabelVerifyDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+
+    if (showExtrapolateDialog) {
+        val currentMajor = MajorNutrientsPer100g(kcal, protein, carbs, fat, fiber, sodiumMg)
+        ExtrapolateNutrientsDialog(
+            foodName = name.ifBlank { existing?.name.orEmpty() },
+            currentPer100g = currentMajor,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyAiProvider,
+            onAskAi = onAskAiExtrapolate,
+            onApply = { updated ->
+                kcalStr = fmt(updated.kcal)
+                proteinStr = fmt(updated.protein)
+                carbsStr = fmt(updated.carbs)
+                fatStr = fmt(updated.fat)
+                fiberStr = fmt(updated.fiber)
+                sodiumMgStr = fmt(updated.sodiumMg)
+                saltStr = fmt(NutrientCatalog.sodiumMgToSaltGrams(updated.sodiumMg))
+                showExtrapolateDialog = false
+            },
+            onDismiss = { showExtrapolateDialog = false }
+        )
+    }
 }
 
 @Composable

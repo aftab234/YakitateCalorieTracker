@@ -93,6 +93,9 @@ import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.ocr.TextElementBox
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.ui.LabelVerificationContext
@@ -122,6 +125,7 @@ fun ScannerScreen(
     plateError: String?,
     lastPlateJpeg: ByteArray?,
     previousFoods: List<PreviousFoodMatch>,
+    referenceFoods: List<FoodItemEntity>,
     hasReadyVisionProvider: Boolean,
     defaultMealSlot: MealSlot,
     onSelectScanMode: (ScanMode) -> Unit,
@@ -137,6 +141,7 @@ fun ScannerScreen(
     onAnalyzePlateBytes: (ByteArray) -> Unit,
     onDismissPlateDialogs: () -> Unit,
     onLogPlateItems: (List<PlateEstimateItem>, MealSlot) -> Unit,
+    onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onOpenVisionSettings: () -> Unit
 ) {
     val context = LocalContext.current
@@ -608,10 +613,13 @@ fun ScannerScreen(
             food = food,
             initialMealSlot = defaultMealSlot,
             badgeLabel = badge,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = onDismissBarcodeDialogs,
             onVerifyLabel = { onStartLabelVerifyForExisting(food) },
-            onConfirmLog = { grams, slot ->
-                onLogScannedFood(food, grams, slot, "BARCODE")
+            onConfirmLog = { updatedFood, grams, slot ->
+                onLogScannedFood(updatedFood, grams, slot, "BARCODE")
             }
         )
     }
@@ -640,6 +648,9 @@ fun ScannerScreen(
         LabelVerifyDialog(
             context = ctx,
             defaultMealSlot = defaultMealSlot,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = onDismissLabelVerification,
             onSave = onSaveVerifiedLabel
         )
@@ -651,6 +662,9 @@ fun ScannerScreen(
             defaultMealSlot = defaultMealSlot,
             capturedPreview = platePreviewBitmap,
             previousFoods = previousFoods,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = onDismissPlateDialogs,
             onConfirmLog = onLogPlateItems
         )

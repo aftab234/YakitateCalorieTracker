@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
@@ -45,11 +47,17 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
+import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import kotlin.math.roundToInt
@@ -61,6 +69,9 @@ fun PlateResultDialog(
     defaultMealSlot: MealSlot,
     capturedPreview: ImageBitmap? = null,
     previousFoods: List<PreviousFoodMatch> = emptyList(),
+    referenceFoods: List<FoodItemEntity> = emptyList(),
+    hasReadyAiProvider: Boolean = false,
+    onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     dialogTitle: String? = null,
     onDismiss: () -> Unit,
     onConfirmLog: (List<PlateEstimateItem>, MealSlot) -> Unit
@@ -68,6 +79,7 @@ fun PlateResultDialog(
     val s = LocalAppStrings.current
     val items = remember(result) { mutableStateListOf<PlateEstimateItem>().apply { addAll(result.items) } }
     val reusedIndices = remember(result) { mutableStateMapOf<Int, String>() }
+    var extrapolatingIndex by remember { mutableStateOf<Int?>(null) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
 
     val totalKcal = items.sumOf { it.totalKcal }.roundToInt()
@@ -130,6 +142,17 @@ fun PlateResultDialog(
                         PreviousMealMatcher.findBestMatch(item.name, previousFoods)
                     }
                     val reusedName = reusedIndices[index]
+                    val itemMajor = MajorNutrientsPer100g(
+                        kcal = item.kcalPer100g,
+                        protein = item.proteinPer100g,
+                        carbs = item.carbsPer100g,
+                        fat = item.fatPer100g,
+                        fiber = item.fiberPer100g,
+                        sodiumMg = item.sodiumMgPer100g
+                    )
+                    val itemMissing = remember(item) {
+                        NutrientExtrapolator.detectMissingMajorKeys(item.name, itemMajor)
+                    }
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(10.dp),
@@ -142,14 +165,25 @@ fun PlateResultDialog(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.name, fontWeight = FontWeight.SemiBold)
+                                    val extraPart = buildString {
+                                        if (item.totalFiber > 0.0) append(" • Fib ${String.format("%.1f", item.totalFiber)}g")
+                                        if (item.totalSodiumMg > 0.0) append(" • Na ${item.totalSodiumMg.roundToInt()}mg")
+                                    }
                                     Text(
                                         "${item.estimatedGrams.roundToInt()} g  →  ${item.totalKcal.roundToInt()} kcal " +
-                                            "(P ${item.totalProtein.roundToInt()}g C ${item.totalCarbs.roundToInt()}g F ${item.totalFat.roundToInt()}g)",
+                                            "(P ${item.totalProtein.roundToInt()}g C ${item.totalCarbs.roundToInt()}g F ${item.totalFat.roundToInt()}g$extraPart)",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
                                 IconButton(onClick = { items.removeAt(index) }) {
                                     Icon(Icons.Default.DeleteOutline, contentDescription = s.delete)
+                                }
+                            }
+                            if (itemMissing.isNotEmpty()) {
+                                TextButton(onClick = { extrapolatingIndex = index }) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(s.estimateMissingBtn)
                                 }
                             }
                             if (historyMatch != null && reusedName == null) {
@@ -180,7 +214,9 @@ fun PlateResultDialog(
                                                     kcalPer100g = historyMatch.kcalPer100g,
                                                     proteinPer100g = historyMatch.proteinPer100g,
                                                     carbsPer100g = historyMatch.carbsPer100g,
-                                                    fatPer100g = historyMatch.fatPer100g
+                                                    fatPer100g = historyMatch.fatPer100g,
+                                                    fiberPer100g = historyMatch.fiberPer100g,
+                                                    sodiumMgPer100g = historyMatch.sodiumMgPer100g
                                                 )
                                                 reusedIndices[index] = historyMatch.name
                                             },
@@ -233,4 +269,37 @@ fun PlateResultDialog(
             TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
+
+    extrapolatingIndex?.let { idx ->
+        val targetItem = items.getOrNull(idx)
+        if (targetItem != null) {
+            val currentMajor = MajorNutrientsPer100g(
+                kcal = targetItem.kcalPer100g,
+                protein = targetItem.proteinPer100g,
+                carbs = targetItem.carbsPer100g,
+                fat = targetItem.fatPer100g,
+                fiber = targetItem.fiberPer100g,
+                sodiumMg = targetItem.sodiumMgPer100g
+            )
+            ExtrapolateNutrientsDialog(
+                foodName = targetItem.name,
+                currentPer100g = currentMajor,
+                referenceFoods = referenceFoods,
+                hasReadyAiProvider = hasReadyAiProvider,
+                onAskAi = onAskAiExtrapolate,
+                onApply = { updated ->
+                    items[idx] = targetItem.copy(
+                        kcalPer100g = updated.kcal,
+                        proteinPer100g = updated.protein,
+                        carbsPer100g = updated.carbs,
+                        fatPer100g = updated.fat,
+                        fiberPer100g = updated.fiber,
+                        sodiumMgPer100g = updated.sodiumMg
+                    )
+                    extrapolatingIndex = null
+                },
+                onDismiss = { extrapolatingIndex = null }
+            )
+        }
+    }
 }

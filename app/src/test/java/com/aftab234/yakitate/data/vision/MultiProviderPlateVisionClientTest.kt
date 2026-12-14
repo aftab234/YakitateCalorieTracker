@@ -1,5 +1,7 @@
 package com.aftab234.yakitate.data.vision
 
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -195,5 +197,46 @@ class MultiProviderPlateVisionClientTest {
         assertEquals("Chitou Pitha", parsed.items[0].name)
         assertEquals(1, parsed.fallbackNotes.size)
         assertTrue(parsed.fallbackNotes.first().contains("429"))
+    }
+
+    @Test
+    fun parsesFiberAndSodiumFieldsAndExtrapolatesViaAi() = runBlocking {
+        val jsonBody = """
+            {
+              "model": "google/gemma-4-31b-it:free",
+              "choices": [
+                {
+                  "message": {
+                    "content": "{\"items\":[{\"name\":\"Oatmeal\",\"estimated_grams\":100,\"kcal_per_100g\":370,\"protein_per_100g\":13,\"carbs_per_100g\":62,\"fat_per_100g\":7,\"fiber_per_100g\":10.2,\"sodium_mg_per_100g\":12}]}"
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(jsonBody))
+
+        val client = MultiProviderPlateVisionClient(
+            httpClient = OkHttpClient(),
+            endpointOverride = { cfg -> server.url("/${cfg.type.name}").toString() },
+            base64Encoder = { "" }
+        )
+        val parsed = client.parseItemsJson(
+            """{"items":[{"name":"Whole Wheat Bread","estimated_grams":60,"kcal":150,"protein":5,"carbs":27,"fat":2,"fiber":4.2,"salt":0.72}]}"""
+        )
+        assertEquals(1, parsed.size)
+        assertEquals(7.0, parsed[0].fiberPer100g, 0.01)
+        assertEquals(480.0, parsed[0].sodiumMgPer100g, 0.5)
+
+        val cfg = listOf(ProviderConfig(VisionProviderType.OPENROUTER, enabled = true, apiKey = "k"))
+        val res = client.extrapolateMissingWithAi(
+            foodName = "Oatmeal",
+            current = MajorNutrientsPer100g(370.0, 13.0, 62.0, 7.0, 0.0, 0.0),
+            missingKeys = setOf(MajorNutrientKey.FIBER, MajorNutrientKey.SODIUM_MG),
+            configs = cfg
+        )
+        assertTrue(res.isSuccess)
+        val fields = res.getOrThrow().fields
+        assertEquals(10.2, fields.first { it.key == MajorNutrientKey.FIBER }.proposedValue, 0.01)
+        assertEquals(12.0, fields.first { it.key == MajorNutrientKey.SODIUM_MG }.proposedValue, 0.01)
     }
 }

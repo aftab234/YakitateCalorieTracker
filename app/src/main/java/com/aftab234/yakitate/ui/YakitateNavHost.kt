@@ -159,6 +159,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     val weightEntries by viewModel.weightEntries.collectAsState()
                     val mensaFoods by viewModel.mensaFoods.collectAsState()
                     val previousFoods by viewModel.previousFoods.collectAsState()
+                    val referenceFoods by viewModel.referenceFoods.collectAsState()
                     val describeMealBusy by viewModel.describeMealBusy.collectAsState()
                     val describeMealResult by viewModel.describeMealResult.collectAsState()
                     val describeMealError by viewModel.describeMealError.collectAsState()
@@ -179,6 +180,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         weightEntries = weightEntries,
                         mensaFoods = mensaFoods,
                         previousFoods = previousFoods,
+                        referenceFoods = referenceFoods,
                         describeMealBusy = describeMealBusy,
                         describeMealResult = describeMealResult,
                         describeMealError = describeMealError,
@@ -201,6 +203,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         onAnalyzeMealDescription = viewModel::analyzeMealDescription,
                         onDismissDescribeMealDialogs = viewModel::dismissDescribeMealDialogs,
                         onLogDescribedMealItems = viewModel::logDescribedMealItems,
+                        onAskAiExtrapolate = viewModel::extrapolateMissingWithAi,
                         onAddWater = viewModel::addWater,
                         onStartFast = viewModel::startFast,
                         onEndFast = viewModel::endActiveFast,
@@ -227,6 +230,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     val mealSlot by viewModel.selectedMealSlot.collectAsState()
                     val providers by viewModel.visionProviders.collectAsState()
                     val previousFoods by viewModel.previousFoods.collectAsState()
+                    val referenceFoods by viewModel.referenceFoods.collectAsState()
 
                     ScannerScreen(
                         scanMode = scanMode,
@@ -240,6 +244,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         plateError = plateError,
                         lastPlateJpeg = lastPlateJpeg,
                         previousFoods = previousFoods,
+                        referenceFoods = referenceFoods,
                         hasReadyVisionProvider = providers.any { it.isReady() },
                         defaultMealSlot = mealSlot,
                         onSelectScanMode = viewModel::setScanMode,
@@ -255,6 +260,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         onAnalyzePlateBytes = viewModel::analyzePlatePhoto,
                         onDismissPlateDialogs = viewModel::dismissPlateDialogs,
                         onLogPlateItems = viewModel::logPlateItems,
+                        onAskAiExtrapolate = viewModel::extrapolateMissingWithAi,
                         onOpenVisionSettings = { navigateTop(TopRoute.SETTINGS) }
                     )
                 }
@@ -266,6 +272,7 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                     val recipes by viewModel.recipes.collectAsState()
                     val mealSlot by viewModel.selectedMealSlot.collectAsState()
                     val mensaFoods by viewModel.mensaFoods.collectAsState()
+                    val providers by viewModel.visionProviders.collectAsState()
 
                     PantryRecipesScreen(
                         searchQuery = query,
@@ -274,10 +281,12 @@ fun YakitateNavHost(viewModel: YakitateViewModel) {
                         recipes = recipes,
                         mensaFoods = mensaFoods,
                         defaultMealSlot = mealSlot,
+                        hasReadyVisionProvider = providers.any { it.isReady() },
                         onSearchQueryChange = viewModel::setSearchQuery,
                         onVerifiedOnlyChange = viewModel::setVerifiedOnly,
                         onLogFood = viewModel::logFood,
                         onLogMensaTray = viewModel::logMensaTray,
+                        onAskAiExtrapolate = viewModel::extrapolateMissingWithAi,
                         onSaveFood = viewModel::saveFood,
                         onDeleteFood = viewModel::deleteFood,
                         onVerifyFoodViaOcr = { food ->

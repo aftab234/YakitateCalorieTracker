@@ -189,7 +189,16 @@ data class YakitateStrings(
     val skipVersionBtn: String,
     val exportBackupTitle: String,
     val exportCsvBtn: String,
-    val exportJsonBtn: String
+    val exportJsonBtn: String,
+    // Extrapolation
+    val estimateMissingBtn: String,
+    val extrapolateTitle: String,
+    val extrapolateSubtitle: String,
+    val askAiRefineBtn: String,
+    val askingAi: String,
+    val applySelectedBtn: String,
+    val noMissingMajorNutrients: String,
+    val estimatedBadge: String
 )
 
 val EnglishStrings = YakitateStrings(
@@ -351,7 +360,15 @@ val EnglishStrings = YakitateStrings(
     skipVersionBtn = "Skip",
     exportBackupTitle = "Export & Backup",
     exportCsvBtn = "Export Meal History (.csv)",
-    exportJsonBtn = "Export Full Backup (.json)"
+    exportJsonBtn = "Export Full Backup (.json)",
+    estimateMissingBtn = "Estimate missing",
+    extrapolateTitle = "Estimate Missing Nutrients",
+    extrapolateSubtitle = "Transparent estimate per 100g from Atwater math, your curated pantry, or food category:",
+    askAiRefineBtn = "Ask AI to Refine",
+    askingAi = "Asking AI…",
+    applySelectedBtn = "Apply Selected",
+    noMissingMajorNutrients = "All major nutrients are already present.",
+    estimatedBadge = "Estimated"
 )
 
 val ItalianStrings = YakitateStrings(
@@ -513,7 +530,15 @@ val ItalianStrings = YakitateStrings(
     skipVersionBtn = "Salta",
     exportBackupTitle = "Esporta e Backup",
     exportCsvBtn = "Esporta Storico Pasti (.csv)",
-    exportJsonBtn = "Esporta Backup Completo (.json)"
+    exportJsonBtn = "Esporta Backup Completo (.json)",
+    estimateMissingBtn = "Stima mancanti",
+    extrapolateTitle = "Stima Nutrienti Mancanti",
+    extrapolateSubtitle = "Stima trasparente per 100g da formula Atwater, dispensa locale o categoria cibo:",
+    askAiRefineBtn = "Affina con AI",
+    askingAi = "Interrogazione AI…",
+    applySelectedBtn = "Applica Selezionati",
+    noMissingMajorNutrients = "Tutti i nutrienti principali sono già presenti.",
+    estimatedBadge = "Stimato"
 )
 
 val LocalAppStrings = staticCompositionLocalOf { EnglishStrings }

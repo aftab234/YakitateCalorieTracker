@@ -2,6 +2,11 @@ package com.aftab234.yakitate.data.vision
 
 import android.graphics.Bitmap
 import android.util.Base64
+import com.aftab234.yakitate.domain.nutrition.ExtrapolatedField
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -63,9 +68,9 @@ class MultiProviderPlateVisionClient(
     ): Result<PlateVisionResult> = withContext(Dispatchers.IO) {
         val dataUri = "data:image/jpeg;base64,${base64Encoder(jpegBytes)}"
         val prompt = """
-            Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g.
+            Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g including fiber and sodium.
             Return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6}]}
+            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sodium_mg_per_100g":75}]}
         """.trimIndent()
         return@withContext runWithFallback(configs) { model ->
             buildRequestJson(model, prompt, dataUri)
@@ -84,13 +89,71 @@ class MultiProviderPlateVisionClient(
         }
         val escapedDesc = trimmed.replace("\"", "'")
         val prompt = """
-            Break down the following meal description into individual food items and estimate realistic gram weights and nutrition per 100g.
+            Break down the following meal description into individual food items and estimate realistic gram weights and nutrition per 100g including fiber and sodium.
             Meal description: "$escapedDesc"
             Return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6}]}
+            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sodium_mg_per_100g":75}]}
         """.trimIndent()
         return@withContext runWithFallback(configs) { model ->
             buildTextRequestJson(model, prompt)
+        }
+    }
+
+    override suspend fun extrapolateMissingWithAi(
+        foodName: String,
+        current: MajorNutrientsPer100g,
+        missingKeys: Set<MajorNutrientKey>,
+        configs: List<ProviderConfig>
+    ): Result<ExtrapolationProposal> = withContext(Dispatchers.IO) {
+        if (missingKeys.isEmpty()) {
+            return@withContext Result.success(
+                ExtrapolationProposal(
+                    fields = emptyList(),
+                    sourceLabelEn = "No missing major nutrients",
+                    sourceLabelIt = "Nessun nutriente principale mancante"
+                )
+            )
+        }
+        val escapedFood = foodName.trim().ifBlank { "Food item" }.replace("\"", "'")
+        val prompt = """
+            Estimate realistic nutrition per 100g for "$escapedFood" (current values: kcal=${current.kcal}, protein=${current.protein}g, carbs=${current.carbs}g, fat=${current.fat}g, fiber=${current.fiber}g, sodium_mg=${current.sodiumMg}).
+            Fill any missing values accurately and return ONLY valid JSON matching this exact schema without any prose:
+            {"items":[{"name":"$escapedFood","estimated_grams":100,"kcal_per_100g":${current.kcal},"protein_per_100g":${current.protein},"carbs_per_100g":${current.carbs},"fat_per_100g":${current.fat},"fiber_per_100g":${current.fiber},"sodium_mg_per_100g":${current.sodiumMg}}]}
+        """.trimIndent()
+        val visionRes = runWithFallback(configs) { model ->
+            buildTextRequestJson(model, prompt)
+        }
+        visionRes.map { plate ->
+            val aiItem = plate.items.firstOrNull()
+            val fields = if (aiItem == null) {
+                emptyList()
+            } else {
+                buildList {
+                    if (MajorNutrientKey.KCAL in missingKeys && aiItem.kcalPer100g > 0.0) {
+                        add(ExtrapolatedField(MajorNutrientKey.KCAL, current.kcal, aiItem.kcalPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                    if (MajorNutrientKey.PROTEIN in missingKeys && aiItem.proteinPer100g > 0.0) {
+                        add(ExtrapolatedField(MajorNutrientKey.PROTEIN, current.protein, aiItem.proteinPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                    if (MajorNutrientKey.CARBS in missingKeys && aiItem.carbsPer100g > 0.0) {
+                        add(ExtrapolatedField(MajorNutrientKey.CARBS, current.carbs, aiItem.carbsPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                    if (MajorNutrientKey.FAT in missingKeys && aiItem.fatPer100g > 0.0) {
+                        add(ExtrapolatedField(MajorNutrientKey.FAT, current.fat, aiItem.fatPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                    if (MajorNutrientKey.FIBER in missingKeys && aiItem.fiberPer100g > 0.0) {
+                        add(ExtrapolatedField(MajorNutrientKey.FIBER, current.fiber, aiItem.fiberPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                    if (MajorNutrientKey.SODIUM_MG in missingKeys && aiItem.sodiumMgPer100g > 0.0) {
+                        add(ExtrapolatedField(MajorNutrientKey.SODIUM_MG, current.sodiumMg, aiItem.sodiumMgPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                }
+            }
+            ExtrapolationProposal(
+                fields = fields,
+                sourceLabelEn = "${plate.providerUsed.displayName} • ${plate.modelUsed}",
+                sourceLabelIt = "${plate.providerUsed.displayName} • ${plate.modelUsed}"
+            )
         }
     }
 
@@ -263,13 +326,39 @@ class MultiProviderPlateVisionClient(
                 else -> 0.0
             }
 
+            val fiber100Raw = fields.firstDouble("fiber_per_100g", "fibre_per_100g")
+            val fiberTotal = fields.firstDouble("fiber", "fibre")
+            val fiber100 = when {
+                fiber100Raw != null && (fiber100Raw > 0.0 || fiberTotal == null) -> fiber100Raw
+                fiberTotal != null -> fiberTotal * 100.0 / grams
+                else -> 0.0
+            }
+
+            val naMg100Raw = fields.firstDouble("sodium_mg_per_100g")
+            val naG100Raw = fields.firstDouble("sodium_per_100g")
+            val saltG100Raw = fields.firstDouble("salt_per_100g")
+            val naMgTotal = fields.firstDouble("sodium_mg")
+            val naGTotal = fields.firstDouble("sodium")
+            val saltGTotal = fields.firstDouble("salt")
+            val sodiumMg100 = when {
+                naMg100Raw != null && naMg100Raw > 0.0 -> naMg100Raw
+                naG100Raw != null && naG100Raw > 0.0 -> naG100Raw * 1000.0
+                saltG100Raw != null && saltG100Raw > 0.0 -> NutrientCatalog.saltGramsToSodiumMg(saltG100Raw)
+                naMgTotal != null && naMgTotal > 0.0 -> naMgTotal * 100.0 / grams
+                naGTotal != null && naGTotal > 0.0 -> (naGTotal * 1000.0) * 100.0 / grams
+                saltGTotal != null && saltGTotal > 0.0 -> NutrientCatalog.saltGramsToSodiumMg(saltGTotal * 100.0 / grams)
+                else -> 0.0
+            }
+
             PlateEstimateItem(
                 name = name,
                 estimatedGrams = grams,
                 kcalPer100g = kcal100.coerceAtLeast(0.0),
                 proteinPer100g = protein100.coerceAtLeast(0.0),
                 carbsPer100g = carbs100.coerceAtLeast(0.0),
-                fatPer100g = fat100.coerceAtLeast(0.0)
+                fatPer100g = fat100.coerceAtLeast(0.0),
+                fiberPer100g = fiber100.coerceAtLeast(0.0),
+                sodiumMgPer100g = sodiumMg100.coerceAtLeast(0.0)
             )
         }
     }

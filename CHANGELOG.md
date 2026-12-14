@@ -4,10 +4,11 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
-## `v1.5.0` — Mensa Tray Builder, Reuse Previously Eaten & Full Italian App Version
+## `v1.5.0` — Mensa Tray Builder, Reuse Previously Eaten, Full Italian App & Missing Nutrient Extrapolator
 - **Home-Page Mensa / UniBo Tray Builder (`MensaTrayBuilderDialog`):** Replaced the 5 hardcoded Mensa combos (and half-bread-roll artifact) from **Recipes** (`34` → `29` genuine homemade recipes) with an interactive **Eating at Mensa / Canteen? → Build Tray** card right on **Diary** (plus a shortcut under **Pantry → UniBo Canteens**). Pick **Menu Completo**, **Ridotto Primo**, or **Ridotto Secondo**, choose each dish, and add bread/yogurt extras with full portions (full `60 g` roll).
 - **Reuse Previously Eaten Foods (`PreviousMealMatcher`):** Both **AI Scan / Describe AI** (`PlateResultDialog`) and **Quick Log** automatically match against your logged meal history, asking *"Same as previously eaten?"* so you can 1-tap reuse your exact saved calories, macros, fiber, and sodium instead of re-estimating.
-- **Full Italian (`it`) + English (`en`) App Version (`YakitateStrings`):** Translates navigation tabs, Diary, Companion insights, Mensa Tray Builder, Calendar, Scanner, Pantry, and Settings into natural Italian — automatically matching your phone language or toggleable anytime in **Settings → App Language / Lingua** (`System`, `English`, `Italiano`).
+- **Missing Major Nutrient Extrapolator (`NutrientExtrapolator` + `ExtrapolateNutrientsDialog`):** Non-intrusive **`Estimate missing`** button inside **Quick Log**, **Label Verify**, **Edit Log**, and **Plate/AI Result** dialogs whenever major fields (`kcal`, `P/C/F`, `fiber`, or `sodium`) are blank/zero (while skipping pure animal/oil zero-fiber items). Proposes transparent values via Atwater math, curated/verified pantry neighbor matching, and category priors — plus an optional **`Ask AI to Refine`** action and upgraded AI prompts requesting `fiber_per_100g` & `sodium_mg_per_100g`.
+- **Full Italian (`it`) + English (`en`) App Version (`YakitateStrings`):** Translates navigation tabs, Diary, Companion insights, Mensa Tray Builder, Calendar, Scanner, Pantry, Extrapolation, and Settings into natural Italian — automatically matching your phone language or toggleable anytime in **Settings → App Language / Lingua** (`System`, `English`, `Italiano`).
 
 ---
 

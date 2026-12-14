@@ -97,8 +97,12 @@ import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
+import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
+import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientCategory
+import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
@@ -110,6 +114,7 @@ import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
 import com.aftab234.yakitate.ui.components.CalendarOverviewDialog
 import com.aftab234.yakitate.ui.components.CalorieArcGauge
+import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MacroProgressTile
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
@@ -157,6 +162,7 @@ fun DiaryScreen(
     weightEntries: List<WeightEntryEntity>,
     mensaFoods: List<FoodItemEntity>,
     previousFoods: List<PreviousFoodMatch>,
+    referenceFoods: List<FoodItemEntity>,
     describeMealBusy: Boolean,
     describeMealResult: PlateVisionResult?,
     describeMealError: String?,
@@ -176,6 +182,7 @@ fun DiaryScreen(
     onAnalyzeMealDescription: (String) -> Unit,
     onDismissDescribeMealDialogs: () -> Unit,
     onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot) -> Unit,
+    onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onAddWater: (Int) -> Unit,
     onStartFast: (Int) -> Unit,
     onEndFast: () -> Unit,
@@ -793,6 +800,9 @@ fun DiaryScreen(
             result = result,
             defaultMealSlot = defaultMealSlot,
             previousFoods = previousFoods,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAskAiExtrapolate = onAskAiExtrapolate,
             dialogTitle = s.aiMealEstimateTitle,
             onDismiss = onDismissDescribeMealDialogs,
             onConfirmLog = onLogDescribedMealItems
@@ -825,6 +835,9 @@ fun DiaryScreen(
     editingLog?.let { log ->
         EditLogDialog(
             log = log,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = { editingLog = null },
             onSave = { updated ->
                 onUpdateLog(updated)
@@ -1508,16 +1521,36 @@ private fun HydrationAndFastingRow(
 @Composable
 private fun EditLogDialog(
     log: FoodLogEntity,
+    referenceFoods: List<FoodItemEntity>,
+    hasReadyAiProvider: Boolean,
+    onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onDismiss: () -> Unit,
     onSave: (FoodLogEntity) -> Unit
 ) {
     val s = LocalAppStrings.current
+    var activeLog by remember(log) { mutableStateOf(log) }
     var gramsText by remember { mutableStateOf(log.grams.roundToInt().toString()) }
     var kcalText by remember { mutableStateOf(log.kcal.roundToInt().toString()) }
+    var showExtrapolateDialog by remember { mutableStateOf(false) }
+
+    val baseGrams = activeLog.grams.coerceAtLeast(1.0)
+    val baseFactor100 = 100.0 / baseGrams
+    val baseNaMg = if (activeLog.sodiumMg > 0.0) activeLog.sodiumMg else NutrientCatalog.saltGramsToSodiumMg(activeLog.salt)
+    val per100Current = MajorNutrientsPer100g(
+        kcal = activeLog.kcal * baseFactor100,
+        protein = activeLog.protein * baseFactor100,
+        carbs = activeLog.carbs * baseFactor100,
+        fat = activeLog.fat * baseFactor100,
+        fiber = activeLog.fiber * baseFactor100,
+        sodiumMg = baseNaMg * baseFactor100
+    )
+    val missingMajor = remember(activeLog) {
+        NutrientExtrapolator.detectMissingMajorKeys(activeLog.name, per100Current)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit ${log.name}") },
+        title = { Text("${if (s.isItalian) "Modifica" else "Edit"} ${activeLog.name}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -1525,12 +1558,17 @@ private fun EditLogDialog(
                     onValueChange = { newText ->
                         gramsText = newText
                         val newG = newText.replace(',', '.').toDoubleOrNull()
-                        if (newG != null && log.grams > 0.0) {
-                            val factor = newG / log.grams
-                            kcalText = (log.kcal * factor).roundToInt().toString()
+                        if (newG != null && activeLog.grams > 0.0) {
+                            val factor = newG / activeLog.grams
+                            kcalText = (activeLog.kcal * factor).roundToInt().toString()
                         }
                     },
-                    label = { Text("Grams (scales macros proportionally)") },
+                    label = {
+                        Text(
+                            if (s.isItalian) "Grammi (scala i macro proporzionalmente)"
+                            else "Grams (scales macros proportionally)"
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1538,33 +1576,45 @@ private fun EditLogDialog(
                 OutlinedTextField(
                     value = kcalText,
                     onValueChange = { kcalText = it },
-                    label = { Text("Calories (kcal)") },
+                    label = { Text(if (s.isItalian) "Calorie (kcal)" else "Calories (kcal)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    "P ${String.format("%.1f", activeLog.protein)}g • C ${String.format("%.1f", activeLog.carbs)}g • F ${String.format("%.1f", activeLog.fat)}g • ${s.fiber} ${String.format("%.1f", activeLog.fiber)}g",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (missingMajor.isNotEmpty()) {
+                    TextButton(onClick = { showExtrapolateDialog = true }) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(s.estimateMissingBtn)
+                    }
+                }
             }
         },
         confirmButton = {
             Button(onClick = {
-                val newG = gramsText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(1.0) ?: log.grams
-                val factor = if (log.grams > 0.0) newG / log.grams else 1.0
-                val newKcal = kcalText.replace(',', '.').toDoubleOrNull() ?: (log.kcal * factor)
+                val newG = gramsText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(1.0) ?: activeLog.grams
+                val factor = if (activeLog.grams > 0.0) newG / activeLog.grams else 1.0
+                val newKcal = kcalText.replace(',', '.').toDoubleOrNull() ?: (activeLog.kcal * factor)
                 val scaledExtraJson = NutrientCatalog.encodeNutrientMap(
-                    NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(log.extraNutrientsJson), factor)
+                    NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(activeLog.extraNutrientsJson), factor)
                 )
                 onSave(
-                    log.copy(
+                    activeLog.copy(
                         grams = newG,
                         kcal = newKcal,
-                        protein = log.protein * factor,
-                        carbs = log.carbs * factor,
-                        fat = log.fat * factor,
-                        fiber = log.fiber * factor,
-                        sugars = log.sugars * factor,
-                        saturatedFat = log.saturatedFat * factor,
-                        salt = log.salt * factor,
-                        sodiumMg = log.sodiumMg * factor,
+                        protein = activeLog.protein * factor,
+                        carbs = activeLog.carbs * factor,
+                        fat = activeLog.fat * factor,
+                        fiber = activeLog.fiber * factor,
+                        sugars = activeLog.sugars * factor,
+                        saturatedFat = activeLog.saturatedFat * factor,
+                        salt = activeLog.salt * factor,
+                        sodiumMg = activeLog.sodiumMg * factor,
                         extraNutrientsJson = scaledExtraJson
                     )
                 )
@@ -1576,6 +1626,35 @@ private fun EditLogDialog(
             TextButton(onClick = onDismiss) { Text(s.cancel) }
         }
     )
+
+    if (showExtrapolateDialog) {
+        ExtrapolateNutrientsDialog(
+            foodName = activeLog.name,
+            currentPer100g = per100Current,
+            referenceFoods = referenceFoods,
+            hasReadyAiProvider = hasReadyAiProvider,
+            onAskAi = onAskAiExtrapolate,
+            onApply = { updatedPer100 ->
+                val curG = gramsText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(1.0) ?: activeLog.grams
+                val scale = curG / 100.0
+                val newKcal = updatedPer100.kcal * scale
+                activeLog = activeLog.copy(
+                    grams = curG,
+                    kcal = newKcal,
+                    protein = updatedPer100.protein * scale,
+                    carbs = updatedPer100.carbs * scale,
+                    fat = updatedPer100.fat * scale,
+                    fiber = updatedPer100.fiber * scale,
+                    sodiumMg = updatedPer100.sodiumMg * scale,
+                    salt = NutrientCatalog.sodiumMgToSaltGrams(updatedPer100.sodiumMg * scale)
+                )
+                gramsText = curG.roundToInt().toString()
+                kcalText = newKcal.roundToInt().toString()
+                showExtrapolateDialog = false
+            },
+            onDismiss = { showExtrapolateDialog = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
