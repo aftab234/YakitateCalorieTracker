@@ -776,7 +776,15 @@ private fun CreateFoodDialog(
     var p by remember { mutableStateOf("0") }
     var c by remember { mutableStateOf("0") }
     var f by remember { mutableStateOf("0") }
+    var basisG by remember { mutableStateOf("100") }
     var servingG by remember { mutableStateOf("100") }
+
+    val basisVal = basisG.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
+    val pvPreview = p.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val cvPreview = c.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val fvPreview = f.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val kvPreview = kcal.replace(',', '.').toDoubleOrNull() ?: (4 * pvPreview + 4 * cvPreview + 9 * fvPreview)
+    val scalePreview = 100.0 / basisVal
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -787,9 +795,9 @@ private fun CreateFoodDialog(
                 OutlinedTextField(value = brand, onValueChange = { brand = it }, label = { Text(if (s.isItalian) "Marca (opzionale)" else "Brand (optional)") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = kcal,
-                        onValueChange = { kcal = it },
-                        label = { Text("kcal") },
+                        value = basisG,
+                        onValueChange = { basisG = it },
+                        label = { Text(if (s.isItalian) "Valori per (g/ml)" else "Values per (g/ml)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -803,6 +811,19 @@ private fun CreateFoodDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                OutlinedTextField(
+                    value = kcal,
+                    onValueChange = { kcal = it },
+                    label = {
+                        Text(
+                            if (kotlin.math.abs(basisVal - 100.0) <= 0.01) "kcal / 100g"
+                            else "kcal / ${basisG.trim().ifBlank { "100" }} g/ml"
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = p,
@@ -829,6 +850,17 @@ private fun CreateFoodDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                if (kotlin.math.abs(basisVal - 100.0) > 0.01) {
+                    Text(
+                        if (s.isItalian) {
+                            "→ Per 100g: ${(kvPreview * scalePreview).roundToInt()} kcal • P ${(pvPreview * scalePreview).roundToInt()}g • C ${(cvPreview * scalePreview).roundToInt()}g • G ${(fvPreview * scalePreview).roundToInt()}g"
+                        } else {
+                            "→ Per 100g: ${(kvPreview * scalePreview).roundToInt()} kcal • P ${(pvPreview * scalePreview).roundToInt()}g • C ${(cvPreview * scalePreview).roundToInt()}g • F ${(fvPreview * scalePreview).roundToInt()}g"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         },
         confirmButton = {
@@ -839,15 +871,16 @@ private fun CreateFoodDialog(
                     val cv = c.replace(',', '.').toDoubleOrNull() ?: 0.0
                     val fv = f.replace(',', '.').toDoubleOrNull() ?: 0.0
                     val kv = kcal.replace(',', '.').toDoubleOrNull() ?: (4 * pv + 4 * cv + 9 * fv)
+                    val factor = 100.0 / basisVal
                     val sg = servingG.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: 100.0
                     onSave(
                         FoodItemEntity(
                             name = name.trim(),
                             brand = brand.trim(),
-                            kcalPer100g = kv,
-                            proteinPer100g = pv,
-                            carbsPer100g = cv,
-                            fatPer100g = fv,
+                            kcalPer100g = kv * factor,
+                            proteinPer100g = pv * factor,
+                            carbsPer100g = cv * factor,
+                            fatPer100g = fv * factor,
                             servingSizeGrams = sg,
                             servingLabel = "${sg.roundToInt()} g",
                             source = "MANUAL",

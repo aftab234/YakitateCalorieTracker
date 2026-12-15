@@ -4,6 +4,12 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.8.3`
+- **🏷️ Per-Serving (`per XX g/ml`) Auto-Normalization (`OpenFoodFactsClient`, `NutritionLabelParser`, `LabelVerifySheet`, `PantryRecipesScreen`):** Normalizes online Open Food Facts per-serving listings & offline OCR `per 60g / 250ml` labels to canonical per-100g, plus adds an editable **`Values are per (g/ml)`** converter field in Verify Label & New Food dialogs.
+- **🔁 Copy Previous Food & 1-Tap Copy to Today (`DiaryScreen`, `FoodRepository`):** Searchable recent food picker with portion adjustment, per-slot history shortcut, and 1-tap **Copy to Today** on individual food cards.
+
+---
+
 ## ✅ Shipped in `v1.8.2`
 - **📷 Live Camera First for "Verify via OCR" (`YakitateViewModel`, `ScannerScreen`, `YakitateNavHost`):** Tapping **Verify via OCR** stages the selected food and opens the live **Label OCR** camera with an instruction banner before opening the side-by-side comparison dialog.
 
@@ -92,7 +98,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.8.2`)
+## 🚀 Upcoming (Post-`v1.8.3`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

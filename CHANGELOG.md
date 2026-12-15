@@ -4,6 +4,14 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.8.3` — Per-Serving (`per XX g/ml`) Auto-Normalization & Copy Previous Food
+- **Online Barcode Per-Serving Normalization (`OpenFoodFactsClient`):** Fetches `nutrition_data_per` alongside `nutriments` and parses `serving_quantity` / `serving_size` (`60 g`, `250 ml`, etc.). Automatically normalizes per-serving-only Open Food Facts listings (`*_serving` / `nutrition_data_per == "serving"`) to per `100g` and rescues malformed OFF entries where per-serving numbers were duplicated into `*_100g`.
+- **Offline Label OCR Per-Serving Auto-Detection (`NutritionLabelParser`, `OcrModels`):** Detects any `per XX g / ml` header (e.g., `Per 60g`, `Per 250 ml`, `Per porzione (35g)`) across up to 10 non-nutrient rows regardless of column order, sets `detectedBasisGrams` + `basisUnit`, and normalizes single-column serving labels to canonical per `100g`.
+- **Custom `Values are per (g/ml)` Field (`LabelVerifySheet`, `PantryRecipesScreen`):** Added an editable `Values are per (g/ml)` input + quick-tap chips (`100g`, `Serving`) inside **Verify Nutrition Label** and **New Food** dialogs with live per-100g conversion preview, Atwater validation on normalized per-100g values, and automatic scaling on save.
+- **Copy Previous Food & Per-Item Copy to Today (`DiaryScreen`, `FoodRepository`, `YakitateViewModel`):** Added a **Copy Previous Food** button & searchable bilingual picker dialog (adjust grams or 1-tap copy into any meal slot), quick history buttons on each slot header, and a 1-tap **Copy to Today** icon on every logged food card.
+
+---
+
 ## `v1.8.2` — Live Camera First for "Verify via OCR"
 - **Scanner & Pantry OCR Verification Flow (`YakitateViewModel`, `ScannerScreen`, `YakitateNavHost`):** Tapping **Verify via OCR** on an existing barcode match or Pantry food no longer pops the manual override dialog immediately over the camera. Instead, it stages the target food (`pendingFoodForOcr`), opens the live **Label OCR** camera with a bilingual instruction banner, lets you aim and tap **Capture Label** (or choose a photo / **Manual** override), preserves the comparison target if an OCR capture is dismissed, and then displays the side-by-side diff inside `LabelVerifyDialog`.
 

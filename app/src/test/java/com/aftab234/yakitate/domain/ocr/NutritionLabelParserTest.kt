@@ -127,4 +127,58 @@ class NutritionLabelParserTest {
         assertEquals(1.4, parsed.extraNutrientsPer100g["omega3_g"] ?: -1.0, 0.01)
         assertEquals(80.0, parsed.extraNutrientsPer100g["caffeine_mg"] ?: -1.0, 0.01)
     }
+
+    @Test
+    fun autoDetectsSingleColumnPer60gLabelAndNormalizesToPer100g() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Nutrition" to 10f, "Per" to 210f, "60g" to 245f))
+            addAll(rowBoxes(40f, "Energy" to 10f, "240" to 220f, "kcal" to 260f))
+            addAll(rowBoxes(70f, "Protein" to 10f, "12.0g" to 220f))
+            addAll(rowBoxes(100f, "Carbohydrate" to 10f, "30.0g" to 220f))
+            addAll(rowBoxes(130f, "Fat" to 10f, "8.0g" to 220f))
+            addAll(rowBoxes(160f, "Salt" to 10f, "1.2g" to 220f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(60.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals("g", parsed.basisUnit)
+        assertEquals(60.0, parsed.servingSizeGrams ?: -1.0, 0.01)
+        assertEquals(400.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(20.0, parsed.proteinPer100g ?: -1.0, 0.01)
+        assertEquals(50.0, parsed.carbsPer100g ?: -1.0, 0.01)
+        assertEquals(13.33, parsed.fatPer100g ?: -1.0, 0.05)
+        assertEquals(2.0, parsed.saltPer100g ?: -1.0, 0.01)
+    }
+
+    @Test
+    fun autoDetectsSingleColumnPer250mlDrinkLabelAndNormalizesToPer100ml() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Valori" to 10f, "medi" to 65f, "per" to 200f, "250" to 235f, "ml" to 270f))
+            addAll(rowBoxes(40f, "Energia" to 10f, "125" to 230f, "kcal" to 270f))
+            addAll(rowBoxes(70f, "Carboidrati" to 10f, "25,0g" to 230f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(250.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals("ml", parsed.basisUnit)
+        assertEquals(50.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(10.0, parsed.carbsPer100g ?: -1.0, 0.01)
+    }
+
+    @Test
+    fun picks100gColumnEvenWhenPer60gColumnIsOnTheLeft() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Nutrition" to 10f, "Per" to 200f, "60g" to 235f, "Per" to 380f, "100g" to 415f))
+            addAll(rowBoxes(40f, "Energy" to 10f, "240" to 220f, "kcal" to 260f, "400" to 400f, "kcal" to 440f))
+            addAll(rowBoxes(70f, "Protein" to 10f, "12g" to 220f, "20g" to 400f))
+            addAll(rowBoxes(100f, "Fat" to 10f, "6g" to 220f, "10g" to 400f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(100.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals(60.0, parsed.servingSizeGrams ?: -1.0, 0.01)
+        assertEquals(400.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(20.0, parsed.proteinPer100g ?: -1.0, 0.01)
+        assertEquals(10.0, parsed.fatPer100g ?: -1.0, 0.01)
+    }
 }

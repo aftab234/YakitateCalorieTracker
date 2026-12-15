@@ -955,6 +955,16 @@ class YakitateViewModel(
         }
     }
 
+    fun copyFoodLogItemToToday(log: FoodLogEntity) {
+        viewModelScope.launch {
+            val todayIso = LocalDate.now().toString()
+            repository.copyFoodLogToDate(log, targetDateIso = todayIso)
+            val slot = MealSlot.entries.firstOrNull { it.name.equals(log.mealSlot, ignoreCase = true) } ?: MealSlot.SNACK
+            _statusBanner.value = "Copied ${log.name} to Today (${slot.label})"
+            checkMealCelebrationsIfToday()
+        }
+    }
+
     fun logPlannedMeal(planned: PlannedMeal, targetSlot: MealSlot = planned.slot) {
         if (planned.items.isEmpty()) return
         viewModelScope.launch {

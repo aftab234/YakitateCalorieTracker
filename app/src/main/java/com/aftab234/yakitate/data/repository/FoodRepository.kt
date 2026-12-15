@@ -848,6 +848,22 @@ class FoodRepository(
         return copied.size
     }
 
+    suspend fun copyFoodLogToDate(
+        source: FoodLogEntity,
+        targetDateIso: String,
+        targetMealSlot: String = source.mealSlot
+    ) {
+        insertDirectLog(
+            source.copy(
+                id = 0,
+                dateIso = targetDateIso,
+                mealSlot = targetMealSlot,
+                loggedAtEpochMs = System.currentTimeMillis(),
+                entryOrigin = "HISTORY_COPY"
+            )
+        )
+    }
+
     fun observeLogsInRange(startDateIso: String, endDateIso: String): Flow<List<FoodLogEntity>> =
         dao.observeLogsInRange(startDateIso, endDateIso)
 

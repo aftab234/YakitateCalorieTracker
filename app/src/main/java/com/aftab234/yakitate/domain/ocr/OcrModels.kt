@@ -26,5 +26,7 @@ data class ParsedNutritionLabel(
     val extraNutrientsPer100g: Map<String, Double> = emptyMap(),
     val servingSizeGrams: Double? = null,
     val rawLines: List<String> = emptyList(),
-    val usedKjFallback: Boolean = false
+    val usedKjFallback: Boolean = false,
+    val detectedBasisGrams: Double = 100.0,
+    val basisUnit: String = "g"
 )

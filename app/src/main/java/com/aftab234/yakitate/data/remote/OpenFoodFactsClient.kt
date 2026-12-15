@@ -23,10 +23,13 @@ private data class OffProductDto(
     @SerialName("product_name") val productName: String? = null,
     @SerialName("product_name_it") val productNameIt: String? = null,
     val brands: String? = null,
+    @SerialName("nutrition_data_per") val nutritionDataPer: String? = null,
     @SerialName("serving_quantity") val servingQuantity: Double? = null,
     @SerialName("serving_size") val servingSize: String? = null,
     val nutriments: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()
 )
+
+private val offServingGramsRegex = Regex("""(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b""", RegexOption.IGNORE_CASE)
 
 class OpenFoodFactsClient(
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
@@ -43,7 +46,7 @@ class OpenFoodFactsClient(
             if (cleanCode.isEmpty()) return@runCatching null
 
             val url = "$baseUrl/api/v2/product/$cleanCode.json" +
-                "?fields=product_name,product_name_it,brands,nutriments,serving_quantity,serving_size"
+                "?fields=product_name,product_name_it,brands,nutriments,nutrition_data_per,serving_quantity,serving_size"
 
             val request = Request.Builder()
                 .url(url)
@@ -72,41 +75,74 @@ class OpenFoodFactsClient(
                     ?: product.productName?.takeIf { it.isNotBlank() }
                     ?: "Product $cleanCode"
 
+                val servingG = product.servingQuantity?.takeIf { it > 0.0 }
+                    ?: product.servingSize?.let { raw ->
+                        offServingGramsRegex.find(raw)?.groupValues?.getOrNull(1)
+                            ?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it > 0.0 }
+                    }
+                    ?: 100.0
+                val servingLabel = product.servingSize?.takeIf { it.isNotBlank() }
+                    ?: "${servingG.toInt()} g"
+
+                val isServingData = product.nutritionDataPer.equals("serving", ignoreCase = true)
+                val hasNon100Serving = servingG > 0.0 && kotlin.math.abs(servingG - 100.0) > 1.0
                 val nutriments = product.nutriments
                 fun num(key: String): Double? {
                     val el = nutriments[key] ?: return null
                     return el.toString().trim('"').toDoubleOrNull()
                 }
+                fun per100g(baseKey: String, allowValueFallback: Boolean = true): Double? {
+                    val v100 = num("${baseKey}_100g")
+                    val vServing = num("${baseKey}_serving")
+                    if (v100 != null) {
+                        // Rescue malformed OFF entries where per-serving values were duplicated verbatim into *_100g
+                        if (isServingData && hasNon100Serving && vServing != null && vServing > 0.0 &&
+                            kotlin.math.abs(v100 - vServing) < 0.01
+                        ) {
+                            return vServing * (100.0 / servingG)
+                        }
+                        return v100
+                    }
+                    if (servingG > 0.0 && vServing != null) {
+                        return vServing * (100.0 / servingG)
+                    }
+                    if (allowValueFallback) {
+                        num("${baseKey}_value")?.let { v ->
+                            return if (isServingData && servingG > 0.0) {
+                                v * (100.0 / servingG)
+                            } else {
+                                v
+                            }
+                        }
+                    }
+                    return null
+                }
 
-                val kcal = num("energy-kcal_100g")
-                    ?: num("energy-kcal_value")
-                    ?: num("energy-kj_100g")?.let { it / 4.184 }
-                    ?: num("energy_100g")?.let { if (it > 950.0) it / 4.184 else it }
+                val kcal = per100g("energy-kcal", allowValueFallback = false)
+                    ?: per100g("energy-kj", allowValueFallback = false)?.let { it / 4.184 }
+                    ?: per100g("energy", allowValueFallback = false)?.let { if (it > 950.0) it / 4.184 else it }
+                    ?: per100g("energy-kcal", allowValueFallback = true)
                     ?: 0.0
 
-                val protein = num("proteins_100g") ?: 0.0
-                val carbs = num("carbohydrates_100g") ?: 0.0
-                val fat = num("fat_100g") ?: 0.0
-                val fiber = num("fiber_100g") ?: 0.0
-                val sugars = num("sugars_100g") ?: 0.0
-                val satFat = num("saturated-fat_100g") ?: 0.0
-                val sodiumMgRaw = num("sodium_100g")?.let { it * 1000.0 }
-                val saltRaw = num("salt_100g")
+                val protein = per100g("proteins") ?: 0.0
+                val carbs = per100g("carbohydrates") ?: 0.0
+                val fat = per100g("fat") ?: 0.0
+                val fiber = per100g("fiber") ?: 0.0
+                val sugars = per100g("sugars") ?: 0.0
+                val satFat = per100g("saturated-fat") ?: 0.0
+                val sodiumMgRaw = per100g("sodium")?.let { it * 1000.0 }
+                val saltRaw = per100g("salt")
                 val salt = saltRaw ?: sodiumMgRaw?.let { NutrientCatalog.sodiumMgToSaltGrams(it) } ?: 0.0
                 val sodiumMg = sodiumMgRaw ?: NutrientCatalog.saltGramsToSodiumMg(salt)
 
                 val extraNutrients = linkedMapOf<String, Double>()
                 for (spec in NutrientCatalog.micronutrientSpecs) {
                     val offKey = spec.offKey ?: continue
-                    val rawG = num("${offKey}_100g") ?: continue
+                    val rawG = per100g(offKey) ?: continue
                     if (rawG > 0.0) {
                         extraNutrients[spec.key] = NutrientCatalog.convertUnit(rawG, NutrientUnit.G, spec.unit)
                     }
                 }
-
-                val servingG = product.servingQuantity?.takeIf { it > 0.0 } ?: 100.0
-                val servingLabel = product.servingSize?.takeIf { it.isNotBlank() }
-                    ?: "${servingG.toInt()} g"
 
                 FoodItemEntity(
                     barcode = cleanCode,

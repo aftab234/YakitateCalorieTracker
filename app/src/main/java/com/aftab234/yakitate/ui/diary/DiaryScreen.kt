@@ -262,6 +262,7 @@ fun DiaryScreen(
     onLogMealPreset: (MealPresetWithItems, MealSlot) -> Unit = { _, _ -> },
     onDeleteMealPreset: (MealPresetEntity) -> Unit = {},
     onCopyYesterdayMeal: (MealSlot) -> Unit = {},
+    onCopyLogItemToToday: (FoodLogEntity) -> Unit = {},
     onLogPlannedMeal: (PlannedMeal) -> Unit = {},
     onUpdateLog: (FoodLogEntity) -> Unit,
     onDeleteLog: (FoodLogEntity) -> Unit
@@ -282,6 +283,7 @@ fun DiaryScreen(
     var showCoffeeCounterDialog by remember { mutableStateOf(false) }
     var showSkillsHubDialog by remember { mutableStateOf(false) }
     var showLogWorkoutDialog by remember { mutableStateOf(false) }
+    var copyPreviousInitialSlot by remember { mutableStateOf<MealSlot?>(null) }
     var pasteMealDialogPrefill by remember { mutableStateOf<String?>(null) }
     var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
@@ -993,6 +995,20 @@ fun DiaryScreen(
                         )
                     }
                 }
+                OutlinedButton(
+                    onClick = { copyPreviousInitialSlot = defaultMealSlot },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (s.isItalian) "Copia Alimento Precedente" else "Copy Previous Food",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -1028,6 +1044,17 @@ fun DiaryScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        IconButton(
+                            onClick = { copyPreviousInitialSlot = slot },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.History,
+                                contentDescription = if (s.isItalian) "Copia alimento precedente in $slotTitle" else "Copy previous food to $slotTitle",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         IconButton(
                             onClick = { onCopyYesterdayMeal(slot) },
                             modifier = Modifier.size(32.dp)
@@ -1139,15 +1166,31 @@ fun DiaryScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                IconButton(
-                                    onClick = { onDeleteLog(log) },
-                                    modifier = Modifier.size(32.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Default.DeleteOutline,
-                                        contentDescription = "Delete log",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    IconButton(
+                                        onClick = { onCopyLogItemToToday(log) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.ContentCopy,
+                                            contentDescription = if (s.isItalian) "Copia a Oggi" else "Copy to Today",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteLog(log) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.DeleteOutline,
+                                            contentDescription = "Delete log",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1203,6 +1246,18 @@ fun DiaryScreen(
             onConfirm = { type, mins, kcalBurn, steps, dist ->
                 onLogManualWorkout(type, mins, kcalBurn, steps, dist)
                 showLogWorkoutDialog = false
+            }
+        )
+    }
+
+    copyPreviousInitialSlot?.let { targetSlot ->
+        CopyPreviousFoodDialog(
+            initialSlot = targetSlot,
+            previousFoods = previousFoods,
+            onDismiss = { copyPreviousInitialSlot = null },
+            onCopyFood = { match, grams, chosenSlot ->
+                onLogPreviousFood(match, grams, chosenSlot)
+                copyPreviousInitialSlot = null
             }
         )
     }
@@ -2461,4 +2516,180 @@ private fun DailyHealthNutrientsCard(
             }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CopyPreviousFoodDialog(
+    initialSlot: MealSlot,
+    previousFoods: List<PreviousFoodMatch>,
+    onDismiss: () -> Unit,
+    onCopyFood: (PreviousFoodMatch, Double, MealSlot) -> Unit
+) {
+    val s = LocalAppStrings.current
+    var query by remember { mutableStateOf("") }
+    var chosenSlot by remember(initialSlot) { mutableStateOf(initialSlot) }
+    var selectedMatch by remember { mutableStateOf<PreviousFoodMatch?>(null) }
+    var gramsStr by remember { mutableStateOf("100") }
+
+    val filtered = remember(query, previousFoods) {
+        if (query.isBlank()) {
+            previousFoods.sortedByDescending { it.lastDateIso }.take(40)
+        } else {
+            PreviousMealMatcher.searchHistory(query, previousFoods, limit = 30)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    if (s.isItalian) "Copia Alimento Precedente" else "Copy Previous Food",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    label = { Text(if (s.isItalian) "Cerca alimenti precedenti" else "Search previous foods") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    MealSlot.entries.forEach { slot ->
+                        FilterChip(
+                            selected = chosenSlot == slot,
+                            onClick = { chosenSlot = slot },
+                            label = { Text(slot.localizedLabel(s)) }
+                        )
+                    }
+                }
+                if (filtered.isEmpty()) {
+                    Text(
+                        if (s.isItalian) {
+                            "Nessun alimento precedente trovato. Registra qualche pasto prima!"
+                        } else {
+                            "No previous foods found yet. Log some meals first!"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else {
+                    filtered.forEach { match ->
+                        val isSelected = selectedMatch?.name == match.name && selectedMatch?.lastDateIso == match.lastDateIso
+                        val kcalForTypical = (match.kcalPer100g * (match.typicalGrams / 100.0)).roundToInt()
+                        val pTypical = (match.proteinPer100g * (match.typicalGrams / 100.0)).roundToInt()
+                        val cTypical = (match.carbsPer100g * (match.typicalGrams / 100.0)).roundToInt()
+                        val fTypical = (match.fatPer100g * (match.typicalGrams / 100.0)).roundToInt()
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedMatch = match
+                                    gramsStr = match.typicalGrams.roundToInt().toString()
+                                }
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            match.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            "${match.typicalGrams.roundToInt()}g • $kcalForTypical kcal • P${pTypical} C${cTypical} F${fTypical} • ${match.lastDateIso} (×${match.timesEaten})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onCopyFood(match, match.typicalGrams, chosenSlot) },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Add,
+                                            contentDescription = if (s.isItalian) "Aggiungi subito" else "Quick copy",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                                if (isSelected) {
+                                    val editedG = gramsStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: match.typicalGrams
+                                    val liveKcal = (match.kcalPer100g * (editedG / 100.0)).roundToInt()
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedTextField(
+                                            value = gramsStr,
+                                            onValueChange = { gramsStr = it },
+                                            label = { Text(if (s.isItalian) "Grammi" else "Grams") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Button(
+                                            onClick = { onCopyFood(match, editedG, chosenSlot) }
+                                        ) {
+                                            Text("${liveKcal} kcal")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val active = selectedMatch
+            if (active != null) {
+                val editedG = gramsStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: active.typicalGrams
+                Button(onClick = { onCopyFood(active, editedG, chosenSlot) }) {
+                    Text(
+                        if (s.isItalian) "Copia in ${chosenSlot.localizedLabel(s)}" else "Copy to ${chosenSlot.label}",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(s.close) }
+        }
+    )
 }

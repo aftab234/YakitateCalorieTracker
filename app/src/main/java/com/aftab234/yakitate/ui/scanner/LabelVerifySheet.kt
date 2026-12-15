@@ -85,22 +85,28 @@ fun LabelVerifyDialog(
     val existing = context.existingFood
     var showExtrapolateDialog by remember { mutableStateOf(false) }
 
+    val initialBasis = parsed.detectedBasisGrams.takeIf { it > 0.0 } ?: 100.0
+    val initialDisplayScale = initialBasis / 100.0
+    val basisUnit = parsed.basisUnit.ifBlank { "g" }
+    fun fmtScaled(per100: Double?): String = fmt(per100?.let { it * initialDisplayScale })
+
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var brand by remember { mutableStateOf(existing?.brand ?: "") }
     var barcode by remember { mutableStateOf(context.prefilledBarcode ?: existing?.barcode.orEmpty()) }
-    var kcalStr by remember { mutableStateOf(fmt(parsed.kcalPer100g ?: existing?.kcalPer100g)) }
-    var proteinStr by remember { mutableStateOf(fmt(parsed.proteinPer100g ?: existing?.proteinPer100g)) }
-    var carbsStr by remember { mutableStateOf(fmt(parsed.carbsPer100g ?: existing?.carbsPer100g)) }
-    var fatStr by remember { mutableStateOf(fmt(parsed.fatPer100g ?: existing?.fatPer100g)) }
-    var fiberStr by remember { mutableStateOf(fmt(parsed.fiberPer100g ?: existing?.fiberPer100g ?: 0.0)) }
-    var sugarsStr by remember { mutableStateOf(fmt(parsed.sugarsPer100g ?: existing?.sugarsPer100g ?: 0.0)) }
-    var satFatStr by remember { mutableStateOf(fmt(parsed.saturatedFatPer100g ?: existing?.saturatedFatPer100g ?: 0.0)) }
+    var basisStr by remember { mutableStateOf(fmt(initialBasis)) }
+    var kcalStr by remember { mutableStateOf(fmtScaled(parsed.kcalPer100g ?: existing?.kcalPer100g)) }
+    var proteinStr by remember { mutableStateOf(fmtScaled(parsed.proteinPer100g ?: existing?.proteinPer100g)) }
+    var carbsStr by remember { mutableStateOf(fmtScaled(parsed.carbsPer100g ?: existing?.carbsPer100g)) }
+    var fatStr by remember { mutableStateOf(fmtScaled(parsed.fatPer100g ?: existing?.fatPer100g)) }
+    var fiberStr by remember { mutableStateOf(fmtScaled(parsed.fiberPer100g ?: existing?.fiberPer100g ?: 0.0)) }
+    var sugarsStr by remember { mutableStateOf(fmtScaled(parsed.sugarsPer100g ?: existing?.sugarsPer100g ?: 0.0)) }
+    var satFatStr by remember { mutableStateOf(fmtScaled(parsed.saturatedFatPer100g ?: existing?.saturatedFatPer100g ?: 0.0)) }
     val initialSalt = parsed.saltPer100g ?: existing?.saltPer100g ?: 0.0
     val initialSodiumMg = parsed.sodiumMgPer100g
         ?: existing?.sodiumMgPer100g?.takeIf { it > 0.0 }
         ?: NutrientCatalog.saltGramsToSodiumMg(initialSalt)
-    var sodiumMgStr by remember { mutableStateOf(fmt(initialSodiumMg)) }
-    var saltStr by remember { mutableStateOf(fmt(initialSalt)) }
+    var sodiumMgStr by remember { mutableStateOf(fmtScaled(initialSodiumMg)) }
+    var saltStr by remember { mutableStateOf(fmtScaled(initialSalt)) }
 
     val mergedInitialExtras = remember(existing, parsed) {
         buildMap {
@@ -110,7 +116,7 @@ fun LabelVerifyDialog(
     }
     val extraFieldValues = remember(existing, parsed) {
         mutableStateMapOf<String, String>().apply {
-            mergedInitialExtras.forEach { (k, v) -> put(k, fmtMicro(v)) }
+            mergedInitialExtras.forEach { (k, v) -> put(k, fmtMicro(v * initialDisplayScale)) }
         }
     }
     var showMicrosSection by remember { mutableStateOf(mergedInitialExtras.isNotEmpty()) }
@@ -124,6 +130,10 @@ fun LabelVerifyDialog(
     }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
 
+    val basisGrams = basisStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
+    val scaleTo100g = 100.0 / basisGrams
+    val isNon100Basis = kotlin.math.abs(basisGrams - 100.0) > 0.01
+
     val kcal = kcalStr.replace(',', '.').toDoubleOrNull() ?: 0.0
     val protein = proteinStr.replace(',', '.').toDoubleOrNull() ?: 0.0
     val carbs = carbsStr.replace(',', '.').toDoubleOrNull() ?: 0.0
@@ -135,7 +145,17 @@ fun LabelVerifyDialog(
     val sodiumMg = sodiumMgStr.replace(',', '.').toDoubleOrNull()
         ?: NutrientCatalog.saltGramsToSodiumMg(salt)
 
-    val atwater = AtwaterValidator.validate(kcal, protein, carbs, fat, fiber)
+    val kcal100 = kcal * scaleTo100g
+    val protein100 = protein * scaleTo100g
+    val carbs100 = carbs * scaleTo100g
+    val fat100 = fat * scaleTo100g
+    val fiber100 = fiber * scaleTo100g
+    val sugars100 = sugars * scaleTo100g
+    val satFat100 = satFat * scaleTo100g
+    val salt100 = salt * scaleTo100g
+    val sodiumMg100 = sodiumMg * scaleTo100g
+
+    val atwater = AtwaterValidator.validate(kcal100, protein100, carbs100, fat100, fiber100)
     val warnedFields = atwater.warnings.map { it.field }.toSet()
 
     val diffs = remember(existing, parsed) {
@@ -146,7 +166,7 @@ fun LabelVerifyDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                if (existing != null) "Verify & Override Label" else "Nutrition Label (per 100g)",
+                if (existing != null) "Verify & Override Label" else "Verify Nutrition Label",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -158,6 +178,23 @@ fun LabelVerifyDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (kotlin.math.abs(initialBasis - 100.0) > 0.01) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (s.isItalian) {
+                                "Etichetta rilevata per ${fmt(initialBasis)} $basisUnit — verrà normalizzata per 100 g al salvataggio."
+                            } else {
+                                "Auto-detected per ${fmt(initialBasis)} $basisUnit label — will normalize to per 100g on save."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
                 if (parsed.usedKjFallback) {
                     Text(
                         "Converted from kJ to kcal automatically (÷ 4.184).",
@@ -207,18 +244,19 @@ fun LabelVerifyDialog(
                                         color = AmberText
                                     )
                                 }
-                                warning.suggestedValue?.let { suggested ->
+                                warning.suggestedValue?.let { suggested100 ->
+                                    val suggestedInBasis = suggested100 * (basisGrams / 100.0)
                                     OutlinedButton(
                                         onClick = {
                                             when (warning.field) {
-                                                NutritionField.KCAL -> kcalStr = fmt(suggested)
-                                                NutritionField.PROTEIN -> proteinStr = fmt(suggested)
-                                                NutritionField.CARBS -> carbsStr = fmt(suggested)
-                                                NutritionField.FAT -> fatStr = fmt(suggested)
+                                                NutritionField.KCAL -> kcalStr = fmt(suggestedInBasis)
+                                                NutritionField.PROTEIN -> proteinStr = fmt(suggestedInBasis)
+                                                NutritionField.CARBS -> carbsStr = fmt(suggestedInBasis)
+                                                NutritionField.FAT -> fatStr = fmt(suggestedInBasis)
                                             }
                                         }
                                     ) {
-                                        Text("One-tap fix ${warning.field.name.lowercase()}: ${fmt(suggested)}")
+                                        Text("One-tap fix ${warning.field.name.lowercase()}: ${fmt(suggestedInBasis)}")
                                     }
                                 }
                             }
@@ -279,11 +317,63 @@ fun LabelVerifyDialog(
                     )
                 }
 
+                // Basis selector: allows entering per 100g or any custom per XX g / ml
+                val parsedServingQuick = servingStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 && kotlin.math.abs(it - 100.0) > 0.01 }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HighlightedNumberField(
+                                value = basisStr,
+                                onValueChange = { basisStr = it },
+                                label = if (s.isItalian) "Valori per ($basisUnit)" else "Values are per ($basisUnit)",
+                                isWarning = false,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                FilterChip(
+                                    selected = !isNon100Basis,
+                                    onClick = { basisStr = "100" },
+                                    label = { Text("100$basisUnit") }
+                                )
+                                if (parsedServingQuick != null) {
+                                    FilterChip(
+                                        selected = kotlin.math.abs(basisGrams - parsedServingQuick) <= 0.01,
+                                        onClick = { basisStr = fmt(parsedServingQuick) },
+                                        label = { Text("${fmt(parsedServingQuick)}$basisUnit") }
+                                    )
+                                }
+                            }
+                        }
+                        if (isNon100Basis) {
+                            Text(
+                                if (s.isItalian) {
+                                    "Per ${fmt(basisGrams)}$basisUnit → Per 100$basisUnit: ${kcal100.roundToInt()} kcal • P ${fmt(protein100)}g • C ${fmt(carbs100)}g • G ${fmt(fat100)}g"
+                                } else {
+                                    "Per ${fmt(basisGrams)}$basisUnit → Per 100$basisUnit: ${kcal100.roundToInt()} kcal • P ${fmt(protein100)}g • C ${fmt(carbs100)}g • F ${fmt(fat100)}g"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HighlightedNumberField(
                         value = kcalStr,
                         onValueChange = { kcalStr = it },
-                        label = "kcal / 100g",
+                        label = if (!isNon100Basis) "kcal / 100$basisUnit" else "kcal / ${fmt(basisGrams)}$basisUnit",
                         isWarning = NutritionField.KCAL in warnedFields,
                         modifier = Modifier.weight(1f)
                     )
@@ -357,7 +447,7 @@ fun LabelVerifyDialog(
                             }
                         },
                         label = "Sodium (mg)",
-                        isWarning = sodiumMg > 800.0,
+                        isWarning = sodiumMg100 > 800.0,
                         modifier = Modifier.weight(1f)
                     )
                     HighlightedNumberField(
@@ -369,7 +459,7 @@ fun LabelVerifyDialog(
                             }
                         },
                         label = "Salt (g)",
-                        isWarning = salt > 2.0,
+                        isWarning = salt100 > 2.0,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -502,30 +592,30 @@ fun LabelVerifyDialog(
                 }
                 val parsedExtras = extraFieldValues.mapNotNull { (key, strVal) ->
                     val v = strVal.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: return@mapNotNull null
-                    key to v
+                    key to (v * scaleTo100g)
                 }.toMap()
                 val item = (existing ?: FoodItemEntity(
                     name = cleanName,
-                    kcalPer100g = kcal,
-                    proteinPer100g = protein,
-                    carbsPer100g = carbs,
-                    fatPer100g = fat
+                    kcalPer100g = kcal100,
+                    proteinPer100g = protein100,
+                    carbsPer100g = carbs100,
+                    fatPer100g = fat100
                 )).copy(
                     barcode = barcode.trim().takeIf { it.isNotEmpty() },
                     name = cleanName,
                     brand = brand.trim(),
-                    kcalPer100g = kcal,
-                    proteinPer100g = protein,
-                    carbsPer100g = carbs,
-                    fatPer100g = fat,
-                    fiberPer100g = fiber,
-                    sugarsPer100g = sugars,
-                    saturatedFatPer100g = satFat,
-                    saltPer100g = salt,
-                    sodiumMgPer100g = sodiumMg,
+                    kcalPer100g = kcal100,
+                    proteinPer100g = protein100,
+                    carbsPer100g = carbs100,
+                    fatPer100g = fat100,
+                    fiberPer100g = fiber100,
+                    sugarsPer100g = sugars100,
+                    saturatedFatPer100g = satFat100,
+                    saltPer100g = salt100,
+                    sodiumMgPer100g = sodiumMg100,
                     extraNutrientsJson = NutrientCatalog.encodeNutrientMap(parsedExtras),
                     servingSizeGrams = servingG,
-                    servingLabel = "${servingG.roundToInt()} g",
+                    servingLabel = "${servingG.roundToInt()} $basisUnit",
                     isVerifiedPantry = true,
                     source = "LABEL_OCR"
                 )
@@ -540,7 +630,7 @@ fun LabelVerifyDialog(
     )
 
     if (showExtrapolateDialog) {
-        val currentMajor = MajorNutrientsPer100g(kcal, protein, carbs, fat, fiber, sodiumMg)
+        val currentMajor = MajorNutrientsPer100g(kcal100, protein100, carbs100, fat100, fiber100, sodiumMg100)
         ExtrapolateNutrientsDialog(
             foodName = name.ifBlank { existing?.name.orEmpty() },
             currentPer100g = currentMajor,
@@ -548,13 +638,14 @@ fun LabelVerifyDialog(
             hasReadyAiProvider = hasReadyAiProvider,
             onAskAi = onAskAiExtrapolate,
             onApply = { updated ->
-                kcalStr = fmt(updated.kcal)
-                proteinStr = fmt(updated.protein)
-                carbsStr = fmt(updated.carbs)
-                fatStr = fmt(updated.fat)
-                fiberStr = fmt(updated.fiber)
-                sodiumMgStr = fmt(updated.sodiumMg)
-                saltStr = fmt(NutrientCatalog.sodiumMgToSaltGrams(updated.sodiumMg))
+                val toBasis = basisGrams / 100.0
+                kcalStr = fmt(updated.kcal * toBasis)
+                proteinStr = fmt(updated.protein * toBasis)
+                carbsStr = fmt(updated.carbs * toBasis)
+                fatStr = fmt(updated.fat * toBasis)
+                fiberStr = fmt(updated.fiber * toBasis)
+                sodiumMgStr = fmt(updated.sodiumMg * toBasis)
+                saltStr = fmt(NutrientCatalog.sodiumMgToSaltGrams(updated.sodiumMg * toBasis))
                 showExtrapolateDialog = false
             },
             onDismiss = { showExtrapolateDialog = false }
