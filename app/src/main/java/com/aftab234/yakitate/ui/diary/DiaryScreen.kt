@@ -108,6 +108,7 @@ import com.aftab234.yakitate.data.db.FoodLogEntity
 import com.aftab234.yakitate.data.db.MealPresetEntity
 import com.aftab234.yakitate.data.db.MealPresetWithItems
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
@@ -226,6 +227,7 @@ fun DiaryScreen(
     mensaFoods: List<FoodItemEntity>,
     previousFoods: List<PreviousFoodMatch>,
     referenceFoods: List<FoodItemEntity>,
+    recipes: List<RecipeWithIngredients> = emptyList(),
     openMensaRequest: Boolean = false,
     onConsumeOpenMensaRequest: () -> Unit = {},
     describeMealBusy: Boolean,
@@ -1441,6 +1443,7 @@ fun DiaryScreen(
             defaultMealSlot = defaultMealSlot,
             previousFoods = previousFoods,
             referenceFoods = referenceFoods,
+            recipes = recipes,
             hasReadyAiProvider = hasReadyVisionProvider,
             onAskAiExtrapolate = onAskAiExtrapolate,
             dialogTitle = s.aiMealEstimateTitle,

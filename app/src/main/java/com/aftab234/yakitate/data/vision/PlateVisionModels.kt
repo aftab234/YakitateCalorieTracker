@@ -4,6 +4,7 @@ import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.wellness.DishGuess
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 
 data class VisionModelPreset(
@@ -122,7 +123,9 @@ data class PlateVisionResult(
     val providerUsed: VisionProviderType,
     val modelUsed: String,
     val items: List<PlateEstimateItem>,
-    val fallbackNotes: List<String> = emptyList()
+    val fallbackNotes: List<String> = emptyList(),
+    val userNote: String = "",
+    val crossCheckResult: PlateVisionResult? = null
 )
 
 data class SkillAssistantReply(
@@ -134,7 +137,9 @@ data class SkillAssistantReply(
 interface PlateVisionAnalyzer {
     suspend fun analyzePlateJpeg(
         jpegBytes: ByteArray,
-        configs: List<ProviderConfig>
+        configs: List<ProviderConfig>,
+        userNote: String = "",
+        dualCrossCheck: Boolean = false
     ): Result<PlateVisionResult>
 
     suspend fun analyzeMealDescription(
@@ -167,4 +172,9 @@ interface PlateVisionAnalyzer {
         jpegBytes: ByteArray?,
         configs: List<ProviderConfig>
     ): Result<SkillAssistantReply>
+
+    suspend fun inferDishFromIngredients(
+        ingredientsText: String,
+        configs: List<ProviderConfig>
+    ): Result<List<DishGuess>>
 }

@@ -17,9 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -50,17 +53,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
+import com.aftab234.yakitate.domain.wellness.CrossCheckVerdict
+import com.aftab234.yakitate.domain.wellness.DishInferenceEngine
+import com.aftab234.yakitate.domain.wellness.DualSourceCrossChecker
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
+import com.aftab234.yakitate.ui.theme.AmberBorder
+import com.aftab234.yakitate.ui.theme.AmberWarning
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -71,6 +80,7 @@ fun PlateResultDialog(
     capturedPreview: ImageBitmap? = null,
     previousFoods: List<PreviousFoodMatch> = emptyList(),
     referenceFoods: List<FoodItemEntity> = emptyList(),
+    recipes: List<RecipeWithIngredients> = emptyList(),
     hasReadyAiProvider: Boolean = false,
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     dialogTitle: String? = null,
@@ -83,6 +93,24 @@ fun PlateResultDialog(
     var extrapolatingIndex by remember { mutableStateOf<Int?>(null) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     var asMensaTray by remember { mutableStateOf(false) }
+    var dismissedDishGuess by remember(result) { mutableStateOf(false) }
+
+    val dishGuesses = remember(items.toList(), referenceFoods, recipes) {
+        DishInferenceEngine.inferFromPlateItems(items.toList(), referenceFoods, recipes, limit = 3)
+    }
+    val crossCheck = remember(result, referenceFoods, previousFoods, s.isItalian) {
+        if (result.crossCheckResult != null) {
+            DualSourceCrossChecker.buildDualAiCrossCheck(result, result.crossCheckResult, s.isItalian)
+        } else {
+            DualSourceCrossChecker.buildOfflineCrossCheck(
+                aiItems = result.items,
+                userNote = result.userNote,
+                referenceFoods = referenceFoods,
+                previousFoods = previousFoods,
+                isItalian = s.isItalian
+            )
+        }
+    }
 
     val totalKcal = items.sumOf { it.totalKcal }.roundToInt()
     val totalP = items.sumOf { it.totalProtein }.roundToInt()
@@ -137,6 +165,145 @@ fun PlateResultDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+
+                // Dual-Source Cross-Check Card
+                if (crossCheck != null) {
+                    val bgColor = when (crossCheck.verdict) {
+                        CrossCheckVerdict.ALIGNED -> MaterialTheme.colorScheme.secondaryContainer
+                        CrossCheckVerdict.MODERATE_DIFF -> MaterialTheme.colorScheme.surfaceVariant
+                        CrossCheckVerdict.LARGE_DIFF -> AmberWarning
+                    }
+                    val border = if (crossCheck.verdict == CrossCheckVerdict.LARGE_DIFF) BorderStroke(1.dp, AmberBorder) else null
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = bgColor),
+                        border = border,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Text(
+                                    if (s.isItalian) "Verifica Doppio Riscontro" else "Dual-Source Cross-Check",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                "${crossCheck.primaryLabel}: ${crossCheck.primaryKcal} kcal vs ${crossCheck.secondaryLabel}: ${crossCheck.secondaryKcal} kcal (Δ ${crossCheck.deltaKcal} kcal / ${crossCheck.deltaPct}%)",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        items.clear()
+                                        items.addAll(result.items)
+                                    }
+                                ) {
+                                    Text("${crossCheck.primaryKcal} kcal (${if (s.isItalian) "AI" else "Photo/AI"})")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        items.clear()
+                                        items.addAll(crossCheck.secondaryItems)
+                                    }
+                                ) {
+                                    Text("${crossCheck.secondaryKcal} kcal (${if (s.isItalian) "Locale/Nota" else "2nd Source"})")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        items.clear()
+                                        items.addAll(crossCheck.mergedItems)
+                                    }
+                                ) {
+                                    Text(if (s.isItalian) "Media" else "Average")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Ingredient -> Prepared Dish Guesswork Banner inside Plate AI
+                if (!dismissedDishGuess && dishGuesses.isNotEmpty()) {
+                    val topGuess = dishGuesses.first()
+                    val topKcal = (topGuess.kcalPer100g * (topGuess.suggestedGrams / 100.0)).roundToInt()
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Text(
+                                        if (s.isItalian) {
+                                            "Sembra: ${topGuess.dishName} (${topGuess.confidencePct}%)"
+                                        } else {
+                                            "Looks like: ${topGuess.dishName} (${topGuess.confidencePct}%)"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { dismissedDishGuess = true },
+                                    modifier = Modifier.size(26.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = s.close, modifier = Modifier.size(15.dp))
+                                }
+                            }
+                            if (topGuess.matchedIngredients.isNotEmpty()) {
+                                Text(
+                                    topGuess.matchedIngredients.joinToString(" + ") +
+                                        " → ${topGuess.suggestedGrams.roundToInt()} g ($topKcal kcal)",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                dishGuesses.forEach { guess ->
+                                    FilterChip(
+                                        selected = items.size == 1 && items.first().name == guess.dishName,
+                                        onClick = {
+                                            items.clear()
+                                            items.add(
+                                                PlateEstimateItem(
+                                                    name = guess.dishName,
+                                                    estimatedGrams = guess.suggestedGrams,
+                                                    kcalPer100g = guess.kcalPer100g,
+                                                    proteinPer100g = guess.proteinPer100g,
+                                                    carbsPer100g = guess.carbsPer100g,
+                                                    fatPer100g = guess.fatPer100g,
+                                                    fiberPer100g = guess.fiberPer100g,
+                                                    sodiumMgPer100g = guess.sodiumMgPer100g
+                                                )
+                                            )
+                                        },
+                                        label = { Text("${if (s.isItalian) "Usa" else "Use"} ${guess.dishName}") }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 items.forEachIndexed { index, item ->

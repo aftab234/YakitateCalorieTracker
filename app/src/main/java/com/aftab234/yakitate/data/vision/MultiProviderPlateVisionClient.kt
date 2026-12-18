@@ -9,6 +9,8 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
+import com.aftab234.yakitate.domain.wellness.DishGuess
+import com.aftab234.yakitate.domain.wellness.DishInferenceEngine
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.MensaTrayMatcher
 import kotlinx.coroutines.Dispatchers
@@ -68,16 +70,92 @@ class MultiProviderPlateVisionClient(
 
     override suspend fun analyzePlateJpeg(
         jpegBytes: ByteArray,
-        configs: List<ProviderConfig>
+        configs: List<ProviderConfig>,
+        userNote: String,
+        dualCrossCheck: Boolean
     ): Result<PlateVisionResult> = withContext(Dispatchers.IO) {
         val dataUri = "data:image/jpeg;base64,${base64Encoder(jpegBytes)}"
-        val prompt = """
+        val cleanNote = userNote.trim()
+
+        if (cleanNote.isNotEmpty() && !dualCrossCheck) {
+            val escapedNote = cleanNote.replace("\"", "'")
+            val combinedPrompt = """
+                Identify all visible foods/ingredients on this plate and estimate realistic gram weights and nutrition per 100g including fiber and sodium.
+                The user also described this meal in words: "$escapedNote".
+                Use the text description for dish identity, hidden oils/ghee/sauces, or ingredients not clearly visible, and use the photo to judge portion sizes.
+                Return ONLY valid JSON matching this exact schema without any prose:
+                {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sodium_mg_per_100g":75}]}
+            """.trimIndent()
+            return@withContext runWithFallback(configs) { model ->
+                buildRequestJson(model, combinedPrompt, dataUri)
+            }.map { it.copy(userNote = cleanNote) }
+        }
+
+        val photoOnlyPrompt = """
             Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g including fiber and sodium.
             Return ONLY valid JSON matching this exact schema without any prose:
             {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sodium_mg_per_100g":75}]}
         """.trimIndent()
+        val photoResult = runWithFallback(configs) { model ->
+            buildRequestJson(model, photoOnlyPrompt, dataUri)
+        }
+        if (cleanNote.isEmpty() || photoResult.isFailure) {
+            return@withContext photoResult.map { it.copy(userNote = cleanNote) }
+        }
+
+        val textResult = analyzeMealDescription(cleanNote, configs)
+        val photo = photoResult.getOrThrow()
+        val enriched = textResult.fold(
+            onSuccess = { secondary ->
+                photo.copy(userNote = cleanNote, crossCheckResult = secondary)
+            },
+            onFailure = { err ->
+                photo.copy(
+                    userNote = cleanNote,
+                    fallbackNotes = photo.fallbackNotes + "Text cross-check skipped: ${err.message}"
+                )
+            }
+        )
+        return@withContext Result.success(enriched)
+    }
+
+    override suspend fun inferDishFromIngredients(
+        ingredientsText: String,
+        configs: List<ProviderConfig>
+    ): Result<List<DishGuess>> = withContext(Dispatchers.IO) {
+        val cleaned = ingredientsText.trim()
+        if (cleaned.isEmpty()) {
+            return@withContext Result.failure(IllegalArgumentException("Please enter or scan ingredients first."))
+        }
+        val escaped = cleaned.replace("\"", "'")
+        val prompt = """
+            Given this ingredient list: "$escaped"
+            Infer the Top 3 most likely prepared dishes (especially considering Indian regional — Odia, Bengali, Bihari, North/South Indian — Italian, and international foods).
+            For each candidate dish, provide typical serving grams and estimated nutrition per 100g.
+            Return ONLY valid JSON matching this exact schema without prose:
+            {"items":[{"name":"Dish Name (Cuisine)","estimated_grams":220,"kcal_per_100g":150,"protein_per_100g":7,"carbs_per_100g":20,"fat_per_100g":4.5,"fiber_per_100g":3,"sodium_mg_per_100g":290}]}
+        """.trimIndent()
+        val matchedKeys = DishInferenceEngine.extractCanonicalIngredients(cleaned).toList()
         return@withContext runWithFallback(configs) { model ->
-            buildRequestJson(model, prompt, dataUri)
+            buildTextRequestJson(model, prompt)
+        }.map { res ->
+            res.items.take(3).mapIndexed { idx, item ->
+                DishGuess(
+                    dishName = item.name,
+                    cuisineTag = "${res.providerUsed.displayName}",
+                    confidencePct = (82 - idx * 12).coerceAtLeast(40),
+                    matchedIngredients = matchedKeys.take(5),
+                    matchedFood = null,
+                    suggestedGrams = item.estimatedGrams.coerceIn(30.0, 900.0),
+                    kcalPer100g = item.kcalPer100g,
+                    proteinPer100g = item.proteinPer100g,
+                    carbsPer100g = item.carbsPer100g,
+                    fatPer100g = item.fatPer100g,
+                    fiberPer100g = item.fiberPer100g,
+                    sodiumMgPer100g = item.sodiumMgPer100g,
+                    isAiGuess = true
+                )
+            }
         }
     }
 

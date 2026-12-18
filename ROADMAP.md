@@ -4,6 +4,12 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.9.0`
+- **📷+✍️ Photo + Word Description Plate AI & Dual-Source Cross-Check (`DualSourceCrossChecker`, `MultiProviderPlateVisionClient`, `PlateResultSheet`):** Combine a plate photo with a typed/voiced description in one call (or run a 2-call Photo vs Text cross-check) alongside automatic Local Pantry & History cross-checking with 1-tap `Photo/AI`, `2nd Source`, and `Average` selection.
+- **🍛 Ingredient → Dish Guesser (`DishInferenceEngine`, `IngredientDishGuesserDialog`, `ScannerScreen`):** Offline + optional AI guesswork inferring Indian regional, Italian dishes & homemade recipes from fragmented Plate AI outputs, OCR'd ingredient labels, or typed ingredients.
+
+---
+
 ## ✅ Shipped in `v1.8.3`
 - **🏷️ Per-Serving (`per XX g/ml`) Auto-Normalization (`OpenFoodFactsClient`, `NutritionLabelParser`, `LabelVerifySheet`, `PantryRecipesScreen`):** Normalizes online Open Food Facts per-serving listings & offline OCR `per 60g / 250ml` labels to canonical per-100g, plus adds an editable **`Values are per (g/ml)`** converter field in Verify Label & New Food dialogs.
 - **🔁 Copy Previous Food & 1-Tap Copy to Today (`DiaryScreen`, `FoodRepository`):** Searchable recent food picker with portion adjustment, per-slot history shortcut, and 1-tap **Copy to Today** on individual food cards.
@@ -98,7 +104,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.8.3`)
+## 🚀 Upcoming (Post-`v1.9.0`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

@@ -43,6 +43,7 @@ import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CoffeeDrinkSpec
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.DailyActivitySnapshot
+import com.aftab234.yakitate.domain.wellness.DishGuess
 import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.ParsedDishLine
@@ -461,18 +462,63 @@ class YakitateViewModel(
         }
     }
 
-    fun analyzePlatePhoto(jpegBytes: ByteArray) {
+    fun analyzePlatePhoto(
+        jpegBytes: ByteArray,
+        userNote: String = "",
+        dualCrossCheck: Boolean = false
+    ) {
         _lastPlateJpeg.value = jpegBytes
         _plateBusy.value = true
         _plateError.value = null
         viewModelScope.launch {
-            val res = repository.analyzePlateJpeg(jpegBytes)
+            val res = repository.analyzePlateJpeg(jpegBytes, userNote, dualCrossCheck)
             res.onSuccess { result ->
                 _plateResult.value = result
             }.onFailure { err ->
                 _plateError.value = err.message ?: "Plate analysis failed"
             }
             _plateBusy.value = false
+        }
+    }
+
+    suspend fun inferDishFromIngredientsWithAi(ingredientsText: String): Result<List<DishGuess>> =
+        repository.inferDishFromIngredientsWithAi(ingredientsText)
+
+    fun logDishGuess(guess: DishGuess, grams: Double, slot: MealSlot) {
+        val g = grams.coerceAtLeast(1.0)
+        viewModelScope.launch {
+            val dateIso = _selectedDate.value.toString()
+            if (guess.matchedFood != null) {
+                repository.logFood(
+                    dateIso = dateIso,
+                    mealSlot = slot.name,
+                    food = guess.matchedFood,
+                    grams = g,
+                    origin = "DISH_GUESS"
+                )
+            } else {
+                val factor = g / 100.0
+                val sodiumMg = guess.sodiumMgPer100g * factor
+                repository.insertDirectLog(
+                    FoodLogEntity(
+                        dateIso = dateIso,
+                        mealSlot = slot.name,
+                        foodItemId = null,
+                        name = guess.dishName,
+                        grams = g,
+                        kcal = guess.kcalPer100g * factor,
+                        protein = guess.proteinPer100g * factor,
+                        carbs = guess.carbsPer100g * factor,
+                        fat = guess.fatPer100g * factor,
+                        fiber = guess.fiberPer100g * factor,
+                        salt = sodiumMg / 400.0,
+                        sodiumMg = sodiumMg,
+                        entryOrigin = "DISH_GUESS"
+                    )
+                )
+            }
+            _statusBanner.value = "Logged ${guess.dishName} (${g.toInt()} g) to ${slot.label}"
+            checkMealCelebrationsIfToday()
         }
     }
 

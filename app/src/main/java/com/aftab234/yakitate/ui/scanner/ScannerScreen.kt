@@ -1,7 +1,9 @@
 package com.aftab234.yakitate.ui.scanner
 
+import android.app.Activity
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,6 +12,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -43,11 +46,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -91,6 +96,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
 import com.aftab234.yakitate.data.vision.PlateEstimateItem
 import com.aftab234.yakitate.data.vision.PlateVisionResult
@@ -98,6 +104,7 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.ocr.TextElementBox
+import com.aftab234.yakitate.domain.wellness.DishGuess
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.ui.LabelVerificationContext
 import com.aftab234.yakitate.ui.ScanMode
@@ -128,6 +135,7 @@ fun ScannerScreen(
     lastPlateJpeg: ByteArray?,
     previousFoods: List<PreviousFoodMatch>,
     referenceFoods: List<FoodItemEntity>,
+    recipes: List<RecipeWithIngredients> = emptyList(),
     hasReadyVisionProvider: Boolean,
     defaultMealSlot: MealSlot,
     onSelectScanMode: (ScanMode) -> Unit,
@@ -141,10 +149,12 @@ fun ScannerScreen(
     onProcessOcrBoxes: (List<TextElementBox>) -> Unit,
     onDismissLabelVerification: () -> Unit,
     onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot) -> Unit,
-    onAnalyzePlateBytes: (ByteArray) -> Unit,
+    onAnalyzePlateBytes: (ByteArray, String, Boolean) -> Unit,
     onDismissPlateDialogs: () -> Unit,
     onLogPlateItems: (List<PlateEstimateItem>, MealSlot, Boolean) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
+    onAskAiInferDish: (suspend (String) -> Result<List<DishGuess>>)? = null,
+    onLogDishGuess: (DishGuess, Double, MealSlot) -> Unit = { _, _, _ -> },
     onOpenVisionSettings: () -> Unit
 ) {
     val context = LocalContext.current
@@ -177,6 +187,20 @@ fun ScannerScreen(
     var localOcrMessage by remember { mutableStateOf<String?>(null) }
     var manualBarcodeInput by remember { mutableStateOf("") }
     var showManualBarcodeDialog by remember { mutableStateOf(false) }
+    var plateNoteText by remember { mutableStateOf("") }
+    var separateCrossCheck by remember { mutableStateOf(false) }
+    var dishGuesserInitialText by remember { mutableStateOf<String?>(null) }
+
+    val voicePlateLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                plateNoteText = if (plateNoteText.isBlank()) spoken else "$plateNoteText, $spoken"
+            }
+        }
+    }
 
     val platePreviewBitmap = remember(lastPlateJpeg) {
         lastPlateJpeg?.let { bytes ->
@@ -244,7 +268,7 @@ fun ScannerScreen(
             }
             ScanMode.PLATE_AI -> {
                 val jpegBytes = MultiProviderPlateVisionClient.compressBitmapForVision(bitmap)
-                onAnalyzePlateBytes(jpegBytes)
+                onAnalyzePlateBytes(jpegBytes, plateNoteText, separateCrossCheck)
             }
         }
     }
@@ -520,6 +544,51 @@ fun ScannerScreen(
                 }
             }
 
+            if (scanMode == ScanMode.PLATE_AI) {
+                OutlinedTextField(
+                    value = plateNoteText,
+                    onValueChange = { plateNoteText = it },
+                    label = {
+                        Text(
+                            if (s.isItalian) {
+                                "Descrivi il piatto (opzionale — migliora precisione)"
+                            } else {
+                                "Describe dish in words (optional — boosts accuracy)"
+                            }
+                        )
+                    },
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(
+                            onClick = {
+                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                }
+                                runCatching { voicePlateLauncher.launch(intent) }
+                            }
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = "Voice note")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (plateNoteText.isNotBlank()) {
+                    FilterChip(
+                        selected = separateCrossCheck,
+                        onClick = { separateCrossCheck = !separateCrossCheck },
+                        label = {
+                            Text(
+                                if (s.isItalian) {
+                                    "Doppio riscontro AI separato (2 chiamate)"
+                                } else {
+                                    "Cross-check Photo vs Text separately (2× AI)"
+                                }
+                            )
+                        }
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -591,6 +660,52 @@ fun ScannerScreen(
                         OutlinedButton(onClick = { onOpenBlankLabelVerify(pendingBarcodeForOcr) }) {
                             Text(s.manualBtn)
                         }
+                        OutlinedButton(
+                            enabled = !ocrBusy,
+                            onClick = {
+                                val cap = imageCapture
+                                if (cap == null) {
+                                    dishGuesserInitialText = ""
+                                    return@OutlinedButton
+                                }
+                                ocrBusy = true
+                                cap.takePicture(
+                                    ContextCompat.getMainExecutor(context),
+                                    object : ImageCapture.OnImageCapturedCallback() {
+                                        override fun onCaptureSuccess(image: ImageProxy) {
+                                            val bmp = imageProxyToRotatedBitmap(image)
+                                            image.close()
+                                            if (bmp == null) {
+                                                ocrBusy = false
+                                                dishGuesserInitialText = ""
+                                                return
+                                            }
+                                            runMlKitOcrOnBitmap(
+                                                bitmap = bmp,
+                                                recognizer = textRecognizer,
+                                                onResult = { boxes ->
+                                                    ocrBusy = false
+                                                    dishGuesserInitialText = boxes.joinToString(" ") { it.text }
+                                                },
+                                                onError = {
+                                                    ocrBusy = false
+                                                    dishGuesserInitialText = ""
+                                                }
+                                            )
+                                        }
+
+                                        override fun onError(exception: ImageCaptureException) {
+                                            ocrBusy = false
+                                            dishGuesserInitialText = ""
+                                        }
+                                    }
+                                )
+                            }
+                        ) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (s.isItalian) "Indovina" else "Guess Dish")
+                        }
                     }
 
                     ScanMode.PLATE_AI -> {
@@ -608,7 +723,7 @@ fun ScannerScreen(
                                             plateCapturing = false
                                             if (bmp != null) {
                                                 val bytes = MultiProviderPlateVisionClient.compressBitmapForVision(bmp)
-                                                onAnalyzePlateBytes(bytes)
+                                                onAnalyzePlateBytes(bytes, plateNoteText, separateCrossCheck)
                                             } else {
                                                 localOcrMessage = "Could not capture plate photo. Please try again."
                                             }
@@ -694,10 +809,27 @@ fun ScannerScreen(
             capturedPreview = platePreviewBitmap,
             previousFoods = previousFoods,
             referenceFoods = referenceFoods,
+            recipes = recipes,
             hasReadyAiProvider = hasReadyVisionProvider,
             onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = onDismissPlateDialogs,
             onConfirmLog = onLogPlateItems
+        )
+    }
+
+    dishGuesserInitialText?.let { rawIngredients ->
+        IngredientDishGuesserDialog(
+            initialIngredientsText = rawIngredients,
+            defaultMealSlot = defaultMealSlot,
+            referenceFoods = referenceFoods,
+            recipes = recipes,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAskAiInfer = onAskAiInferDish,
+            onDismiss = { dishGuesserInitialText = null },
+            onLogGuess = { guess, grams, slot ->
+                dishGuesserInitialText = null
+                onLogDishGuess(guess, grams, slot)
+            }
         )
     }
 

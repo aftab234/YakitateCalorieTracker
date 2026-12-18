@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.8.3-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.9.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -206,12 +206,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.8.3` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.9.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.8.3` |
+| Area | Status in `v1.9.0` |
 |---|---|
+| **`v1.9.0` New Features** | ✅ **Photo + Word Description Plate AI &amp; Dual-Source Cross-Check** (1-call combined Photo + Text/Voice note OR optional separate 2-call AI check, plus automatic offline cross-check against Local Pantry &amp; Previously Eaten history with `Photo/AI`, `2nd Source`, and `Average` actions) • **Ingredient → Dish Guesser (`DishInferenceEngine`)** integrated inside **Plate AI Results** (turns fragmented ingredients like *lentils + pumpkin + potato* into curated *Odia Dalma*) and **Label OCR → Guess Dish** (32 regional Indian/Italian signatures + custom recipes + optional BYOK AI guess) |
 | **`v1.8.3` Fixes &amp; Features** | ✅ **Per-Serving (`per XX g/ml`) Auto-Normalization** across Offline Label OCR, Online Open Food Facts Barcodes (including per-serving-only &amp; duplicated-100g OFF entries), and Custom **`Values are per (g/ml)`** input in Label Verify &amp; New Food dialogs • **Copy Previous Food** picker + 1-tap **Copy to Today** on Diary food cards |
 | **`v1.8.2` Fix** | ✅ **Verify via OCR Opens Live Camera First** — tapping **Verify via OCR** from a barcode scan or Pantry now opens the live **Label OCR** camera with a product instruction banner (`Capture Label` or `Manual` override) before showing the side-by-side comparison sheet |
 | **`v1.8.1` Fixes** | ✅ **Calorie Gauge `+<burned> 🔥` Indicator** • **Companion &amp; Home Widget Aligned with Burned Exercise Target** • **Fiber Goal Progress Bar on Diary** • **Custom Fasting Goal Chip (`8–36h`) Alongside `14h / 16h / 18h`** |
@@ -270,7 +271,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (83/83)
+# Run all JUnit unit tests (91/91)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

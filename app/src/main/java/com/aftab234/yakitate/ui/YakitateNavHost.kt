@@ -205,6 +205,7 @@ fun YakitateNavHost(
                     val mensaFoods by viewModel.mensaFoods.collectAsState()
                     val previousFoods by viewModel.previousFoods.collectAsState()
                     val referenceFoods by viewModel.referenceFoods.collectAsState()
+                    val recipes by viewModel.recipes.collectAsState()
                     val describeMealBusy by viewModel.describeMealBusy.collectAsState()
                     val describeMealResult by viewModel.describeMealResult.collectAsState()
                     val describeMealError by viewModel.describeMealError.collectAsState()
@@ -265,6 +266,7 @@ fun YakitateNavHost(
                         mensaFoods = mensaFoods,
                         previousFoods = previousFoods,
                         referenceFoods = referenceFoods,
+                        recipes = recipes,
                         openMensaRequest = pendingMensaFromWidget,
                         onConsumeOpenMensaRequest = { pendingMensaFromWidget = false },
                         describeMealBusy = describeMealBusy,
@@ -327,6 +329,7 @@ fun YakitateNavHost(
                     val providers by viewModel.visionProviders.collectAsState()
                     val previousFoods by viewModel.previousFoods.collectAsState()
                     val referenceFoods by viewModel.referenceFoods.collectAsState()
+                    val recipes by viewModel.recipes.collectAsState()
 
                     ScannerScreen(
                         scanMode = scanMode,
@@ -342,6 +345,7 @@ fun YakitateNavHost(
                         lastPlateJpeg = lastPlateJpeg,
                         previousFoods = previousFoods,
                         referenceFoods = referenceFoods,
+                        recipes = recipes,
                         hasReadyVisionProvider = providers.any { it.isReady() },
                         defaultMealSlot = mealSlot,
                         onSelectScanMode = viewModel::setScanMode,
@@ -359,6 +363,8 @@ fun YakitateNavHost(
                         onDismissPlateDialogs = viewModel::dismissPlateDialogs,
                         onLogPlateItems = viewModel::logPlateItems,
                         onAskAiExtrapolate = viewModel::extrapolateMissingWithAi,
+                        onAskAiInferDish = viewModel::inferDishFromIngredientsWithAi,
+                        onLogDishGuess = viewModel::logDishGuess,
                         onOpenVisionSettings = { navigateTop(TopRoute.SETTINGS) }
                     )
                 }

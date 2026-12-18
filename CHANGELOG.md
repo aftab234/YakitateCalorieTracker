@@ -4,6 +4,17 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.9.0` — Photo + Word Description Plate AI, Dual-Source Cross-Check & Ingredient → Dish Guesser
+- **Combined Photo + Text/Voice Plate AI & Dual-Source Cross-Check (`MultiProviderPlateVisionClient`, `DualSourceCrossChecker`, `ScannerScreen`, `PlateResultSheet`):**
+  - Added an optional **"Describe dish in words"** field (with Voice Mic input) directly inside **Plate AI** so a single multimodal API call uses your text note for dish identity & hidden oil/ghee/ingredients and the photo for portion sizes.
+  - Added an opt-in **"Cross-check Photo vs Text separately (2× AI)"** chip when you want independent Photo vs Text estimates compared side-by-side (`±Δ kcal / %`), plus automatic **offline cross-checking** against your Local Pantry (`NaturalMealParser`) & Previously Eaten history (`PreviousMealMatcher`) with 1-tap **`Photo/AI`**, **`2nd Source`**, and **`Average`** actions.
+- **Ingredient → Prepared Dish Guesser (`DishInferenceEngine`, `IngredientDishGuesserDialog`, `PlateResultSheet`, `ScannerScreen`):**
+  - Bilingual English/Italian/Hindi synonym engine covering 32 regional **Odia**, **Bengali**, **Bihari**, **North/South Indian**, and **Italian/Bologna** signatures (*Odia Dalma*, *Besan Chilla*, *Palak Paneer*, *Litti Chokha*, *Aloo Posto*, *Tagliatelle al Ragù*, etc.) plus all homemade & starter recipes.
+  - **Inside Plate AI Results:** Automatically detects when Plate AI returns fragmented ingredients (e.g., *lentils + pumpkin + potato*) and offers a 1-tap **"Looks like: Odia Dalma"** banner preserving the plate's total gram weight with curated pantry macros.
+  - **Standalone OCR / Manual Guesser:** Added a **Guess Dish** button in **Label OCR** that captures/reads ingredient text or accepts typed ingredients offline and optionally calls BYOK AI to rank Top 3 prepared dishes (`AI ~%`).
+
+---
+
 ## `v1.8.3` — Per-Serving (`per XX g/ml`) Auto-Normalization & Copy Previous Food
 - **Online Barcode Per-Serving Normalization (`OpenFoodFactsClient`):** Fetches `nutrition_data_per` alongside `nutriments` and parses `serving_quantity` / `serving_size` (`60 g`, `250 ml`, etc.). Automatically normalizes per-serving-only Open Food Facts listings (`*_serving` / `nutrition_data_per == "serving"`) to per `100g` and rescues malformed OFF entries where per-serving numbers were duplicated into `*_100g`.
 - **Offline Label OCR Per-Serving Auto-Detection (`NutritionLabelParser`, `OcrModels`):** Detects any `per XX g / ml` header (e.g., `Per 60g`, `Per 250 ml`, `Per porzione (35g)`) across up to 10 non-nutrient rows regardless of column order, sets `detectedBasisGrams` + `basisUnit`, and normalizes single-column serving labels to canonical per `100g`.

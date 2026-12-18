@@ -48,6 +48,7 @@ import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.DailyActivitySnapshot
+import com.aftab234.yakitate.domain.wellness.DishGuess
 import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
@@ -376,9 +377,18 @@ class FoodRepository(
         keyStore.saveProviderConfigs(configs)
     }
 
-    suspend fun analyzePlateJpeg(jpegBytes: ByteArray): Result<PlateVisionResult> {
+    suspend fun analyzePlateJpeg(
+        jpegBytes: ByteArray,
+        userNote: String = "",
+        dualCrossCheck: Boolean = false
+    ): Result<PlateVisionResult> {
         val configs = keyStore.loadProviderConfigs()
-        return plateVision.analyzePlateJpeg(jpegBytes, configs)
+        return plateVision.analyzePlateJpeg(jpegBytes, configs, userNote, dualCrossCheck)
+    }
+
+    suspend fun inferDishFromIngredientsWithAi(ingredientsText: String): Result<List<DishGuess>> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.inferDishFromIngredients(ingredientsText, configs)
     }
 
     suspend fun analyzeMealDescription(description: String): Result<PlateVisionResult> {

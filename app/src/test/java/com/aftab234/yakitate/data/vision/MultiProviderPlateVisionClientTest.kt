@@ -239,4 +239,55 @@ class MultiProviderPlateVisionClientTest {
         assertEquals(10.2, fields.first { it.key == MajorNutrientKey.FIBER }.proposedValue, 0.01)
         assertEquals(12.0, fields.first { it.key == MajorNutrientKey.SODIUM_MG }.proposedValue, 0.01)
     }
+
+    @Test
+    fun analyzePlateJpegCombinesUserNoteAndSupportsDualCrossCheckAndDishInference() = runBlocking {
+        // 1. Single-call Photo + Note combined prompt check
+        val photoBody = """
+            {
+              "choices": [
+                {"message": {"content": "{\"items\":[{\"name\":\"Odia Dalma\",\"estimated_grams\":300,\"kcal_per_100g\":90,\"protein_per_100g\":4.5,\"carbs_per_100g\":12,\"fat_per_100g\":2.5}]}"}}
+              ]
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(photoBody))
+
+        val client = MultiProviderPlateVisionClient(
+            httpClient = OkHttpClient(),
+            endpointOverride = { cfg -> server.url("/${cfg.type.name}").toString() },
+            base64Encoder = { "abc" }
+        )
+        val cfg = listOf(ProviderConfig(VisionProviderType.GROQ, enabled = true, apiKey = "k"))
+
+        val combined = client.analyzePlateJpeg(byteArrayOf(1, 2), cfg, userNote = "homemade odia dalma", dualCrossCheck = false)
+        assertTrue(combined.isSuccess)
+        assertEquals("homemade odia dalma", combined.getOrThrow().userNote)
+        val recordedCombinedReq = server.takeRequest().body.readUtf8()
+        assertTrue(recordedCombinedReq.contains("homemade odia dalma"))
+
+        // 2. Separate Dual Cross-Check (2 calls: Photo + Text)
+        server.enqueue(MockResponse().setResponseCode(200).setBody(photoBody))
+        val textBody = """
+            {
+              "choices": [
+                {"message": {"content": "{\"items\":[{\"name\":\"Odia Dalma\",\"estimated_grams\":250,\"kcal_per_100g\":95,\"protein_per_100g\":4.5,\"carbs_per_100g\":13,\"fat_per_100g\":2.6}]}"}}
+              ]
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(textBody))
+
+        val dual = client.analyzePlateJpeg(byteArrayOf(1, 2), cfg, userNote = "bowl of dalma", dualCrossCheck = true)
+        assertTrue(dual.isSuccess)
+        val dualRes = dual.getOrThrow()
+        assertEquals(270.0, dualRes.items.first().totalKcal, 0.5)
+        assertTrue(dualRes.crossCheckResult != null)
+        assertEquals(250.0, dualRes.crossCheckResult!!.items.first().estimatedGrams, 0.01)
+
+        // 3. AI Dish Inference from scanned ingredients
+        server.enqueue(MockResponse().setResponseCode(200).setBody(photoBody))
+        val guesses = client.inferDishFromIngredients("toor dal, pumpkin, potato, brinjal", cfg)
+        assertTrue(guesses.isSuccess)
+        assertEquals("Odia Dalma", guesses.getOrThrow().first().dishName)
+        assertTrue(guesses.getOrThrow().first().isAiGuess)
+    }
 }
