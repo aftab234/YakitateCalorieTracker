@@ -309,7 +309,9 @@ fun YakitateNavHost(
                         onCopyLogItemToToday = viewModel::copyFoodLogItemToToday,
                         onLogPlannedMeal = { planned -> viewModel.logPlannedMeal(planned) },
                         onUpdateLog = viewModel::updateLog,
-                        onDeleteLog = viewModel::deleteLog
+                        onDeleteLog = viewModel::deleteLog,
+                        onDeleteLogGroup = viewModel::deleteLogGroup,
+                        onCopyLogGroupToToday = viewModel::copyLogGroupToToday
                     )
                 }
 
@@ -359,6 +361,7 @@ fun YakitateNavHost(
                         onProcessOcrBoxes = { boxes -> viewModel.processOcrBoxes(boxes) },
                         onDismissLabelVerification = viewModel::dismissLabelVerification,
                         onSaveVerifiedLabel = viewModel::saveVerifiedLabelAndOptionallyLog,
+                        onSaveFood = viewModel::saveFood,
                         onAnalyzePlateBytes = viewModel::analyzePlatePhoto,
                         onDismissPlateDialogs = viewModel::dismissPlateDialogs,
                         onLogPlateItems = viewModel::logPlateItems,

@@ -181,4 +181,93 @@ class NutritionLabelParserTest {
         assertEquals(20.0, parsed.proteinPer100g ?: -1.0, 0.01)
         assertEquals(10.0, parsed.fatPer100g ?: -1.0, 0.01)
     }
+
+    @Test
+    fun pesoNettoPackWeightSetsServingButNeverRescalesPer100gValues() {
+        // The "100g" header was missed by OCR; "Peso netto 125g" is the pack weight, not the table basis.
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Peso" to 10f, "netto" to 60f, "125g" to 130f))
+            addAll(rowBoxes(40f, "Energia" to 10f, "95" to 230f, "kcal" to 270f))
+            addAll(rowBoxes(70f, "Proteine" to 10f, "3,5g" to 230f))
+            addAll(rowBoxes(100f, "Carboidrati" to 10f, "12,0g" to 230f))
+            addAll(rowBoxes(130f, "Grassi" to 10f, "3,0g" to 230f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(100.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals(125.0, parsed.servingSizeGrams ?: -1.0, 0.01)
+        assertEquals(95.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(3.5, parsed.proteinPer100g ?: -1.0, 0.01)
+        assertEquals(12.0, parsed.carbsPer100g ?: -1.0, 0.01)
+        assertEquals(3.0, parsed.fatPer100g ?: -1.0, 0.01)
+    }
+
+    @Test
+    fun strayStandaloneGramNumberAboveTableIsNotTreatedAsBasis() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "250g" to 300f))
+            addAll(rowBoxes(40f, "Energy" to 10f, "390" to 250f, "kcal" to 290f))
+            addAll(rowBoxes(70f, "Protein" to 10f, "24.0g" to 255f))
+            addAll(rowBoxes(100f, "Fat" to 10f, "8.2g" to 255f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(100.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals(390.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(24.0, parsed.proteinPer100g ?: -1.0, 0.01)
+        assertEquals(8.2, parsed.fatPer100g ?: -1.0, 0.01)
+    }
+
+    @Test
+    fun italianValoriPer60gHeaderWithoutPer100ColumnNormalizes() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Valori" to 10f, "per" to 200f, "60g" to 235f))
+            addAll(rowBoxes(40f, "Energia" to 10f, "240" to 230f, "kcal" to 270f))
+            addAll(rowBoxes(70f, "Proteine" to 10f, "12,0g" to 230f))
+            addAll(rowBoxes(100f, "Grassi" to 10f, "6,0g" to 230f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(60.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals(60.0, parsed.servingSizeGrams ?: -1.0, 0.01)
+        assertEquals(400.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(20.0, parsed.proteinPer100g ?: -1.0, 0.01)
+        assertEquals(10.0, parsed.fatPer100g ?: -1.0, 0.01)
+    }
+
+    @Test
+    fun infersServingSizeFromTwoColumnRatioWhenServingHeaderIsCropped() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Valori" to 10f, "medi" to 80f, "100g" to 260f))
+            addAll(rowBoxes(45f, "Energia" to 10f, "400" to 250f, "kcal" to 290f, "240" to 450f, "kcal" to 490f))
+            addAll(rowBoxes(80f, "Grassi" to 10f, "10g" to 255f, "6g" to 455f))
+            addAll(rowBoxes(115f, "Carboidrati" to 10f, "50g" to 255f, "30g" to 455f))
+            addAll(rowBoxes(150f, "Proteine" to 10f, "20g" to 255f, "12g" to 455f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(100.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals(60.0, parsed.servingSizeGrams ?: -1.0, 0.01)
+        assertEquals(400.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(20.0, parsed.proteinPer100g ?: -1.0, 0.01)
+        assertEquals(50.0, parsed.carbsPer100g ?: -1.0, 0.01)
+        assertEquals(10.0, parsed.fatPer100g ?: -1.0, 0.01)
+    }
+
+    @Test
+    fun ocrTypo1OOgStillMatchesThe100gColumn() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Nutrition" to 10f, "Per" to 200f, "60g" to 235f, "Per" to 380f, "1OOg" to 415f))
+            addAll(rowBoxes(40f, "Energy" to 10f, "240" to 220f, "kcal" to 260f, "400" to 400f, "kcal" to 440f))
+            addAll(rowBoxes(70f, "Protein" to 10f, "12g" to 220f, "20g" to 400f))
+            addAll(rowBoxes(100f, "Fat" to 10f, "6g" to 220f, "10g" to 400f))
+        }
+
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(100.0, parsed.detectedBasisGrams, 0.01)
+        assertEquals(60.0, parsed.servingSizeGrams ?: -1.0, 0.01)
+        assertEquals(400.0, parsed.kcalPer100g ?: -1.0, 0.01)
+        assertEquals(20.0, parsed.proteinPer100g ?: -1.0, 0.01)
+        assertEquals(10.0, parsed.fatPer100g ?: -1.0, 0.01)
+    }
 }

@@ -26,10 +26,13 @@ private data class OffProductDto(
     @SerialName("nutrition_data_per") val nutritionDataPer: String? = null,
     @SerialName("serving_quantity") val servingQuantity: Double? = null,
     @SerialName("serving_size") val servingSize: String? = null,
+    @SerialName("product_quantity") val productQuantity: Double? = null,
+    val quantity: String? = null,
     val nutriments: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()
 )
 
 private val offServingGramsRegex = Regex("""(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b""", RegexOption.IGNORE_CASE)
+private val offMultipackRegex = Regex("""\b\d+\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\b""", RegexOption.IGNORE_CASE)
 
 class OpenFoodFactsClient(
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
@@ -46,7 +49,7 @@ class OpenFoodFactsClient(
             if (cleanCode.isEmpty()) return@runCatching null
 
             val url = "$baseUrl/api/v2/product/$cleanCode.json" +
-                "?fields=product_name,product_name_it,brands,nutriments,nutrition_data_per,serving_quantity,serving_size"
+                "?fields=product_name,product_name_it,brands,nutriments,nutrition_data_per,serving_quantity,serving_size,product_quantity,quantity"
 
             val request = Request.Builder()
                 .url(url)
@@ -75,17 +78,37 @@ class OpenFoodFactsClient(
                     ?: product.productName?.takeIf { it.isNotBlank() }
                     ?: "Product $cleanCode"
 
-                val servingG = product.servingQuantity?.takeIf { it > 0.0 }
+                val explicitServingG = product.servingQuantity?.takeIf { it > 0.0 }
                     ?: product.servingSize?.let { raw ->
                         offServingGramsRegex.find(raw)?.groupValues?.getOrNull(1)
                             ?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it > 0.0 }
                     }
-                    ?: 100.0
+                val multipackMatch = product.quantity?.let { raw -> offMultipackRegex.find(raw) }
+                val quantityServingG = if (explicitServingG == null) {
+                    val multipackUnit = multipackMatch?.groupValues?.getOrNull(1)
+                        ?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it in 1.0..1000.0 }
+                    val singlePackQty = product.productQuantity?.takeIf { it in 10.0..400.0 }
+                        ?: product.quantity?.let { raw ->
+                            offServingGramsRegex.find(raw)?.groupValues?.getOrNull(1)
+                                ?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it in 10.0..400.0 }
+                        }
+                    multipackUnit ?: singlePackQty
+                } else {
+                    null
+                }
+                val servingG = explicitServingG ?: quantityServingG ?: 100.0
                 val servingLabel = product.servingSize?.takeIf { it.isNotBlank() }
+                    ?: if (explicitServingG == null && quantityServingG != null && multipackMatch != null) {
+                        // "6 x 35 g" -> one piece of the multipack
+                        "1 × ${multipackMatch.groupValues[1]} ${multipackMatch.groupValues[2].lowercase()}"
+                    } else {
+                        null
+                    }
+                    ?: product.quantity?.takeIf { explicitServingG == null && quantityServingG != null && it.isNotBlank() }
                     ?: "${servingG.toInt()} g"
 
                 val isServingData = product.nutritionDataPer.equals("serving", ignoreCase = true)
-                val hasNon100Serving = servingG > 0.0 && kotlin.math.abs(servingG - 100.0) > 1.0
+                val hasNon100Serving = explicitServingG != null && kotlin.math.abs(explicitServingG - 100.0) > 1.0
                 val nutriments = product.nutriments
                 fun num(key: String): Double? {
                     val el = nutriments[key] ?: return null
@@ -94,22 +117,23 @@ class OpenFoodFactsClient(
                 fun per100g(baseKey: String, allowValueFallback: Boolean = true): Double? {
                     val v100 = num("${baseKey}_100g")
                     val vServing = num("${baseKey}_serving")
+                    val scalingBasis = explicitServingG ?: servingG
                     if (v100 != null) {
                         // Rescue malformed OFF entries where per-serving values were duplicated verbatim into *_100g
                         if (isServingData && hasNon100Serving && vServing != null && vServing > 0.0 &&
                             kotlin.math.abs(v100 - vServing) < 0.01
                         ) {
-                            return vServing * (100.0 / servingG)
+                            return vServing * (100.0 / scalingBasis)
                         }
                         return v100
                     }
-                    if (servingG > 0.0 && vServing != null) {
-                        return vServing * (100.0 / servingG)
+                    if (explicitServingG != null && vServing != null) {
+                        return vServing * (100.0 / explicitServingG)
                     }
                     if (allowValueFallback) {
                         num("${baseKey}_value")?.let { v ->
-                            return if (isServingData && servingG > 0.0) {
-                                v * (100.0 / servingG)
+                            return if (isServingData && explicitServingG != null) {
+                                v * (100.0 / explicitServingG)
                             } else {
                                 v
                             }

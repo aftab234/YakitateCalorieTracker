@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.9.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.10.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -136,7 +136,7 @@ flowchart LR
     Cam --> T2["Tier 2: ML Kit Text OCR\n(Row/Col 100g vs Portion)"]
     Cam --> T3["Tier 3: Optional BYOK Vision AI\n(AES-256-GCM Multi-Provider)"]
 
-    T1 -->|"Local Hit"| DB[("🗄️ Room v5 + FTS4\nyakitate.db")]
+    T1 -->|"Local Hit"| DB[("🗄️ Room v6 + FTS4\nyakitate.db")]
     T1 -->|"Online Miss"| OFF["🌐 Open Food Facts v2\n(Cache Forever)"] --> DB
 
     T2 --> Atwater["⚖️ Atwater Validator\n+ NutrientCatalog Diff"]
@@ -206,12 +206,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.9.0` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.10.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.9.0` |
+| Area | Status in `v1.10.0` |
 |---|---|
+| **`v1.10.0` Features &amp; Fixes** | ✅ **Grouped AI Meals** (`Room v6`, `MIGRATION_5_6`: Plate AI &amp; Describe AI logged as one expandable meal card with Copy Group / Delete Group) • **Burn &amp; Step Goals** (WHO / ACSM-based, "X kcal left to burn" in Diary &amp; Insights) • **Fractional Portions ↔ Grams** (`1/2`, `1 1/2`, `½`, `0.75`) • **`HH:mm` Log Times** on every entry + editable time • **Automatic Default Servings** (OFF multipacks &amp; single-serve packs, OCR pack weight &amp; 2-column ratio) • **Fixes:** Label OCR buttons &amp; wrong-value regression, nested &amp; reasoning-model AI replies, sugars &amp; saturated fat in Plate / Describe AI |
 | **`v1.9.0` New Features** | ✅ **Photo + Word Description Plate AI &amp; Dual-Source Cross-Check** (1-call combined Photo + Text/Voice note OR optional separate 2-call AI check, plus automatic offline cross-check against Local Pantry &amp; Previously Eaten history with `Photo/AI`, `2nd Source`, and `Average` actions) • **Ingredient → Dish Guesser (`DishInferenceEngine`)** integrated inside **Plate AI Results** (turns fragmented ingredients like *lentils + pumpkin + potato* into curated *Odia Dalma*) and **Label OCR → Guess Dish** (32 regional Indian/Italian signatures + custom recipes + optional BYOK AI guess) |
 | **`v1.8.3` Fixes &amp; Features** | ✅ **Per-Serving (`per XX g/ml`) Auto-Normalization** across Offline Label OCR, Online Open Food Facts Barcodes (including per-serving-only &amp; duplicated-100g OFF entries), and Custom **`Values are per (g/ml)`** input in Label Verify &amp; New Food dialogs • **Copy Previous Food** picker + 1-tap **Copy to Today** on Diary food cards |
 | **`v1.8.2` Fix** | ✅ **Verify via OCR Opens Live Camera First** — tapping **Verify via OCR** from a barcode scan or Pantry now opens the live **Label OCR** camera with a product instruction banner (`Capture Label` or `Manual` override) before showing the side-by-side comparison sheet |
@@ -237,7 +238,7 @@ YakitateCalorieTracker/
 │   │   ├── curated_foods.json              # 459 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
 │   │   └── curated_recipes.json            # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
-│   │   ├── data/db/                        # Room v5 (MIGRATION_1_2..4_5), FTS4 search, presets, workouts & wellness DAOs
+│   │   ├── data/db/                        # Room v6 (MIGRATION_1_2..5_6), FTS4 search, presets, workouts & wellness DAOs
 │   │   ├── data/exporter/                  # RFC-4180 CSV, full JSON v2 backup/restore & A4 PDF nutrition report
 │   │   ├── data/health/                    # Two-way on-device Google Health Connect bridge & permissions
 │   │   ├── data/importer/                  # RFC-4180 External CSV parser & deduplicating importer
@@ -271,7 +272,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (91/91)
+# Run all JUnit unit tests (109/109)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

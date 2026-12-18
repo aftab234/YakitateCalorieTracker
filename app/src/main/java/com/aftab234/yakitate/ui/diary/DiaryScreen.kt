@@ -82,6 +82,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -120,6 +121,7 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientCategory
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
+import com.aftab234.yakitate.domain.nutrition.PortionFractionParser
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CoffeeCaffeineCatalog
@@ -167,8 +169,11 @@ import com.aftab234.yakitate.ui.theme.FiberColor
 import com.aftab234.yakitate.ui.theme.ProteinColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
@@ -248,7 +253,7 @@ fun DiaryScreen(
     onLogParsedMealClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
     onAnalyzeMealDescription: (String) -> Unit,
     onDismissDescribeMealDialogs: () -> Unit,
-    onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot, Boolean) -> Unit,
+    onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot, Boolean, String?) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onGuessMensaTray: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
     onAddWater: (Int) -> Unit,
@@ -267,7 +272,9 @@ fun DiaryScreen(
     onCopyLogItemToToday: (FoodLogEntity) -> Unit = {},
     onLogPlannedMeal: (PlannedMeal) -> Unit = {},
     onUpdateLog: (FoodLogEntity) -> Unit,
-    onDeleteLog: (FoodLogEntity) -> Unit
+    onDeleteLog: (FoodLogEntity) -> Unit,
+    onDeleteLogGroup: (List<FoodLogEntity>) -> Unit = {},
+    onCopyLogGroupToToday: (List<FoodLogEntity>, String?) -> Unit = { _, _ -> }
 ) {
     val s = LocalAppStrings.current
     val appLocale = LocalAppLocale.current
@@ -290,6 +297,7 @@ fun DiaryScreen(
     var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
+    val expandedMealGroups = remember { mutableStateMapOf<String, Boolean>() }
     val coffeeSummary = remember(logs) { CoffeeCaffeineCatalog.summarizeTodayCoffeeLogs(logs) }
 
     LaunchedEffect(openMensaRequest) {
@@ -774,12 +782,15 @@ fun DiaryScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        val burnTarget = goal.activeBurnTargetKcal.coerceAtLeast(1)
+                        val burnRemaining = (burnTarget - displayedBurnedKcal.roundToInt()).coerceAtLeast(0)
+                        val stepsTarget = goal.dailyStepsTarget.coerceAtLeast(1)
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
-                                if (s.isItalian) "$displayedSteps passi" else "$displayedSteps steps",
+                                if (s.isItalian) "$displayedSteps / $stepsTarget passi" else "$displayedSteps / $stepsTarget steps",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -790,7 +801,26 @@ fun DiaryScreen(
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
-                                if (s.isItalian) "${displayedBurnedKcal.roundToInt()} kcal attive" else "${displayedBurnedKcal.roundToInt()} active kcal",
+                                if (s.isItalian) {
+                                    "${displayedBurnedKcal.roundToInt()} / $burnTarget kcal attive"
+                                } else {
+                                    "${displayedBurnedKcal.roundToInt()} / $burnTarget active kcal"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (burnRemaining == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                if (burnRemaining > 0) {
+                                    if (s.isItalian) "Mancano $burnRemaining kcal" else "$burnRemaining kcal left to burn"
+                                } else {
+                                    if (s.isItalian) "Obiettivo raggiunto" else "Burn goal reached!"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -808,6 +838,13 @@ fun DiaryScreen(
                             )
                         }
                     }
+                    LinearProgressIndicator(
+                        progress = {
+                            (displayedBurnedKcal.toFloat() / goal.activeBurnTargetKcal.coerceAtLeast(1).toFloat())
+                                .coerceIn(0f, 1f)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1119,79 +1156,249 @@ fun DiaryScreen(
                     }
                 }
             } else {
-                items(slotLogs, key = { it.id }) { log ->
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { editingLog = log }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                val slotEntries = buildSlotEntries(slotLogs)
+                items(
+                    slotEntries,
+                    key = { entry ->
+                        when (entry) {
+                            is DiarySlotEntry.Single -> "single_${entry.log.id}"
+                            is DiarySlotEntry.Group -> "grp_${slot.name}_${entry.groupId}"
+                        }
+                    }
+                ) { entry ->
+                    when (entry) {
+                        is DiarySlotEntry.Single -> {
+                            val log = entry.log
+                            val timeLabel = formatLogTime(log.loggedAtEpochMs)
+                            val subMeta = if (timeLabel.isNotBlank()) "${log.grams.roundToInt()} g • $timeLabel" else "${log.grams.roundToInt()} g"
+                            Card(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { editingLog = log }
                             ) {
-                                Text(
-                                    log.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    "${log.grams.roundToInt()} g",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                MacroChipRow(
-                                    protein = log.protein,
-                                    carbs = log.carbs,
-                                    fat = log.fat,
-                                    fiber = log.fiber.takeIf { it > 0.0 }
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    "${log.kcal.roundToInt()} kcal",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
                                 Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    IconButton(
-                                        onClick = { onCopyLogItemToToday(log) },
-                                        modifier = Modifier.size(32.dp)
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Default.ContentCopy,
-                                            contentDescription = if (s.isItalian) "Copia a Oggi" else "Copy to Today",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
+                                        Text(
+                                            log.name,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            subMeta,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        MacroChipRow(
+                                            protein = log.protein,
+                                            carbs = log.carbs,
+                                            fat = log.fat,
+                                            fiber = log.fiber.takeIf { it > 0.0 }
                                         )
                                     }
-                                    IconButton(
-                                        onClick = { onDeleteLog(log) },
-                                        modifier = Modifier.size(32.dp)
+                                    Column(
+                                        horizontalAlignment = Alignment.End,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Default.DeleteOutline,
-                                            contentDescription = "Delete log",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        Text(
+                                            "${log.kcal.roundToInt()} kcal",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
                                         )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            IconButton(
+                                                onClick = { onCopyLogItemToToday(log) },
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.ContentCopy,
+                                                    contentDescription = if (s.isItalian) "Copia a Oggi" else "Copy to Today",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = { onDeleteLog(log) },
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.DeleteOutline,
+                                                    contentDescription = "Delete log",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        is DiarySlotEntry.Group -> {
+                            val expanded = expandedMealGroups[entry.groupId] == true
+                            val groupKcal = entry.logs.sumOf { it.kcal }.roundToInt()
+                            val groupP = entry.logs.sumOf { it.protein }
+                            val groupC = entry.logs.sumOf { it.carbs }
+                            val groupF = entry.logs.sumOf { it.fat }
+                            val groupFib = entry.logs.sumOf { it.fiber }
+                            val timeLabel = formatLogTime(entry.logs.first().loggedAtEpochMs)
+                            val countText = if (s.isItalian) "${entry.logs.size} elementi" else "${entry.logs.size} items"
+                            val metaText = if (timeLabel.isNotBlank()) "$countText • $timeLabel" else countText
+                            Card(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { expandedMealGroups[entry.groupId] = !expanded }
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                entry.title,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                metaText,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            MacroChipRow(
+                                                protein = groupP,
+                                                carbs = groupC,
+                                                fat = groupF,
+                                                fiber = groupFib.takeIf { it > 0.0 }
+                                            )
+                                        }
+                                        Column(
+                                            horizontalAlignment = Alignment.End,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                "$groupKcal kcal",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                IconButton(
+                                                    onClick = { expandedMealGroups[entry.groupId] = !expanded },
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                                        contentDescription = if (expanded) "Collapse" else "Expand",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { onCopyLogGroupToToday(entry.logs, entry.title) },
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.ContentCopy,
+                                                        contentDescription = if (s.isItalian) "Copia gruppo a Oggi" else "Copy group to Today",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { onDeleteLogGroup(entry.logs) },
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.DeleteOutline,
+                                                        contentDescription = "Delete group",
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (expanded) {
+                                        entry.logs.forEach { subLog ->
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable { editingLog = subLog }
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            subLog.name,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            fontWeight = FontWeight.Medium,
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                        Text(
+                                                            "${subLog.grams.roundToInt()} g • P ${subLog.protein.roundToInt()}g C ${subLog.carbs.roundToInt()}g F ${subLog.fat.roundToInt()}g",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Text(
+                                                            "${subLog.kcal.roundToInt()} kcal",
+                                                            style = MaterialTheme.typography.labelLarge,
+                                                            fontWeight = FontWeight.SemiBold
+                                                        )
+                                                        IconButton(
+                                                            onClick = { onDeleteLog(subLog) },
+                                                            modifier = Modifier.size(28.dp)
+                                                        ) {
+                                                            Icon(
+                                                                Icons.Default.DeleteOutline,
+                                                                contentDescription = "Delete item",
+                                                                modifier = Modifier.size(16.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -2202,6 +2409,7 @@ private fun HydrationAndFastingRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditLogDialog(
     log: FoodLogEntity,
@@ -2213,8 +2421,11 @@ private fun EditLogDialog(
 ) {
     val s = LocalAppStrings.current
     var activeLog by remember(log) { mutableStateOf(log) }
-    var gramsText by remember { mutableStateOf(log.grams.roundToInt().toString()) }
-    var kcalText by remember { mutableStateOf(log.kcal.roundToInt().toString()) }
+    val baseServingG = activeLog.grams.coerceAtLeast(1.0)
+    var portionsText by remember(log) { mutableStateOf("1") }
+    var gramsText by remember(log) { mutableStateOf(PortionFractionParser.formatGrams(log.grams)) }
+    var kcalText by remember(log) { mutableStateOf(log.kcal.roundToInt().toString()) }
+    var timeText by remember(log) { mutableStateOf(formatLogTime(log.loggedAtEpochMs)) }
     var showExtrapolateDialog by remember { mutableStateOf(false) }
 
     val baseGrams = activeLog.grams.coerceAtLeast(1.0)
@@ -2236,27 +2447,69 @@ private fun EditLogDialog(
         onDismissRequest = onDismiss,
         title = { Text("${if (s.isItalian) "Modifica" else "Edit"} ${activeLog.name}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = gramsText,
-                    onValueChange = { newText ->
-                        gramsText = newText
-                        val newG = newText.replace(',', '.').toDoubleOrNull()
-                        if (newG != null && activeLog.grams > 0.0) {
-                            val factor = newG / activeLog.grams
-                            kcalText = (activeLog.kcal * factor).roundToInt().toString()
-                        }
-                    },
-                    label = {
-                        Text(
-                            if (s.isItalian) "Grammi (scala i macro proporzionalmente)"
-                            else "Grams (scales macros proportionally)"
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = portionsText,
+                        onValueChange = { input ->
+                            portionsText = input
+                            PortionFractionParser.parse(input)?.let { portion ->
+                                val newG = (portion * baseServingG).coerceAtLeast(1.0)
+                                gramsText = PortionFractionParser.formatGrams(newG)
+                                val factor = newG / activeLog.grams.coerceAtLeast(1.0)
+                                kcalText = (activeLog.kcal * factor).roundToInt().toString()
+                            }
+                        },
+                        label = { Text(if (s.isItalian) "Porzioni" else "Portions (1/2)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = gramsText,
+                        onValueChange = { newText ->
+                            gramsText = newText
+                            val newG = newText.replace(',', '.').toDoubleOrNull()
+                            if (newG != null && activeLog.grams > 0.0) {
+                                portionsText = PortionFractionParser.format(newG / baseServingG)
+                                val factor = newG / activeLog.grams
+                                kcalText = (activeLog.kcal * factor).roundToInt().toString()
+                            }
+                        },
+                        label = { Text(if (s.isItalian) "Grammi" else "Grams") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        "¼" to 0.25,
+                        "⅓" to (1.0 / 3.0),
+                        "½" to 0.5,
+                        "¾" to 0.75,
+                        "1" to 1.0,
+                        "1½" to 1.5,
+                        "2" to 2.0
+                    ).forEach { (chipLabel, mult) ->
+                        val targetG = (baseServingG * mult).coerceAtLeast(1.0)
+                        FilterChip(
+                            selected = portionsText.trim() == chipLabel,
+                            onClick = {
+                                portionsText = chipLabel
+                                gramsText = PortionFractionParser.formatGrams(targetG)
+                                val factor = targetG / activeLog.grams.coerceAtLeast(1.0)
+                                kcalText = (activeLog.kcal * factor).roundToInt().toString()
+                            },
+                            label = { Text("${chipLabel}×") }
                         )
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    }
+                }
                 OutlinedTextField(
                     value = kcalText,
                     onValueChange = { kcalText = it },
@@ -2265,6 +2518,28 @@ private fun EditLogDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = timeText,
+                        onValueChange = { timeText = it },
+                        label = { Text(if (s.isItalian) "Ora (HH:mm)" else "Log Time (HH:mm)") },
+                        placeholder = { Text("13:15") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        onClick = {
+                            val now = LocalTime.now()
+                            timeText = "%02d:%02d".format(now.hour, now.minute)
+                        }
+                    ) {
+                        Text(if (s.isItalian) "Adesso" else "Now")
+                    }
+                }
                 Text(
                     "P ${String.format("%.1f", activeLog.protein)}g • C ${String.format("%.1f", activeLog.carbs)}g • F ${String.format("%.1f", activeLog.fat)}g • ${s.fiber} ${String.format("%.1f", activeLog.fiber)}g",
                     style = MaterialTheme.typography.labelSmall,
@@ -2287,6 +2562,7 @@ private fun EditLogDialog(
                 val scaledExtraJson = NutrientCatalog.encodeNutrientMap(
                     NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(activeLog.extraNutrientsJson), factor)
                 )
+                val updatedEpoch = parseLogTimeOnDate(activeLog.dateIso, timeText) ?: activeLog.loggedAtEpochMs
                 onSave(
                     activeLog.copy(
                         grams = newG,
@@ -2299,7 +2575,8 @@ private fun EditLogDialog(
                         saturatedFat = activeLog.saturatedFat * factor,
                         salt = activeLog.salt * factor,
                         sodiumMg = activeLog.sodiumMg * factor,
-                        extraNutrientsJson = scaledExtraJson
+                        extraNutrientsJson = scaledExtraJson,
+                        loggedAtEpochMs = updatedEpoch
                     )
                 )
             }) {
@@ -2695,4 +2972,51 @@ private fun CopyPreviousFoodDialog(
             TextButton(onClick = onDismiss) { Text(s.close) }
         }
     )
+}
+
+private sealed interface DiarySlotEntry {
+    data class Single(val log: FoodLogEntity) : DiarySlotEntry
+    data class Group(val groupId: String, val title: String, val logs: List<FoodLogEntity>) : DiarySlotEntry
+}
+
+private fun buildSlotEntries(slotLogs: List<FoodLogEntity>): List<DiarySlotEntry> {
+    val groupCounts = slotLogs
+        .mapNotNull { it.mealGroupId?.takeIf(String::isNotBlank) }
+        .groupingBy { it }
+        .eachCount()
+    val seenGroups = mutableSetOf<String>()
+    val result = mutableListOf<DiarySlotEntry>()
+    for (log in slotLogs) {
+        val gid = log.mealGroupId?.takeIf { it.isNotBlank() }
+        if (gid != null && (groupCounts[gid] ?: 0) >= 2) {
+            if (seenGroups.add(gid)) {
+                val members = slotLogs.filter { it.mealGroupId == gid }
+                val title = members.firstNotNullOfOrNull { it.mealGroupTitle?.takeIf(String::isNotBlank) }
+                    ?: members.first().name
+                result.add(DiarySlotEntry.Group(gid, title, members))
+            }
+        } else {
+            result.add(DiarySlotEntry.Single(log))
+        }
+    }
+    return result
+}
+
+private fun formatLogTime(epochMs: Long): String {
+    if (epochMs <= 0L) return ""
+    return runCatching {
+        val lt = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalTime()
+        "%02d:%02d".format(lt.hour, lt.minute)
+    }.getOrDefault("")
+}
+
+private fun parseLogTimeOnDate(dateIso: String, timeStr: String): Long? {
+    val match = Regex("""^\s*(\d{1,2}):(\d{2})\s*$""").find(timeStr) ?: return null
+    val h = match.groupValues[1].toIntOrNull() ?: return null
+    val m = match.groupValues[2].toIntOrNull() ?: return null
+    if (h !in 0..23 || m !in 0..59) return null
+    return runCatching {
+        val date = LocalDate.parse(dateIso)
+        date.atTime(LocalTime.of(h, m)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }.getOrNull()
 }

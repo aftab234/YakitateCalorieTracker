@@ -149,9 +149,10 @@ fun ScannerScreen(
     onProcessOcrBoxes: (List<TextElementBox>) -> Unit,
     onDismissLabelVerification: () -> Unit,
     onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot) -> Unit,
+    onSaveFood: (FoodItemEntity) -> Unit = {},
     onAnalyzePlateBytes: (ByteArray, String, Boolean) -> Unit,
     onDismissPlateDialogs: () -> Unit,
-    onLogPlateItems: (List<PlateEstimateItem>, MealSlot, Boolean) -> Unit,
+    onLogPlateItems: (List<PlateEstimateItem>, MealSlot, Boolean, String?) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onAskAiInferDish: (suspend (String) -> Result<List<DishGuess>>)? = null,
     onLogDishGuess: (DishGuess, Double, MealSlot) -> Unit = { _, _, _ -> },
@@ -589,30 +590,21 @@ fun ScannerScreen(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(onClick = { galleryLauncher.launch("image/*") }) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(s.galleryBtn)
-                }
-
-                when (scanMode) {
-                    ScanMode.BARCODE -> {
-                        FilledTonalButton(
-                            onClick = { showManualBarcodeDialog = true },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.Edit, contentDescription = null)
+            if (scanMode == ScanMode.LABEL_OCR) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(onClick = { galleryLauncher.launch("image/*") }) {
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text(s.enterBarcodeBtn)
+                            Text(s.galleryBtn)
                         }
-                    }
-
-                    ScanMode.LABEL_OCR -> {
                         Button(
                             enabled = !ocrBusy,
                             onClick = {
@@ -657,7 +649,18 @@ fun ScannerScreen(
                             Spacer(Modifier.width(6.dp))
                             Text(s.captureLabelBtn)
                         }
-                        OutlinedButton(onClick = { onOpenBlankLabelVerify(pendingBarcodeForOcr) }) {
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = { onOpenBlankLabelVerify(pendingBarcodeForOcr) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
                             Text(s.manualBtn)
                         }
                         OutlinedButton(
@@ -700,47 +703,75 @@ fun ScannerScreen(
                                         }
                                     }
                                 )
-                            }
+                            },
+                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(if (s.isItalian) "Indovina" else "Guess Dish")
                         }
                     }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(onClick = { galleryLauncher.launch("image/*") }) {
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(s.galleryBtn)
+                    }
 
-                    ScanMode.PLATE_AI -> {
-                        Button(
-                            enabled = !plateBusy && !plateCapturing,
-                            onClick = {
-                                val cap = imageCapture ?: return@Button
-                                plateCapturing = true
-                                cap.takePicture(
-                                    ContextCompat.getMainExecutor(context),
-                                    object : ImageCapture.OnImageCapturedCallback() {
-                                        override fun onCaptureSuccess(image: ImageProxy) {
-                                            val bmp = imageProxyToRotatedBitmap(image)
-                                            image.close()
-                                            plateCapturing = false
-                                            if (bmp != null) {
-                                                val bytes = MultiProviderPlateVisionClient.compressBitmapForVision(bmp)
-                                                onAnalyzePlateBytes(bytes, plateNoteText, separateCrossCheck)
-                                            } else {
-                                                localOcrMessage = "Could not capture plate photo. Please try again."
+                    when (scanMode) {
+                        ScanMode.BARCODE -> {
+                            FilledTonalButton(
+                                onClick = { showManualBarcodeDialog = true },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.Edit, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(s.enterBarcodeBtn)
+                            }
+                        }
+
+                        ScanMode.LABEL_OCR -> Unit
+
+                        ScanMode.PLATE_AI -> {
+                            Button(
+                                enabled = !plateBusy && !plateCapturing,
+                                onClick = {
+                                    val cap = imageCapture ?: return@Button
+                                    plateCapturing = true
+                                    cap.takePicture(
+                                        ContextCompat.getMainExecutor(context),
+                                        object : ImageCapture.OnImageCapturedCallback() {
+                                            override fun onCaptureSuccess(image: ImageProxy) {
+                                                val bmp = imageProxyToRotatedBitmap(image)
+                                                image.close()
+                                                plateCapturing = false
+                                                if (bmp != null) {
+                                                    val bytes = MultiProviderPlateVisionClient.compressBitmapForVision(bmp)
+                                                    onAnalyzePlateBytes(bytes, plateNoteText, separateCrossCheck)
+                                                } else {
+                                                    localOcrMessage = "Could not capture plate photo. Please try again."
+                                                }
+                                            }
+
+                                            override fun onError(exception: ImageCaptureException) {
+                                                plateCapturing = false
+                                                localOcrMessage = exception.message ?: "Plate capture failed."
                                             }
                                         }
-
-                                        override fun onError(exception: ImageCaptureException) {
-                                            plateCapturing = false
-                                            localOcrMessage = exception.message ?: "Plate capture failed."
-                                        }
-                                    }
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.CameraAlt, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(s.scanPlateBtn)
+                                    )
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.CameraAlt, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text(s.scanPlateBtn)
+                            }
                         }
                     }
                 }
@@ -764,6 +795,7 @@ fun ScannerScreen(
             onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = onDismissBarcodeDialogs,
             onVerifyLabel = { onStartLabelVerifyForExisting(food) },
+            onUpdateDefaultServing = onSaveFood,
             onConfirmLog = { updatedFood, grams, slot ->
                 onLogScannedFood(updatedFood, grams, slot, "BARCODE")
             }

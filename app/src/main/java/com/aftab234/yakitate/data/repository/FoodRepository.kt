@@ -286,6 +286,34 @@ class FoodRepository(
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
+    suspend fun deleteLogGroup(logs: List<FoodLogEntity>) {
+        if (logs.isEmpty()) return
+        dao.deleteLogs(logs)
+        YakitateWidgetProvider.requestRefresh(appCtx)
+    }
+
+    suspend fun copyLogGroupToToday(logs: List<FoodLogEntity>, groupTitle: String?) {
+        if (logs.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val today = LocalDate.now().toString()
+        val newGroupId = if (logs.size > 1) {
+            "grp_${java.util.UUID.randomUUID().toString().take(8)}"
+        } else {
+            null
+        }
+        val cloned = logs.map { log ->
+            log.copy(
+                id = 0,
+                dateIso = today,
+                loggedAtEpochMs = now,
+                mealGroupId = newGroupId,
+                mealGroupTitle = if (newGroupId != null) (groupTitle ?: log.mealGroupTitle) else null
+            )
+        }
+        dao.insertLogs(cloned)
+        YakitateWidgetProvider.requestRefresh(appCtx)
+    }
+
     suspend fun saveRecipe(recipe: RecipeEntity, ingredients: List<RecipeIngredientEntity>): Long {
         return dao.saveRecipeWithIngredients(
             recipe.copy(updatedAtEpochMs = System.currentTimeMillis()),
@@ -845,12 +873,18 @@ class FoodRepository(
         val prevLogs = dao.getLogsForDateSnapshot(sourceDateIso).filter { it.mealSlot == mealSlot }
         if (prevLogs.isEmpty()) return 0
         val now = System.currentTimeMillis()
+        // Copied meal groups get a fresh id so the copy and the original stay independent.
+        val remappedGroupIds = prevLogs
+            .mapNotNull { it.mealGroupId?.takeIf(String::isNotBlank) }
+            .distinct()
+            .associateWith { "grp_${java.util.UUID.randomUUID().toString().take(8)}" }
         val copied = prevLogs.map {
             it.copy(
                 id = 0,
                 dateIso = targetDateIso,
                 loggedAtEpochMs = now,
-                entryOrigin = "COPIED_PREV_DAY"
+                entryOrigin = "COPIED_PREV_DAY",
+                mealGroupId = it.mealGroupId?.let { gid -> remappedGroupIds[gid] }
             )
         }
         dao.insertLogs(copied)
@@ -869,7 +903,9 @@ class FoodRepository(
                 dateIso = targetDateIso,
                 mealSlot = targetMealSlot,
                 loggedAtEpochMs = System.currentTimeMillis(),
-                entryOrigin = "HISTORY_COPY"
+                entryOrigin = "HISTORY_COPY",
+                mealGroupId = null,
+                mealGroupTitle = null
             )
         )
     }

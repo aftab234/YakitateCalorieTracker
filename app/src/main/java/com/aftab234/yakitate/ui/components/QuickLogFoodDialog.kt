@@ -45,6 +45,7 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
+import com.aftab234.yakitate.domain.nutrition.PortionFractionParser
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import kotlin.math.roundToInt
@@ -60,15 +61,18 @@ fun QuickLogFoodDialog(
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     onDismiss: () -> Unit,
     onVerifyLabel: (() -> Unit)? = null,
+    onUpdateDefaultServing: ((FoodItemEntity) -> Unit)? = null,
     onConfirmLog: (FoodItemEntity, grams: Double, mealSlot: MealSlot) -> Unit
 ) {
     val s = LocalAppStrings.current
     var activeFood by remember(food) { mutableStateOf(food) }
     val defaultGrams = activeFood.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
-    var grams by remember { mutableDoubleStateOf(defaultGrams) }
-    var gramsText by remember { mutableStateOf(defaultGrams.roundToInt().toString()) }
-    var mealSlot by remember { mutableStateOf(initialMealSlot) }
-    var showExtrapolateDialog by remember { mutableStateOf(false) }
+    var grams by remember(food) { mutableDoubleStateOf(defaultGrams) }
+    var gramsText by remember(food) { mutableStateOf(PortionFractionParser.formatGrams(defaultGrams)) }
+    var portionsText by remember(food) { mutableStateOf("1") }
+    var mealSlot by remember(food) { mutableStateOf(initialMealSlot) }
+    var showExtrapolateDialog by remember(food) { mutableStateOf(false) }
+    var servingSavedNotice by remember(food) { mutableStateOf(false) }
 
     val ratio = grams / 100.0
     val effectiveSodium100 = if (activeFood.sodiumMgPer100g > 0.0) {
@@ -145,40 +149,119 @@ fun QuickLogFoodDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = gramsText,
-                    onValueChange = { input ->
-                        gramsText = input
-                        input.replace(',', '.').toDoubleOrNull()?.let { parsed ->
-                            if (parsed >= 0.0) grams = parsed
-                        }
+                val servingDisplay = activeFood.servingLabel.takeIf { it.isNotBlank() }
+                    ?: "${PortionFractionParser.formatGrams(defaultGrams)} g"
+                Text(
+                    if (s.isItalian) {
+                        "Porzione default: $servingDisplay (${PortionFractionParser.formatGrams(defaultGrams)} g)"
+                    } else {
+                        "Default serving: $servingDisplay (${PortionFractionParser.formatGrams(defaultGrams)} g)"
                     },
-                    label = { Text(s.portionGramsLabel) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = portionsText,
+                        onValueChange = { input ->
+                            portionsText = input
+                            PortionFractionParser.parse(input)?.let { p ->
+                                val nextG = (p * defaultGrams).coerceAtLeast(1.0)
+                                grams = nextG
+                                gramsText = PortionFractionParser.formatGrams(nextG)
+                                servingSavedNotice = false
+                            }
+                        },
+                        label = { Text(if (s.isItalian) "Porzioni (1/2, 1.5)" else "Portions (1/2, 1.5)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = gramsText,
+                        onValueChange = { input ->
+                            gramsText = input
+                            input.replace(',', '.').toDoubleOrNull()?.let { parsed ->
+                                if (parsed >= 0.0) {
+                                    grams = parsed
+                                    portionsText = PortionFractionParser.format(parsed / defaultGrams)
+                                    servingSavedNotice = false
+                                }
+                            }
+                        },
+                        label = { Text(s.portionGramsLabel) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 Slider(
                     value = grams.toFloat().coerceIn(5f, 500f),
                     onValueChange = {
-                        grams = it.roundToInt().toDouble()
-                        gramsText = it.roundToInt().toString()
+                        val next = it.roundToInt().toDouble()
+                        grams = next
+                        gramsText = PortionFractionParser.formatGrams(next)
+                        portionsText = PortionFractionParser.format(next / defaultGrams)
+                        servingSavedNotice = false
                     },
                     valueRange = 5f..500f
                 )
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.5, 1.0, 1.5, 2.0).forEach { mult ->
-                        val target = (defaultGrams * mult).roundToInt()
+                    listOf(
+                        "¼" to 0.25,
+                        "⅓" to (1.0 / 3.0),
+                        "½" to 0.5,
+                        "⅔" to (2.0 / 3.0),
+                        "¾" to 0.75,
+                        "1" to 1.0,
+                        "1½" to 1.5,
+                        "2" to 2.0
+                    ).forEach { (chipLabel, mult) ->
+                        val target = (defaultGrams * mult).coerceAtLeast(1.0)
                         AssistChip(
                             onClick = {
-                                grams = target.toDouble()
-                                gramsText = target.toString()
+                                grams = target
+                                gramsText = PortionFractionParser.formatGrams(target)
+                                portionsText = chipLabel
+                                servingSavedNotice = false
                             },
-                            label = { Text("${mult}x (${target}g)") }
+                            label = { Text("${chipLabel}× (${target.roundToInt()}g)") }
                         )
                     }
+                }
+
+                if (onUpdateDefaultServing != null && grams >= 1.0 && kotlin.math.abs(grams - defaultGrams) > 0.5) {
+                    TextButton(
+                        onClick = {
+                            val updated = activeFood.copy(
+                                servingSizeGrams = grams,
+                                servingLabel = "${grams.roundToInt()} g"
+                            )
+                            activeFood = updated
+                            portionsText = "1"
+                            servingSavedNotice = true
+                            onUpdateDefaultServing(updated)
+                        }
+                    ) {
+                        Text(
+                            if (s.isItalian) {
+                                "Salva ${grams.roundToInt()} g come porzione default"
+                            } else {
+                                "Save ${grams.roundToInt()}g as default serving"
+                            }
+                        )
+                    }
+                } else if (servingSavedNotice) {
+                    Text(
+                        if (s.isItalian) "Porzione default salvata." else "Default serving saved.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 Text(s.mealLabel, style = MaterialTheme.typography.labelMedium)

@@ -706,6 +706,7 @@ fun PantryRecipesScreen(
                 selectedFoodForLog = null
                 onVerifyFoodViaOcr(food)
             },
+            onUpdateDefaultServing = { updated -> onSaveFood(updated) },
             onConfirmLog = { updatedFood, grams, slot ->
                 selectedFoodForLog = null
                 onLogFood(updatedFood, grams, slot, "PANTRY")

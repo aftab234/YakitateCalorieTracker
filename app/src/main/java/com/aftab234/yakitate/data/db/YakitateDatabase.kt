@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MealPresetItemEntity::class,
         WorkoutLogEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class YakitateDatabase : RoomDatabase() {
@@ -145,6 +145,15 @@ abstract class YakitateDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE daily_goals ADD COLUMN activeBurnTargetKcal INTEGER NOT NULL DEFAULT 400")
+                db.execSQL("ALTER TABLE daily_goals ADD COLUMN dailyStepsTarget INTEGER NOT NULL DEFAULT 8000")
+                db.execSQL("ALTER TABLE food_logs ADD COLUMN mealGroupId TEXT")
+                db.execSQL("ALTER TABLE food_logs ADD COLUMN mealGroupTitle TEXT")
+            }
+        }
+
         fun getInstance(context: Context): YakitateDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -152,7 +161,7 @@ abstract class YakitateDatabase : RoomDatabase() {
                     YakitateDatabase::class.java,
                     "yakitate.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }

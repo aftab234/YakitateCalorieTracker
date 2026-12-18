@@ -531,12 +531,23 @@ class YakitateViewModel(
     fun logPlateItems(
         items: List<com.aftab234.yakitate.data.vision.PlateEstimateItem>,
         mealSlot: MealSlot,
-        asMensaTray: Boolean = false
+        asMensaTray: Boolean = false,
+        groupTitle: String? = null
     ) {
         viewModelScope.launch {
             val dateIso = _selectedDate.value.toString()
             val loggedItems = items.filter { it.estimatedGrams > 0.0 }
             val origin = if (asMensaTray) "MENSA_TRAY" else "PLATE_AI"
+            val groupId = if (loggedItems.size > 1) {
+                "grp_${java.util.UUID.randomUUID().toString().take(8)}"
+            } else {
+                null
+            }
+            val effectiveGroupTitle = if (groupId != null) {
+                groupTitle?.trim()?.takeIf { it.isNotBlank() } ?: loggedItems.first().name
+            } else {
+                null
+            }
             loggedItems.forEach { item ->
                 repository.insertDirectLog(
                     FoodLogEntity(
@@ -550,9 +561,13 @@ class YakitateViewModel(
                         carbs = item.totalCarbs,
                         fat = item.totalFat,
                         fiber = item.totalFiber,
+                        sugars = item.totalSugars,
+                        saturatedFat = item.totalSaturatedFat,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
-                        entryOrigin = origin
+                        entryOrigin = origin,
+                        mealGroupId = groupId,
+                        mealGroupTitle = effectiveGroupTitle
                     )
                 )
             }
@@ -587,12 +602,23 @@ class YakitateViewModel(
     fun logDescribedMealItems(
         items: List<com.aftab234.yakitate.data.vision.PlateEstimateItem>,
         mealSlot: MealSlot,
-        asMensaTray: Boolean = false
+        asMensaTray: Boolean = false,
+        groupTitle: String? = null
     ) {
         viewModelScope.launch {
             val dateIso = _selectedDate.value.toString()
             val loggedItems = items.filter { it.estimatedGrams > 0.0 }
             val origin = if (asMensaTray) "MENSA_TRAY" else "AI_DESCRIBE"
+            val groupId = if (loggedItems.size > 1) {
+                "grp_${java.util.UUID.randomUUID().toString().take(8)}"
+            } else {
+                null
+            }
+            val effectiveGroupTitle = if (groupId != null) {
+                groupTitle?.trim()?.takeIf { it.isNotBlank() } ?: loggedItems.first().name
+            } else {
+                null
+            }
             loggedItems.forEach { item ->
                 repository.insertDirectLog(
                     FoodLogEntity(
@@ -606,9 +632,13 @@ class YakitateViewModel(
                         carbs = item.totalCarbs,
                         fat = item.totalFat,
                         fiber = item.totalFiber,
+                        sugars = item.totalSugars,
+                        saturatedFat = item.totalSaturatedFat,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
-                        entryOrigin = origin
+                        entryOrigin = origin,
+                        mealGroupId = groupId,
+                        mealGroupTitle = effectiveGroupTitle
                     )
                 )
             }
@@ -673,6 +703,13 @@ class YakitateViewModel(
     fun deleteLog(log: FoodLogEntity) {
         viewModelScope.launch {
             repository.deleteLog(log)
+        }
+    }
+
+    fun deleteLogGroup(logs: List<FoodLogEntity>) {
+        if (logs.isEmpty()) return
+        viewModelScope.launch {
+            repository.deleteLogGroup(logs)
         }
     }
 
@@ -1007,6 +1044,15 @@ class YakitateViewModel(
             repository.copyFoodLogToDate(log, targetDateIso = todayIso)
             val slot = MealSlot.entries.firstOrNull { it.name.equals(log.mealSlot, ignoreCase = true) } ?: MealSlot.SNACK
             _statusBanner.value = "Copied ${log.name} to Today (${slot.label})"
+            checkMealCelebrationsIfToday()
+        }
+    }
+
+    fun copyLogGroupToToday(logs: List<FoodLogEntity>, groupTitle: String?) {
+        if (logs.isEmpty()) return
+        viewModelScope.launch {
+            repository.copyLogGroupToToday(logs, groupTitle)
+            _statusBanner.value = "Copied ${groupTitle ?: "${logs.size} items"} to Today"
             checkMealCelebrationsIfToday()
         }
     }

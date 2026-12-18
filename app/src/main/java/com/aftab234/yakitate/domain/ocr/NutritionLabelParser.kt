@@ -19,15 +19,23 @@ object NutritionLabelParser {
     private val kjRegex = Regex("""(\d+(?:[.,]\d+)?)\s*k\s*j\b""", RegexOption.IGNORE_CASE)
     private val kcalRegex = Regex("""(\d+(?:[.,]\d+)?)\s*k\s*cal\b""", RegexOption.IGNORE_CASE)
     private val servingGramsRegex = Regex(
-        """(?:porzione|serving|pz|pezz[io]?|biscotto|fetta|barretta|portion|pack|confezion[ei]|busta|lattina|bottiglia|cup|bar|unit)[^0-9]{0,20}(\d+(?:[.,]\d+)?)\s*(g|ml)\b""",
+        """(?:porzion[ei](?:\s+da)?|singola\s+porzione|monoporzione|serving(?:\s+size)?|portion(?:\s+size)?|pz|pezz[io]?|biscotto|fetta|barretta|cup|bar|unit)[^0-9]{0,20}(\d+(?:[.,]\d+)?)\s*(g|ml)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val explicitUsServingRegex = Regex(
+        """(?:serving\s+size|portion\s+size)[^0-9]{0,20}(\d+(?:[.,]\d+)?)\s*(g|ml)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val packWeightServingRegex = Regex(
+        """(?:peso\s+nett?o|vasetto|pack|confezion[ei]|busta|lattina|bottiglia)[^0-9]{0,20}(\d+(?:[.,]\d+)?)\s*(g|ml)\b""",
         RegexOption.IGNORE_CASE
     )
     private val perBasisRegex = Regex(
         """\b(?:per|valori\s+per|for|every|par)\s+(?:un[ao]?\s+|1\s+)?(?:[a-zà-ù]+\s+)?(?:\(\s*)?(\d+(?:[.,]\d+)?)\s*(g|ml)\b""",
         RegexOption.IGNORE_CASE
     )
-    private val standaloneBasisHeaderRegex = Regex(
-        """^\(?\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\s*\)?$""",
+    private val per100HeaderRegex = Regex(
+        """\b(?:100\s*(?:g(?:r)?|ml)|per\s+100)\b""",
         RegexOption.IGNORE_CASE
     )
     private val parenGramsRegex = Regex("""\(\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\s*\)""", RegexOption.IGNORE_CASE)
@@ -69,10 +77,11 @@ object NutritionLabelParser {
         var col100gX: Float? = null
         var col100gUnit = "g"
         var colServingX: Float? = null
+        var explicitPerBasisGrams: Double? = null
+        var explicitPerBasisUnit = "g"
         var servingSizeGrams: Double? = null
-        var servingUnit = "g"
 
-        for (row in rows.take(10)) {
+        for (row in rows.take(12)) {
             val joined = row.fullText.lowercase()
             val isNutrientRow = isEnergyRow(joined) || isFatRow(joined) || isCarbsRow(joined) ||
                 isFiberRow(joined) || isProteinRow(joined) || findMatchingNutrientSpec(joined) != null
@@ -84,26 +93,59 @@ object NutritionLabelParser {
                     val parsed = parseDecimal(m.groupValues[1])
                     if (parsed != null && parsed in 1.0..2000.0 && abs(parsed - 100.0) > 0.01) {
                         servingSizeGrams = parsed
-                        servingUnit = m.groupValues[2].lowercase()
                     }
                 }
             }
             if (servingSizeGrams == null) {
+                packWeightServingRegex.find(joined)?.let { m ->
+                    val parsed = parseDecimal(m.groupValues[1])
+                    if (parsed != null && parsed in 10.0..400.0 && abs(parsed - 100.0) > 0.01) {
+                        servingSizeGrams = parsed
+                    }
+                }
+            }
+            if (explicitPerBasisGrams == null) {
+                explicitUsServingRegex.find(joined)?.let { m ->
+                    val parsed = parseDecimal(m.groupValues[1])
+                    if (parsed != null && parsed in 1.0..2000.0 && abs(parsed - 100.0) > 0.01) {
+                        explicitPerBasisGrams = parsed
+                        explicitPerBasisUnit = m.groupValues[2].lowercase()
+                    }
+                }
+            }
+            if (explicitPerBasisGrams == null || servingSizeGrams == null) {
                 perBasisRegex.findAll(joined).forEach { m ->
                     val parsed = parseDecimal(m.groupValues[1])
-                    if (parsed != null && parsed in 1.0..2000.0 && abs(parsed - 100.0) > 0.01 && servingSizeGrams == null) {
-                        servingSizeGrams = parsed
-                        servingUnit = m.groupValues[2].lowercase()
+                    if (parsed != null && parsed in 1.0..2000.0 && abs(parsed - 100.0) > 0.01) {
+                        if (explicitPerBasisGrams == null) {
+                            explicitPerBasisGrams = parsed
+                            explicitPerBasisUnit = m.groupValues[2].lowercase()
+                        }
+                        if (servingSizeGrams == null) {
+                            servingSizeGrams = parsed
+                        }
                     }
                 }
             }
             for (i in sorted.indices) {
-                val window = sorted.drop(i).take(3).joinToString(" ") { it.text }.lowercase()
-                if (col100gX == null && (window.contains("100g") || window.contains("100 g") ||
-                            window.contains("100ml") || window.contains("100 ml"))
-                ) {
+                val windowRaw = sorted.drop(i).take(3).joinToString(" ") { it.text }.lowercase()
+                val window = windowRaw
+                    .replace("1oo", "100")
+                    .replace("1o0", "100")
+                    .replace("10o", "100")
+                    .replace("l00", "100")
+                    .replace("i00", "100")
+                if (col100gX == null && per100HeaderRegex.containsMatchIn(window)) {
                     col100gX = sorted.drop(i).take(3)
-                        .firstOrNull { it.text.contains("100") }
+                        .firstOrNull {
+                            val norm = it.text.lowercase()
+                                .replace("1oo", "100")
+                                .replace("1o0", "100")
+                                .replace("10o", "100")
+                                .replace("l00", "100")
+                                .replace("i00", "100")
+                            norm.contains("100")
+                        }
                         ?.centerX
                         ?: sorted[i].centerX
                     if (window.contains("100ml") || window.contains("100 ml")) {
@@ -114,40 +156,32 @@ object NutritionLabelParser {
 
                 // Match "per 60g", "per porzione (60g)", "serving (60g)", etc.
                 val twoOrThree = sorted.drop(i).take(3).joinToString(" ").lowercase()
-                val twoWords = sorted.drop(i).take(2).joinToString(" ").lowercase()
                 val perMatch = perBasisRegex.find(twoOrThree)
                 if (perMatch != null) {
                     val v = parseDecimal(perMatch.groupValues[1])
                     if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
                         if (colServingX == null) colServingX = sorted.drop(i).take(3).last().centerX
+                        if (explicitPerBasisGrams == null) {
+                            explicitPerBasisGrams = v
+                            explicitPerBasisUnit = perMatch.groupValues[2].lowercase()
+                        }
                         if (servingSizeGrams == null) {
                             servingSizeGrams = v
-                            servingUnit = perMatch.groupValues[2].lowercase()
-                        }
-                    }
-                } else {
-                    val standaloneMatch = standaloneBasisHeaderRegex.find(twoWords)
-                        ?: standaloneBasisHeaderRegex.find(sorted[i].text.trim().lowercase())
-                    if (standaloneMatch != null) {
-                        val v = parseDecimal(standaloneMatch.groupValues[1])
-                        if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
-                            if (colServingX == null) colServingX = sorted[i].centerX
-                            if (servingSizeGrams == null) {
-                                servingSizeGrams = v
-                                servingUnit = standaloneMatch.groupValues[2].lowercase()
-                            }
                         }
                     }
                 }
 
                 if (window.contains("porzion") || window.contains("serving") || window.contains("portion")) {
                     if (colServingX == null) colServingX = sorted[i].centerX
-                    if (servingSizeGrams == null) {
-                        parenGramsRegex.find(window)?.let { m ->
-                            val v = parseDecimal(m.groupValues[1])
-                            if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
+                    parenGramsRegex.find(window)?.let { m ->
+                        val v = parseDecimal(m.groupValues[1])
+                        if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
+                            if (explicitPerBasisGrams == null) {
+                                explicitPerBasisGrams = v
+                                explicitPerBasisUnit = m.groupValues[2].lowercase()
+                            }
+                            if (servingSizeGrams == null) {
                                 servingSizeGrams = v
-                                servingUnit = m.groupValues[2].lowercase()
                             }
                         }
                     }
@@ -155,15 +189,73 @@ object NutritionLabelParser {
             }
         }
 
-        if (servingSizeGrams == null) {
+        if (explicitPerBasisGrams == null || servingSizeGrams == null) {
             for (line in rawLines) {
-                val m = servingGramsRegex.find(line) ?: perBasisRegex.find(line)
-                val v = m?.groupValues?.getOrNull(1)?.let(::parseDecimal)
-                if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
-                    servingSizeGrams = v
-                    servingUnit = m.groupValues[2].lowercase()
-                    break
+                perBasisRegex.find(line)?.let { m ->
+                    val v = parseDecimal(m.groupValues[1])
+                    if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
+                        if (explicitPerBasisGrams == null) {
+                            explicitPerBasisGrams = v
+                            explicitPerBasisUnit = m.groupValues[2].lowercase()
+                        }
+                        if (servingSizeGrams == null) {
+                            servingSizeGrams = v
+                        }
+                    }
                 }
+                if (explicitPerBasisGrams == null) {
+                    explicitUsServingRegex.find(line)?.let { m ->
+                        val v = parseDecimal(m.groupValues[1])
+                        if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
+                            explicitPerBasisGrams = v
+                            explicitPerBasisUnit = m.groupValues[2].lowercase()
+                        }
+                    }
+                }
+                if (servingSizeGrams == null) {
+                    servingGramsRegex.find(line)?.let { m ->
+                        val v = parseDecimal(m.groupValues[1])
+                        if (v != null && v in 1.0..2000.0 && abs(v - 100.0) > 0.01) {
+                            servingSizeGrams = v
+                        }
+                    }
+                }
+                if (servingSizeGrams == null) {
+                    packWeightServingRegex.find(line)?.let { m ->
+                        val v = parseDecimal(m.groupValues[1])
+                        if (v != null && v in 10.0..400.0 && abs(v - 100.0) > 0.01) {
+                            servingSizeGrams = v
+                        }
+                    }
+                }
+            }
+        }
+
+        // If we identified a 100g/ml column and macro rows contain a 2nd column without an explicit serving weight,
+        // infer the serving size from the 2-column ratio (e.g. "Carbs 50g | 30g" -> 60g serving).
+        if (servingSizeGrams == null && col100gX != null) {
+            val ratios = mutableListOf<Double>()
+            for (row in rows) {
+                val lineLower = row.fullText.lowercase()
+                if (!(isFatRow(lineLower) || isCarbsRow(lineLower) || isProteinRow(lineLower))) continue
+                val tokens = extractNumericTokens(row).filter { it.value in 0.1..100.0 }
+                if (tokens.size < 2) continue
+                val t100 = tokens.minByOrNull { abs(it.centerX - col100gX) } ?: continue
+                if (t100.value < 1.5) continue
+                val otherTokens = tokens.filter { it !== t100 }
+                val tServ = if (colServingX != null) {
+                    otherTokens.minByOrNull { abs(it.centerX - colServingX) }
+                } else {
+                    otherTokens.firstOrNull { abs(it.centerX - col100gX) > 35f }
+                } ?: continue
+                val estServing = kotlin.math.round((tServ.value / t100.value) * 100.0)
+                if (estServing in 5.0..500.0 && abs(estServing - 100.0) > 2.0) {
+                    ratios.add(estServing)
+                }
+            }
+            if (ratios.size >= 2 || (colServingX != null && ratios.isNotEmpty())) {
+                val sortedRatios = ratios.sorted()
+                servingSizeGrams = sortedRatios[sortedRatios.size / 2]
             }
         }
 
@@ -257,15 +349,15 @@ object NutritionLabelParser {
 
         val detectedBasisGrams = if (
             col100gX == null &&
-            servingSizeGrams != null &&
-            servingSizeGrams!! > 0.0 &&
-            abs(servingSizeGrams!! - 100.0) > 0.01
+            explicitPerBasisGrams != null &&
+            explicitPerBasisGrams!! > 0.0 &&
+            abs(explicitPerBasisGrams!! - 100.0) > 0.01
         ) {
-            servingSizeGrams!!
+            explicitPerBasisGrams!!
         } else {
             100.0
         }
-        val basisUnit = if (col100gX != null) col100gUnit else servingUnit
+        val basisUnit = if (col100gX != null) col100gUnit else explicitPerBasisUnit
         val scaleTo100g = 100.0 / detectedBasisGrams
         fun scaleOpt(v: Double?): Double? = v?.let { if (detectedBasisGrams != 100.0) it * scaleTo100g else it }
 

@@ -154,6 +154,8 @@ fun SettingsScreen(
     var fiberStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fiberTarget.toString()) }
     var waterStr by remember(dailyGoal) { mutableStateOf(dailyGoal.waterTargetMl.toString()) }
     var fastingStr by remember(dailyGoal) { mutableStateOf(dailyGoal.fastingTargetHours.toString()) }
+    var activeBurnStr by remember(dailyGoal) { mutableStateOf(dailyGoal.activeBurnTargetKcal.toString()) }
+    var dailyStepsStr by remember(dailyGoal) { mutableStateOf(dailyGoal.dailyStepsTarget.toString()) }
     var targetWeightStr by remember(dailyGoal) { mutableStateOf(dailyGoal.targetWeightKg?.toString() ?: "") }
     var mascotNameDraft by remember(mascotName) { mutableStateOf(mascotName) }
     var showTargetCalculator by remember { mutableStateOf(false) }
@@ -461,6 +463,24 @@ fun SettingsScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
+                            value = activeBurnStr,
+                            onValueChange = { activeBurnStr = it },
+                            label = { Text(if (s.isItalian) "Obiettivo Attivo (kcal)" else "Burn Goal (kcal)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = dailyStepsStr,
+                            onValueChange = { dailyStepsStr = it },
+                            label = { Text(if (s.isItalian) "Obiettivo Passi" else "Steps Goal") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
                             value = fastingStr,
                             onValueChange = { fastingStr = it },
                             label = { Text(if (s.isItalian) "Digiuno (ore)" else "Fast Goal (hrs)") },
@@ -493,6 +513,8 @@ fun SettingsScreen(
                                         fiberTarget = fiberStr.toIntOrNull() ?: dailyGoal.fiberTarget,
                                         waterTargetMl = waterStr.toIntOrNull() ?: dailyGoal.waterTargetMl,
                                         fastingTargetHours = fastingStr.toIntOrNull()?.coerceIn(8, 36) ?: dailyGoal.fastingTargetHours,
+                                        activeBurnTargetKcal = activeBurnStr.toIntOrNull()?.coerceIn(50, 3000) ?: dailyGoal.activeBurnTargetKcal,
+                                        dailyStepsTarget = dailyStepsStr.toIntOrNull()?.coerceIn(1000, 50000) ?: dailyGoal.dailyStepsTarget,
                                         targetWeightKg = targetWeightStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 }
                                     )
                                 )

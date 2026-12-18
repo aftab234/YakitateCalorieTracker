@@ -67,7 +67,9 @@ data class CalculatedTargets(
     val goalBmi: Double,
     val estimatedWeeksToGoal: Int?,
     val direction: GoalDirection,
-    val hitSafetyFloor: Boolean
+    val hitSafetyFloor: Boolean,
+    val activeBurnTargetKcal: Int = 400,
+    val dailyStepsTarget: Int = 8000
 )
 
 /**
@@ -175,6 +177,24 @@ object NutritionTargetCalculator {
         val currentBmi = round((input.currentWeightKg / heightM.pow(2)) * 10.0) / 10.0
         val goalBmi = round((input.goalWeightKg / heightM.pow(2)) * 10.0) / 10.0
 
+        // WHO / ACSM guidelines: ~250-350 kcal/d active burn for general health, 450-600+ kcal/d for fat loss/active
+        val baseBurnKcal = when (input.activityLevel) {
+            ActivityLevel.SEDENTARY -> 250
+            ActivityLevel.LIGHT -> 350
+            ActivityLevel.MODERATE -> 450
+            ActivityLevel.VERY_ACTIVE -> 600
+            ActivityLevel.ATHLETE -> 750
+        }
+        val activeBurnTargetKcal = (baseBurnKcal + if (direction == GoalDirection.LOSE) 50 else 0)
+            .coerceIn(200, 900)
+        val dailyStepsTarget = when (input.activityLevel) {
+            ActivityLevel.SEDENTARY -> 6000
+            ActivityLevel.LIGHT -> 7500
+            ActivityLevel.MODERATE -> 9000
+            ActivityLevel.VERY_ACTIVE -> 11000
+            ActivityLevel.ATHLETE -> 13000
+        }
+
         return CalculatedTargets(
             bmrKcal = bmrKcal,
             tdeeKcal = tdeeKcal,
@@ -188,7 +208,9 @@ object NutritionTargetCalculator {
             goalBmi = goalBmi,
             estimatedWeeksToGoal = estimatedWeeksToGoal,
             direction = direction,
-            hitSafetyFloor = hitSafetyFloor
+            hitSafetyFloor = hitSafetyFloor,
+            activeBurnTargetKcal = activeBurnTargetKcal,
+            dailyStepsTarget = dailyStepsTarget
         )
     }
 }

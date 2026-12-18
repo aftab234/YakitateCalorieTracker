@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -85,7 +86,7 @@ fun PlateResultDialog(
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     dialogTitle: String? = null,
     onDismiss: () -> Unit,
-    onConfirmLog: (List<PlateEstimateItem>, MealSlot, Boolean) -> Unit
+    onConfirmLog: (List<PlateEstimateItem>, MealSlot, Boolean, String?) -> Unit
 ) {
     val s = LocalAppStrings.current
     val items = remember(result) { mutableStateListOf<PlateEstimateItem>().apply { addAll(result.items) } }
@@ -93,6 +94,13 @@ fun PlateResultDialog(
     var extrapolatingIndex by remember { mutableStateOf<Int?>(null) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     var asMensaTray by remember { mutableStateOf(false) }
+    var mealGroupTitle by remember(result) {
+        mutableStateOf(
+            result.userNote.trim().takeIf { it.isNotBlank() }?.take(40)
+                ?: result.items.firstOrNull()?.name?.take(36)
+                ?: "AI Meal"
+        )
+    }
     var dismissedDishGuess by remember(result) { mutableStateOf(false) }
 
     val dishGuesses = remember(items.toList(), referenceFoods, recipes) {
@@ -151,11 +159,27 @@ fun PlateResultDialog(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    val totalSug = items.sumOf { it.totalSugars }
+                    val totalSat = items.sumOf { it.totalSaturatedFat }
+                    val extraTotals = buildString {
+                        if (totalSug > 0.0) append(" • Sug ${String.format("%.1f", totalSug)}g")
+                        if (totalSat > 0.0) append(" • Sat ${String.format("%.1f", totalSat)}g")
+                    }
                     Text(
-                        "Total: $totalKcal kcal  •  P ${totalP}g  C ${totalC}g  F ${totalF}g",
+                        "Total: $totalKcal kcal  •  P ${totalP}g  C ${totalC}g  F ${totalF}g$extraTotals",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(10.dp)
+                    )
+                }
+
+                if (items.size > 1) {
+                    OutlinedTextField(
+                        value = mealGroupTitle,
+                        onValueChange = { mealGroupTitle = it },
+                        label = { Text(if (s.isItalian) "Nome gruppo pasto" else "Meal group name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
@@ -336,6 +360,8 @@ fun PlateResultDialog(
                                     Text(item.name, fontWeight = FontWeight.SemiBold)
                                     val extraPart = buildString {
                                         if (item.totalFiber > 0.0) append(" • Fib ${String.format("%.1f", item.totalFiber)}g")
+                                        if (item.totalSugars > 0.0) append(" • Sug ${String.format("%.1f", item.totalSugars)}g")
+                                        if (item.totalSaturatedFat > 0.0) append(" • Sat ${String.format("%.1f", item.totalSaturatedFat)}g")
                                         if (item.totalSodiumMg > 0.0) append(" • Na ${item.totalSodiumMg.roundToInt()}mg")
                                     }
                                     Text(
@@ -443,7 +469,10 @@ fun PlateResultDialog(
         confirmButton = {
             Button(
                 enabled = items.isNotEmpty(),
-                onClick = { onConfirmLog(items.toList(), mealSlot, asMensaTray) }
+                onClick = {
+                    val groupName = if (items.size > 1) mealGroupTitle.trim().takeIf { it.isNotBlank() } else null
+                    onConfirmLog(items.toList(), mealSlot, asMensaTray, groupName)
+                }
             ) {
                 Text("${s.logKcalPrefix} $totalKcal kcal")
             }

@@ -271,6 +271,12 @@ fun TargetCalculatorDialog(
                                 MetricChip(
                                     label = if (s.isItalian) "Acqua ${calculated.waterMl}ml" else "Water ${calculated.waterMl}ml"
                                 )
+                                MetricChip(
+                                    label = if (s.isItalian) "Attività ${calculated.activeBurnTargetKcal} kcal" else "Burn ${calculated.activeBurnTargetKcal} kcal"
+                                )
+                                MetricChip(
+                                    label = if (s.isItalian) "Passi ${calculated.dailyStepsTarget}" else "Steps ${calculated.dailyStepsTarget}"
+                                )
                             }
                             if (calculated.hitSafetyFloor) {
                                 Text(
@@ -313,6 +319,8 @@ fun TargetCalculatorDialog(
                             fatTarget = targets.fatG,
                             fiberTarget = targets.fiberG,
                             waterTargetMl = targets.waterMl,
+                            activeBurnTargetKcal = targets.activeBurnTargetKcal,
+                            dailyStepsTarget = targets.dailyStepsTarget,
                             targetWeightKg = goalKg
                         )
                     )

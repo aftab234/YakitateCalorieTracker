@@ -39,6 +39,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -170,6 +171,7 @@ fun ProgressInsightsDialog(
                             workouts = recentWorkouts,
                             dailySteps = dailySteps,
                             dailyActiveKcal = dailyActiveKcal,
+                            goal = goal,
                             hcConnected = hcConnected,
                             onOpenLogWorkout = onOpenLogWorkout,
                             onDeleteWorkout = onDeleteWorkout,
@@ -430,25 +432,49 @@ private fun ActivityTabContent(
     workouts: List<WorkoutLogEntity>,
     dailySteps: Long,
     dailyActiveKcal: Double,
+    goal: DailyGoalEntity,
     hcConnected: Boolean,
     onOpenLogWorkout: () -> Unit,
     onDeleteWorkout: (WorkoutLogEntity) -> Unit,
     onSyncHealthConnect: () -> Unit
 ) {
     val s = LocalAppStrings.current
+    val burnTarget = goal.activeBurnTargetKcal.coerceAtLeast(1)
+    val burnRemaining = (burnTarget - dailyActiveKcal.roundToInt()).coerceAtLeast(0)
+    val stepsTarget = goal.dailyStepsTarget.coerceAtLeast(1)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         MetricBox(
-            label = if (s.isItalian) "Passi Oggi" else "Today Steps",
+            label = if (s.isItalian) "Passi (${stepsTarget} ob.)" else "Steps (${stepsTarget} goal)",
             value = dailySteps.toString(),
             modifier = Modifier.weight(1f)
         )
         MetricBox(
-            label = if (s.isItalian) "Attive Oggi" else "Active Today",
-            value = "${dailyActiveKcal.roundToInt()} kcal",
+            label = if (s.isItalian) "Attive / Mancano" else "Burned / Left",
+            value = "${dailyActiveKcal.roundToInt()} / $burnTarget kcal",
             modifier = Modifier.weight(1f)
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LinearProgressIndicator(
+            progress = { (dailyActiveKcal.toFloat() / burnTarget.toFloat()).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            if (burnRemaining > 0) {
+                if (s.isItalian) {
+                    "Mancano $burnRemaining kcal attive all'obiettivo ($burnTarget kcal)"
+                } else {
+                    "$burnRemaining active kcal left to burn (goal $burnTarget kcal)"
+                }
+            } else {
+                if (s.isItalian) "Obiettivo attivo raggiunto ($burnTarget kcal)!" else "Daily burn goal reached ($burnTarget kcal)!"
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold
         )
     }
 

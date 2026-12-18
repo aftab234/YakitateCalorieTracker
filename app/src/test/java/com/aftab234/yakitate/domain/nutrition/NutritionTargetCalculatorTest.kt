@@ -196,4 +196,33 @@ class NutritionTargetCalculatorTest {
         assertNull(NutritionTargetCalculator.calculateOrNull(valid.copy(currentWeightKg = 20.0)))
         assertNull(NutritionTargetCalculator.calculateOrNull(valid.copy(goalWeightKg = 400.0)))
     }
+
+    @Test
+    fun activeBurnAndStepTargetsScaleWithActivityAndFatLossGoal() {
+        fun calc(level: ActivityLevel, goalKg: Double) = NutritionTargetCalculator.calculateOrNull(
+            TargetCalculatorInput(
+                sex = BiologicalSex.FEMALE,
+                ageYears = 30,
+                heightCm = 165.0,
+                currentWeightKg = 70.0,
+                goalWeightKg = goalKg,
+                activityLevel = level,
+                pace = GoalPace.STEADY,
+                macroStyle = MacroStyle.BALANCED
+            )
+        )!!
+
+        val sedentaryMaintain = calc(ActivityLevel.SEDENTARY, 70.0)
+        assertEquals(250, sedentaryMaintain.activeBurnTargetKcal)
+        assertEquals(6000, sedentaryMaintain.dailyStepsTarget)
+
+        val moderateLose = calc(ActivityLevel.MODERATE, 62.0)
+        assertEquals(GoalDirection.LOSE, moderateLose.direction)
+        assertEquals(500, moderateLose.activeBurnTargetKcal)
+        assertEquals(9000, moderateLose.dailyStepsTarget)
+
+        val burns = ActivityLevel.entries.map { calc(it, 70.0).activeBurnTargetKcal }
+        assertEquals(burns.sorted(), burns)
+        assertTrue(burns.all { it in 200..900 })
+    }
 }

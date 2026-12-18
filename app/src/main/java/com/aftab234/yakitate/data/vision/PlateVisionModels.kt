@@ -109,7 +109,9 @@ data class PlateEstimateItem(
     val carbsPer100g: Double,
     val fatPer100g: Double,
     val fiberPer100g: Double = 0.0,
-    val sodiumMgPer100g: Double = 0.0
+    val sodiumMgPer100g: Double = 0.0,
+    val sugarsPer100g: Double = 0.0,
+    val saturatedFatPer100g: Double = 0.0
 ) {
     val totalKcal: Double get() = kcalPer100g * estimatedGrams / 100.0
     val totalProtein: Double get() = proteinPer100g * estimatedGrams / 100.0
@@ -117,6 +119,8 @@ data class PlateEstimateItem(
     val totalFat: Double get() = fatPer100g * estimatedGrams / 100.0
     val totalFiber: Double get() = fiberPer100g * estimatedGrams / 100.0
     val totalSodiumMg: Double get() = sodiumMgPer100g * estimatedGrams / 100.0
+    val totalSugars: Double get() = sugarsPer100g * estimatedGrams / 100.0
+    val totalSaturatedFat: Double get() = saturatedFatPer100g * estimatedGrams / 100.0
 }
 
 data class PlateVisionResult(

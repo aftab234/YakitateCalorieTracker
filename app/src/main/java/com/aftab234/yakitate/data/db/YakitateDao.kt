@@ -110,6 +110,9 @@ interface YakitateDao {
     @Delete
     suspend fun deleteLog(log: FoodLogEntity)
 
+    @Delete
+    suspend fun deleteLogs(logs: List<FoodLogEntity>)
+
     // Recipes
     @Transaction
     @Query("SELECT * FROM recipes ORDER BY updatedAtEpochMs DESC")

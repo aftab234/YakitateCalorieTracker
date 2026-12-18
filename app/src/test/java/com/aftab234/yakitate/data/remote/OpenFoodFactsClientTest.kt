@@ -151,4 +151,66 @@ class OpenFoodFactsClientTest {
         assertEquals(52.0, food.carbsPer100g, 0.01)
         assertEquals(18.0, food.fatPer100g, 0.01)
     }
+
+    private fun productBody(extraFields: String): String = """
+        {
+          "status": 1,
+          "product": {
+            "product_name": "Test Product",
+            "brands": "TestBrand",
+            $extraFields
+            "nutriments": {
+              "energy-kcal_100g": 480,
+              "proteins_100g": 7.0,
+              "carbohydrates_100g": 62.0,
+              "fat_100g": 22.0
+            }
+          }
+        }
+    """.trimIndent()
+
+    private fun clientFor(server: MockWebServer) = OpenFoodFactsClient(
+        httpClient = OkHttpClient(),
+        baseUrl = server.url("/").toString().trimEnd('/')
+    )
+
+    @Test
+    fun multipackQuantityUsesOnePieceAsDefaultServing() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(productBody(""""quantity": "6 x 35 g",""")))
+
+        val food = clientFor(server).fetchProduct("8001234567891").getOrNull()
+        assertNotNull(food)
+        assertEquals(35.0, food!!.servingSizeGrams, 0.01)
+        assertEquals("1 × 35 g", food.servingLabel)
+        // Per-100g values must not be rescaled by a pack-derived serving.
+        assertEquals(480.0, food.kcalPer100g, 0.01)
+        assertEquals(22.0, food.fatPer100g, 0.01)
+    }
+
+    @Test
+    fun singleServePackQuantityBecomesDefaultServing() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody(productBody(""""product_quantity": 125, "quantity": "125 g","""))
+        )
+
+        val food = clientFor(server).fetchProduct("8001234567892").getOrNull()
+        assertNotNull(food)
+        assertEquals(125.0, food!!.servingSizeGrams, 0.01)
+        assertEquals("125 g", food.servingLabel)
+        assertEquals(480.0, food.kcalPer100g, 0.01)
+    }
+
+    @Test
+    fun bulkPackKeeps100gDefaultServing() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody(productBody(""""product_quantity": 1000, "quantity": "1 kg","""))
+        )
+
+        val food = clientFor(server).fetchProduct("8001234567893").getOrNull()
+        assertNotNull(food)
+        assertEquals(100.0, food!!.servingSizeGrams, 0.01)
+        assertEquals(480.0, food.kcalPer100g, 0.01)
+    }
 }

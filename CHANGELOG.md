@@ -4,6 +4,24 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.0` — Grouped AI Meals, Burn & Step Goals, Fractional Portions, Log Times & Label OCR / AI Fixes (`Room v6`)
+- **Grouped AI Meals (`Room v6`, `MIGRATION_5_6`, `DiaryScreen`, `PlateResultSheet`, `FoodRepository`):** Multi-item **Plate AI** and **Describe AI** results are now logged as one collapsible meal card (editable group name, item count, log time, combined kcal + P/C/F) with **Copy Group to Today** and **Delete Group**; tap to expand and edit or delete individual items. Every item is still a normal log row, so totals, exports, Trends and Health Connect sync are unchanged.
+- **Daily Burn & Step Goals (`NutritionTargetCalculator`, `TargetCalculatorDialog`, `SettingsScreen`, `DiaryScreen`, `ProgressInsightsDialog`):** New **active burn** (`activeBurnTargetKcal`) and **daily steps** (`dailyStepsTarget`) targets based on WHO / ACSM activity guidance (sedentary ~250 kcal → athlete ~750 kcal, +50 kcal when losing weight), editable in Settings. Diary **Activity & Workouts** and **Insights → Activity** show `burned / goal`, **"X kcal left to burn"** (or **Burn goal reached!**) and steps vs goal.
+- **Fractional Portions (`PortionFractionParser`, `QuickLogFoodDialog`, `DiaryScreen`):** Synced **Portions ↔ Grams** fields in Quick Log and Edit Log accept `1/2`, `1 1/2`, `½`, `0.75`, `1,5`, plus 1-tap `¼ ⅓ ½ ⅔ ¾ 1 1½ 2` chips. Quick Log shows the detected **default serving** and can save a corrected default serving for that food.
+- **Log Times on Every Entry (`DiaryScreen`):** Every Diary entry and meal group now shows its `HH:mm` log time (existing entries already stored it, so no reimport is needed), and **Edit Log** has a **Log Time (HH:mm)** field with a **Now** button.
+- **Automatic Default Serving Size (`OpenFoodFactsClient`, `NutritionLabelParser`, `LabelVerifySheet`):**
+  - Barcode: falls back to Open Food Facts `quantity` / `product_quantity` when `serving_size` is missing — multipacks (`6 x 35 g` → one `35 g` piece) and single-serve packs (`10–400 g/ml`, e.g. `125 g` yogurt, `330 ml` can) — without ever rescaling per-100g values.
+  - Label OCR: detects `Peso netto 125g`, `Net wt`, `1 vasetto (125g)`, `1 barretta = 45g`, `porzioni da 30g`, and infers the serving from the `100g` vs serving column ratio when the serving header is cropped (`400 → 240 kcal` ⇒ `60 g`).
+  - Verify Label: **Log Portion Now** follows **Serving (g)** until you edit it yourself.
+- **Fixes:**
+  - **Label OCR controls:** `Capture Label`, `Gallery`, `Manual` and `Guess Dish` are split over two rows, so `Capture Label` is no longer squeezed to zero width and `Manual` works again; the Verify sheet resets cleanly between scans.
+  - **Label OCR wrong values:** a stray gram number (pack weight, `250g`, etc.) is no longer treated as the table basis when the `100g` header is missed; only explicit `per 60g` / `per porzione (60g)` / `serving size` headers rescale values. OCR typos like `1OOg` / `100gr` still match the `100g` column.
+  - **AI Meal Estimate errors:** replies wrapped in an outer array (`[{"items":[...]}]`, Cloudflare Llama 4 Scout) and food items that also list `ingredients` are parsed instead of returning 0 items; reasoning models that leave `content` empty fall back to `message.reasoning`; `max_tokens` raised `700 → 1400`.
+  - **Sugars & saturated fat** are now requested, parsed, shown and saved for Plate AI and Describe AI items.
+  - JSON backups carry the new goal and meal-group fields (older backups still restore).
+
+---
+
 ## `v1.9.0` — Photo + Word Description Plate AI, Dual-Source Cross-Check & Ingredient → Dish Guesser
 - **Combined Photo + Text/Voice Plate AI & Dual-Source Cross-Check (`MultiProviderPlateVisionClient`, `DualSourceCrossChecker`, `ScannerScreen`, `PlateResultSheet`):**
   - Added an optional **"Describe dish in words"** field (with Voice Mic input) directly inside **Plate AI** so a single multimodal API call uses your text note for dish identity & hidden oil/ghee/ingredients and the photo for portion sizes.

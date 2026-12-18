@@ -83,52 +83,53 @@ fun LabelVerifyDialog(
     val s = LocalAppStrings.current
     val parsed = context.parsed
     val existing = context.existingFood
-    var showExtrapolateDialog by remember { mutableStateOf(false) }
+    var showExtrapolateDialog by remember(context) { mutableStateOf(false) }
 
     val initialBasis = parsed.detectedBasisGrams.takeIf { it > 0.0 } ?: 100.0
     val initialDisplayScale = initialBasis / 100.0
     val basisUnit = parsed.basisUnit.ifBlank { "g" }
     fun fmtScaled(per100: Double?): String = fmt(per100?.let { it * initialDisplayScale })
 
-    var name by remember { mutableStateOf(existing?.name ?: "") }
-    var brand by remember { mutableStateOf(existing?.brand ?: "") }
-    var barcode by remember { mutableStateOf(context.prefilledBarcode ?: existing?.barcode.orEmpty()) }
-    var basisStr by remember { mutableStateOf(fmt(initialBasis)) }
-    var kcalStr by remember { mutableStateOf(fmtScaled(parsed.kcalPer100g ?: existing?.kcalPer100g)) }
-    var proteinStr by remember { mutableStateOf(fmtScaled(parsed.proteinPer100g ?: existing?.proteinPer100g)) }
-    var carbsStr by remember { mutableStateOf(fmtScaled(parsed.carbsPer100g ?: existing?.carbsPer100g)) }
-    var fatStr by remember { mutableStateOf(fmtScaled(parsed.fatPer100g ?: existing?.fatPer100g)) }
-    var fiberStr by remember { mutableStateOf(fmtScaled(parsed.fiberPer100g ?: existing?.fiberPer100g ?: 0.0)) }
-    var sugarsStr by remember { mutableStateOf(fmtScaled(parsed.sugarsPer100g ?: existing?.sugarsPer100g ?: 0.0)) }
-    var satFatStr by remember { mutableStateOf(fmtScaled(parsed.saturatedFatPer100g ?: existing?.saturatedFatPer100g ?: 0.0)) }
+    var name by remember(context) { mutableStateOf(existing?.name ?: "") }
+    var brand by remember(context) { mutableStateOf(existing?.brand ?: "") }
+    var barcode by remember(context) { mutableStateOf(context.prefilledBarcode ?: existing?.barcode.orEmpty()) }
+    var basisStr by remember(context) { mutableStateOf(fmt(initialBasis)) }
+    var kcalStr by remember(context) { mutableStateOf(fmtScaled(parsed.kcalPer100g ?: existing?.kcalPer100g)) }
+    var proteinStr by remember(context) { mutableStateOf(fmtScaled(parsed.proteinPer100g ?: existing?.proteinPer100g)) }
+    var carbsStr by remember(context) { mutableStateOf(fmtScaled(parsed.carbsPer100g ?: existing?.carbsPer100g)) }
+    var fatStr by remember(context) { mutableStateOf(fmtScaled(parsed.fatPer100g ?: existing?.fatPer100g)) }
+    var fiberStr by remember(context) { mutableStateOf(fmtScaled(parsed.fiberPer100g ?: existing?.fiberPer100g ?: 0.0)) }
+    var sugarsStr by remember(context) { mutableStateOf(fmtScaled(parsed.sugarsPer100g ?: existing?.sugarsPer100g ?: 0.0)) }
+    var satFatStr by remember(context) { mutableStateOf(fmtScaled(parsed.saturatedFatPer100g ?: existing?.saturatedFatPer100g ?: 0.0)) }
     val initialSalt = parsed.saltPer100g ?: existing?.saltPer100g ?: 0.0
     val initialSodiumMg = parsed.sodiumMgPer100g
         ?: existing?.sodiumMgPer100g?.takeIf { it > 0.0 }
         ?: NutrientCatalog.saltGramsToSodiumMg(initialSalt)
-    var sodiumMgStr by remember { mutableStateOf(fmtScaled(initialSodiumMg)) }
-    var saltStr by remember { mutableStateOf(fmtScaled(initialSalt)) }
+    var sodiumMgStr by remember(context) { mutableStateOf(fmtScaled(initialSodiumMg)) }
+    var saltStr by remember(context) { mutableStateOf(fmtScaled(initialSalt)) }
 
-    val mergedInitialExtras = remember(existing, parsed) {
+    val mergedInitialExtras = remember(context) {
         buildMap {
             if (existing != null) putAll(NutrientCatalog.decodeNutrientMap(existing.extraNutrientsJson))
             putAll(parsed.extraNutrientsPer100g)
         }
     }
-    val extraFieldValues = remember(existing, parsed) {
+    val extraFieldValues = remember(context) {
         mutableStateMapOf<String, String>().apply {
             mergedInitialExtras.forEach { (k, v) -> put(k, fmtMicro(v * initialDisplayScale)) }
         }
     }
-    var showMicrosSection by remember { mutableStateOf(mergedInitialExtras.isNotEmpty()) }
-    var showAddMicroPicker by remember { mutableStateOf(false) }
+    var showMicrosSection by remember(context) { mutableStateOf(mergedInitialExtras.isNotEmpty()) }
+    var showAddMicroPicker by remember(context) { mutableStateOf(false) }
 
-    var servingStr by remember {
+    var servingStr by remember(context) {
         mutableStateOf(fmt(parsed.servingSizeGrams ?: existing?.servingSizeGrams ?: 100.0))
     }
-    var logGramsStr by remember {
+    var logGramsStr by remember(context) {
         mutableStateOf(fmt(parsed.servingSizeGrams ?: existing?.servingSizeGrams ?: 100.0))
     }
-    var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    var logGramsEdited by remember(context) { mutableStateOf(false) }
+    var mealSlot by remember(context) { mutableStateOf(defaultMealSlot) }
 
     val basisGrams = basisStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
     val scaleTo100g = 100.0 / basisGrams
@@ -413,7 +414,12 @@ fun LabelVerifyDialog(
                     )
                     HighlightedNumberField(
                         value = servingStr,
-                        onValueChange = { servingStr = it },
+                        onValueChange = { next ->
+                            servingStr = next
+                            if (!logGramsEdited) {
+                                logGramsStr = next
+                            }
+                        },
                         label = "Serving (g)",
                         isWarning = false,
                         modifier = Modifier.weight(1f)
@@ -566,7 +572,10 @@ fun LabelVerifyDialog(
                 Spacer(Modifier.height(2.dp))
                 HighlightedNumberField(
                     value = logGramsStr,
-                    onValueChange = { logGramsStr = it },
+                    onValueChange = { next ->
+                        logGramsEdited = true
+                        logGramsStr = next
+                    },
                     label = "Log Portion Now (g, blank to save only)",
                     isWarning = false,
                     modifier = Modifier.fillMaxWidth()

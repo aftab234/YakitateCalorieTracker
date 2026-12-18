@@ -42,7 +42,8 @@ private data class ChatChoice(
 
 @Serializable
 private data class ChatMessage(
-    val content: JsonElement? = null
+    val content: JsonElement? = null,
+    val reasoning: String? = null
 )
 
 private data class ProviderCallOutcome(
@@ -80,11 +81,11 @@ class MultiProviderPlateVisionClient(
         if (cleanNote.isNotEmpty() && !dualCrossCheck) {
             val escapedNote = cleanNote.replace("\"", "'")
             val combinedPrompt = """
-                Identify all visible foods/ingredients on this plate and estimate realistic gram weights and nutrition per 100g including fiber and sodium.
+                Identify all visible foods/ingredients on this plate and estimate realistic gram weights and nutrition per 100g including fiber, sugars, saturated fat, and sodium.
                 The user also described this meal in words: "$escapedNote".
                 Use the text description for dish identity, hidden oils/ghee/sauces, or ingredients not clearly visible, and use the photo to judge portion sizes.
                 Return ONLY valid JSON matching this exact schema without any prose:
-                {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sodium_mg_per_100g":75}]}
+                {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}
             """.trimIndent()
             return@withContext runWithFallback(configs) { model ->
                 buildRequestJson(model, combinedPrompt, dataUri)
@@ -92,9 +93,9 @@ class MultiProviderPlateVisionClient(
         }
 
         val photoOnlyPrompt = """
-            Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g including fiber and sodium.
+            Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g including fiber, sugars, saturated fat, and sodium.
             Return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sodium_mg_per_100g":75}]}
+            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}
         """.trimIndent()
         val photoResult = runWithFallback(configs) { model ->
             buildRequestJson(model, photoOnlyPrompt, dataUri)
@@ -171,10 +172,10 @@ class MultiProviderPlateVisionClient(
         }
         val escapedDesc = trimmed.replace("\"", "'")
         val prompt = """
-            Break down the following meal description into individual food items and estimate realistic gram weights and nutrition per 100g including fiber and sodium.
+            Break down the following meal description into individual food items and estimate realistic gram weights and nutrition per 100g including fiber, sugars, saturated fat, and sodium.
             Meal description: "$escapedDesc"
             Return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sodium_mg_per_100g":75}]}
+            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}
         """.trimIndent()
         return@withContext runWithFallback(configs) { model ->
             buildTextRequestJson(model, prompt)
@@ -401,7 +402,9 @@ class MultiProviderPlateVisionClient(
 
             val parsed = json.decodeFromString<ChatCompletionsResponse>(bodyStr)
             val actualModel = parsed.model?.takeIf { it.isNotBlank() } ?: model
-            val content = extractMessageText(parsed.choices.firstOrNull()?.message?.content)
+            val msg = parsed.choices.firstOrNull()?.message
+            val content = extractMessageText(msg?.content)
+                .ifBlank { msg?.reasoning?.trim().orEmpty() }
                 .takeIf { it.isNotBlank() }
                 ?: error("Empty model response (model=$actualModel)")
             return actualModel to content
@@ -514,7 +517,9 @@ class MultiProviderPlateVisionClient(
 
             val parsed = json.decodeFromString<ChatCompletionsResponse>(bodyStr)
             val actualModel = parsed.model?.takeIf { it.isNotBlank() } ?: model
-            val content = extractMessageText(parsed.choices.firstOrNull()?.message?.content)
+            val msg = parsed.choices.firstOrNull()?.message
+            val content = extractMessageText(msg?.content)
+                .ifBlank { msg?.reasoning?.trim().orEmpty() }
                 .takeIf { it.isNotBlank() }
                 ?: error("Empty model response (model=$actualModel)")
 
@@ -548,22 +553,7 @@ class MultiProviderPlateVisionClient(
     internal fun parseItemsJson(rawContent: String): List<PlateEstimateItem> {
         val cleaned = extractJsonPayload(rawContent)
         val root = json.parseToJsonElement(cleaned)
-        val rawObjects: List<JsonObject> = when (root) {
-            is JsonArray -> root.mapNotNull { it as? JsonObject }
-            is JsonObject -> {
-                val arrayKeys = listOf("items", "foods", "dishes", "ingredients", "meal", "plate", "results", "food_items")
-                val lowerMap = root.entries.associate { it.key.lowercase() to it.value }
-                val matchedArray = arrayKeys.firstNotNullOfOrNull { key -> lowerMap[key] as? JsonArray }
-                when {
-                    matchedArray != null -> matchedArray.mapNotNull { it as? JsonObject }
-                    listOf("name", "food", "item", "dish", "label").any { k ->
-                        (lowerMap[k] as? JsonPrimitive)?.contentOrNull?.isNotBlank() == true
-                    } -> listOf(root)
-                    else -> emptyList()
-                }
-            }
-            else -> emptyList()
-        }
+        val rawObjects = extractObjectList(root)
 
         return rawObjects.mapNotNull { obj ->
             val fields = obj.entries.associate { it.key.lowercase() to it.value }
@@ -629,6 +619,22 @@ class MultiProviderPlateVisionClient(
                 else -> 0.0
             }
 
+            val sugars100Raw = fields.firstDouble("sugars_per_100g", "sugar_per_100g")
+            val sugarsTotal = fields.firstDouble("sugars", "sugar")
+            val sugars100 = when {
+                sugars100Raw != null && (sugars100Raw > 0.0 || sugarsTotal == null) -> sugars100Raw
+                sugarsTotal != null -> sugarsTotal * 100.0 / grams
+                else -> 0.0
+            }
+
+            val satFat100Raw = fields.firstDouble("saturated_fat_per_100g", "sat_fat_per_100g")
+            val satFatTotal = fields.firstDouble("saturated_fat", "sat_fat")
+            val satFat100 = when {
+                satFat100Raw != null && (satFat100Raw > 0.0 || satFatTotal == null) -> satFat100Raw
+                satFatTotal != null -> satFatTotal * 100.0 / grams
+                else -> 0.0
+            }
+
             PlateEstimateItem(
                 name = name,
                 estimatedGrams = grams,
@@ -637,8 +643,36 @@ class MultiProviderPlateVisionClient(
                 carbsPer100g = carbs100.coerceAtLeast(0.0),
                 fatPer100g = fat100.coerceAtLeast(0.0),
                 fiberPer100g = fiber100.coerceAtLeast(0.0),
-                sodiumMgPer100g = sodiumMg100.coerceAtLeast(0.0)
+                sodiumMgPer100g = sodiumMg100.coerceAtLeast(0.0),
+                sugarsPer100g = sugars100.coerceAtLeast(0.0),
+                saturatedFatPer100g = satFat100.coerceAtLeast(0.0)
             )
+        }
+    }
+
+    private fun extractObjectList(element: JsonElement): List<JsonObject> {
+        val wrapperKeys = listOf("items", "foods", "dishes", "ingredients", "meal", "plate", "results", "food_items")
+        val nameKeys = listOf("name", "food", "item", "dish", "label")
+        val foodNumberKeys = listOf(
+            "estimated_grams", "grams", "weight_g", "portion_g", "kcal_per_100g", "calories_per_100g", "kcal", "calories"
+        )
+        return when (element) {
+            is JsonArray -> element.flatMap { extractObjectList(it) }
+            is JsonObject -> {
+                val lowerMap = element.entries.associate { it.key.lowercase() to it.value }
+                val hasName = nameKeys.any { k -> (lowerMap[k] as? JsonPrimitive)?.contentOrNull?.isNotBlank() == true }
+                // A named object with its own grams/kcal is a food item even if it also lists "ingredients".
+                val looksLikeFoodItem = hasName && foodNumberKeys.any { k -> lowerMap[k] is JsonPrimitive }
+                val wrapped = wrapperKeys.firstNotNullOfOrNull { k -> lowerMap[k] }
+                when {
+                    looksLikeFoodItem -> listOf(element)
+                    wrapped != null && (wrapped is JsonArray || wrapped is JsonObject) ->
+                        extractObjectList(wrapped).ifEmpty { if (hasName) listOf(element) else emptyList() }
+                    hasName -> listOf(element)
+                    else -> emptyList()
+                }
+            }
+            else -> emptyList()
         }
     }
 
@@ -684,7 +718,7 @@ class MultiProviderPlateVisionClient(
             {
               "model": $escapedModel,
               "temperature": 0.2,
-              "max_tokens": 700,
+              "max_tokens": 1400,
               "messages": [
                 {
                   "role": "user",
@@ -705,7 +739,7 @@ class MultiProviderPlateVisionClient(
             {
               "model": $escapedModel,
               "temperature": 0.2,
-              "max_tokens": 700,
+              "max_tokens": 1400,
               "messages": [
                 {
                   "role": "user",

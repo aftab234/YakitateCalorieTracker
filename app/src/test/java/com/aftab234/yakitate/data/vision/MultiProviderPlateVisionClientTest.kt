@@ -290,4 +290,75 @@ class MultiProviderPlateVisionClientTest {
         assertEquals("Odia Dalma", guesses.getOrThrow().first().dishName)
         assertTrue(guesses.getOrThrow().first().isAiGuess)
     }
+
+    @Test
+    fun unwrapsItemsNestedInsideOuterArrayAndParsesSugarsAndSatFat() {
+        val client = MultiProviderPlateVisionClient(base64Encoder = { "" })
+        // Cloudflare Llama 4 Scout sometimes wraps the {"items": [...]} object in an outer array.
+        val items = client.parseItemsJson(
+            "```json\n[ { \"items\": [ { \"name\": \"Biscotti\", \"estimated_grams\": 40, \"kcal_per_100g\": 450, " +
+                "\"protein_per_100g\": 8, \"carbs_per_100g\": 68, \"fat_per_100g\": 16, " +
+                "\"sugars_per_100g\": 25, \"saturated_fat_per_100g\": 7 }, " +
+                "{ \"name\": \"Milk\", \"estimated_grams\": 200, \"kcal\": 92, \"sugars\": 9.6, \"sat_fat\": 2.2 } ] } ]\n```"
+        )
+
+        assertEquals(2, items.size)
+        assertEquals("Biscotti", items[0].name)
+        assertEquals(25.0, items[0].sugarsPer100g, 0.01)
+        assertEquals(7.0, items[0].saturatedFatPer100g, 0.01)
+        assertEquals(10.0, items[0].totalSugars, 0.01)
+        assertEquals(2.8, items[0].totalSaturatedFat, 0.01)
+        // Totals-only fields are converted to per-100g.
+        assertEquals("Milk", items[1].name)
+        assertEquals(4.8, items[1].sugarsPer100g, 0.01)
+        assertEquals(1.1, items[1].saturatedFatPer100g, 0.01)
+        assertEquals(9.6, items[1].totalSugars, 0.01)
+    }
+
+    @Test
+    fun keepsFoodItemThatAlsoListsIngredients() {
+        val client = MultiProviderPlateVisionClient(base64Encoder = { "" })
+        val items = client.parseItemsJson(
+            """{"items":[{"name":"Pizza Margherita","estimated_grams":300,"kcal_per_100g":250,"protein_per_100g":11,""" +
+                """"carbs_per_100g":33,"fat_per_100g":9,"ingredients":["dough","tomato","mozzarella"]}]}"""
+        )
+
+        assertEquals(1, items.size)
+        assertEquals("Pizza Margherita", items[0].name)
+        assertEquals(300.0, items[0].estimatedGrams, 0.01)
+    }
+
+    @Test
+    fun fallsBackToReasoningTextWhenReasoningModelLeavesContentEmpty() = runBlocking {
+        val completionBody = """
+            {
+              "model": "z-ai/glm-5.3:free",
+              "choices": [
+                {
+                  "message": {
+                    "content": "",
+                    "reasoning": "The user ate toast. {\"items\":[{\"name\":\"Toast\",\"estimated_grams\":60,\"kcal_per_100g\":265,\"protein_per_100g\":9,\"carbs_per_100g\":49,\"fat_per_100g\":3.2}]}"
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completionBody))
+
+        val client = MultiProviderPlateVisionClient(
+            httpClient = OkHttpClient(),
+            endpointOverride = { cfg -> server.url("/${cfg.type.name}").toString() },
+            base64Encoder = { "" }
+        )
+        val configs = listOf(
+            ProviderConfig(type = VisionProviderType.OPENROUTER, enabled = true, apiKey = "test-key", priority = 0)
+        )
+
+        val result = client.analyzeMealDescription("2 slices of toast", configs)
+        assertTrue(result.isSuccess)
+        val parsed = result.getOrThrow()
+        assertEquals(1, parsed.items.size)
+        assertEquals("Toast", parsed.items[0].name)
+        assertEquals(60.0, parsed.items[0].estimatedGrams, 0.01)
+    }
 }

@@ -13,5 +13,7 @@ data class DailyGoalEntity(
     val fiberTarget: Int = 28,
     val waterTargetMl: Int = 2000,
     val fastingTargetHours: Int = 16,
-    val targetWeightKg: Double? = null
+    val targetWeightKg: Double? = null,
+    val activeBurnTargetKcal: Int = 400,
+    val dailyStepsTarget: Int = 8000
 )

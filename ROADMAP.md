@@ -4,6 +4,15 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.10.0`
+- **🍽️ Grouped AI Meals (`Room v6`):** Plate AI & Describe AI results logged as one expandable meal card with group name, log time, combined macros, Copy Group to Today & Delete Group.
+- **🔥 Burn & 👟 Step Goals:** WHO / ACSM-based active burn & daily steps targets with "left to burn" progress in Diary and Insights.
+- **½ Fractional Portions & 🕒 Log Times:** Synced Portions ↔ Grams with fraction chips in Quick Log & Edit Log; `HH:mm` on every entry plus an editable log time.
+- **📦 Automatic Default Servings:** Open Food Facts multipack / single-serve pack sizes and OCR pack-weight / 2-column ratio detection.
+- **🛠️ Fixes:** Label OCR button layout & wrong-value regression, nested / reasoning-model AI replies, and sugars & saturated fat tracking in Plate / Describe AI.
+
+---
+
 ## ✅ Shipped in `v1.9.0`
 - **📷+✍️ Photo + Word Description Plate AI & Dual-Source Cross-Check (`DualSourceCrossChecker`, `MultiProviderPlateVisionClient`, `PlateResultSheet`):** Combine a plate photo with a typed/voiced description in one call (or run a 2-call Photo vs Text cross-check) alongside automatic Local Pantry & History cross-checking with 1-tap `Photo/AI`, `2nd Source`, and `Average` selection.
 - **🍛 Ingredient → Dish Guesser (`DishInferenceEngine`, `IngredientDishGuesserDialog`, `ScannerScreen`):** Offline + optional AI guesswork inferring Indian regional, Italian dishes & homemade recipes from fragmented Plate AI outputs, OCR'd ingredient labels, or typed ingredients.
@@ -104,7 +113,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.9.0`)
+## 🚀 Upcoming (Post-`v1.10.0`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

@@ -28,7 +28,9 @@ private data class BackupGoalsDto(
     val fiberTarget: Int,
     val waterTargetMl: Int,
     val fastingTargetHours: Int,
-    val targetWeightKg: Double? = null
+    val targetWeightKg: Double? = null,
+    val activeBurnTargetKcal: Int = 400,
+    val dailyStepsTarget: Int = 8000
 )
 
 @Serializable
@@ -48,7 +50,9 @@ private data class BackupFoodLogDto(
     val sodiumMg: Double,
     val extraNutrientsJson: String,
     val loggedAtEpochMs: Long,
-    val entryOrigin: String
+    val entryOrigin: String,
+    val mealGroupId: String? = null,
+    val mealGroupTitle: String? = null
 )
 
 @Serializable
@@ -196,7 +200,9 @@ object YakitateExporter {
                 fiberTarget = goal.fiberTarget,
                 waterTargetMl = goal.waterTargetMl,
                 fastingTargetHours = goal.fastingTargetHours,
-                targetWeightKg = goal.targetWeightKg
+                targetWeightKg = goal.targetWeightKg,
+                activeBurnTargetKcal = goal.activeBurnTargetKcal,
+                dailyStepsTarget = goal.dailyStepsTarget
             ),
             mealLogs = logs.map {
                 BackupFoodLogDto(
@@ -215,7 +221,9 @@ object YakitateExporter {
                     sodiumMg = it.sodiumMg,
                     extraNutrientsJson = it.extraNutrientsJson,
                     loggedAtEpochMs = it.loggedAtEpochMs,
-                    entryOrigin = it.entryOrigin
+                    entryOrigin = it.entryOrigin,
+                    mealGroupId = it.mealGroupId,
+                    mealGroupTitle = it.mealGroupTitle
                 )
             },
             waterLogs = waterLogs.map { BackupWaterDto(dateIso = it.dateIso, totalMl = it.totalMl) },
@@ -290,7 +298,9 @@ object YakitateExporter {
             fiberTarget = dto.goals.fiberTarget,
             waterTargetMl = dto.goals.waterTargetMl,
             fastingTargetHours = dto.goals.fastingTargetHours,
-            targetWeightKg = dto.goals.targetWeightKg
+            targetWeightKg = dto.goals.targetWeightKg,
+            activeBurnTargetKcal = dto.goals.activeBurnTargetKcal,
+            dailyStepsTarget = dto.goals.dailyStepsTarget
         )
         val logs = dto.mealLogs.map {
             FoodLogEntity(
@@ -310,7 +320,9 @@ object YakitateExporter {
                 sodiumMg = it.sodiumMg,
                 extraNutrientsJson = it.extraNutrientsJson,
                 loggedAtEpochMs = it.loggedAtEpochMs,
-                entryOrigin = it.entryOrigin
+                entryOrigin = it.entryOrigin,
+                mealGroupId = it.mealGroupId,
+                mealGroupTitle = it.mealGroupTitle
             )
         }
         val water = dto.waterLogs.map { WaterLogEntity(dateIso = it.dateIso, totalMl = it.totalMl) }

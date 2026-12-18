@@ -37,5 +37,7 @@ data class FoodLogEntity(
     val sodiumMg: Double = 0.0,
     val extraNutrientsJson: String = "{}",
     val loggedAtEpochMs: Long = System.currentTimeMillis(),
-    val entryOrigin: String = "PANTRY" // BARCODE, LABEL_OCR, PLATE_AI, PANTRY, RECIPE, QUICK_ADD
+    val entryOrigin: String = "PANTRY", // BARCODE, LABEL_OCR, PLATE_AI, PANTRY, RECIPE, QUICK_ADD
+    val mealGroupId: String? = null,
+    val mealGroupTitle: String? = null
 )
