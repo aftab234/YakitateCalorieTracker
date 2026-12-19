@@ -147,7 +147,7 @@ flowchart LR
 ```
 
 ### Detailed Health & Micronutrient Tracking
-Every barcode lookup, OCR label scan, pantry item, and portion edit scales both macros **and** micronutrients in Room `v3` (`MIGRATION_1_2` & `MIGRATION_2_3`):
+Every barcode lookup, OCR label scan, pantry item, and portion edit scales both macros **and** micronutrients, stored in the Room database (now `v6`; micronutrient columns added in `v3` via `MIGRATION_1_2` & `MIGRATION_2_3`):
 - **Sodium & Salt Focus:** Bidirectional `Sodium (mg)` &harr; `Salt (g)` sync (`salt_g × 400 = sodium_mg`) + visual alert near the `2,300 mg` daily threshold.
 - **Heart & Fats:** Sugars, Added Sugars, Saturated Fat, Trans Fat, Monounsaturated Fat, Polyunsaturated Fat, Omega-3, Cholesterol.
 - **Electrolytes & Minerals:** Sodium, Salt, Potassium, Calcium, Iron, Magnesium, Zinc, Phosphorus, Iodine, Selenium, Copper, Manganese.
