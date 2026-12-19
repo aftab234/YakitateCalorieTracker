@@ -317,7 +317,11 @@ fun YakitateNavHost(
                         onMoveLogsToMealSlot = viewModel::moveLogsToMealSlot,
                         onCopyLogsTo = viewModel::copyLogsTo,
                         onHalfwayAnalyze = viewModel::analyzeHalfwayCheck,
-                        onApplyHalfwayCheck = viewModel::applyHalfwayCheck
+                        onApplyHalfwayCheck = viewModel::applyHalfwayCheck,
+                        onReverifyLabel = { log, food ->
+                            viewModel.startLabelReverifyForLog(log, food)
+                            navigateTop(TopRoute.SCAN)
+                        }
                     )
                 }
 

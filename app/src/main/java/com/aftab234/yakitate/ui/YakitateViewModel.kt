@@ -1,5 +1,7 @@
 package com.aftab234.yakitate.ui
 
+import com.aftab234.yakitate.domain.ocr.LostDecimalRepair
+import com.aftab234.yakitate.domain.nutrition.FoodLogBuilder
 import kotlin.math.roundToInt
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import com.aftab234.yakitate.ui.i18n.TimeFormatPref
@@ -405,7 +407,17 @@ class YakitateViewModel(
         _missingBarcodePrompt.value = null
     }
 
+    /** Diary entry whose packaged food is being re-verified; its numbers are updated on save. */
+    private var pendingReverifyLog: FoodLogEntity? = null
+
+    /** Edit Log → "Re-verify label via OCR": verify [food]'s label, then update [log] in place. */
+    fun startLabelReverifyForLog(log: FoodLogEntity, food: FoodItemEntity) {
+        startLabelVerifyForExisting(food)
+        pendingReverifyLog = log
+    }
+
     fun startLabelVerifyForExisting(food: FoodItemEntity) {
+        pendingReverifyLog = null
         _scannedFoodForLog.value = null
         _missingBarcodePrompt.value = null
         _labelVerification.value = null
@@ -445,7 +457,10 @@ class YakitateViewModel(
     }
 
     fun processOcrBoxes(boxes: List<TextElementBox>, existingFoodToCompare: FoodItemEntity? = null) {
-        val parsed = NutritionLabelParser.parse(boxes)
+        val parsed = LostDecimalRepair.repair(
+            NutritionLabelParser.parse(boxes),
+            isItalian = _appLanguage.value.isItalianResolved()
+        )
         val existing = existingFoodToCompare
             ?: _pendingFoodForOcr.value
             ?: _labelVerification.value?.existingFood
@@ -458,6 +473,7 @@ class YakitateViewModel(
     }
 
     fun dismissLabelVerification() {
+        pendingReverifyLog = null
         _labelVerification.value = null
     }
 
@@ -480,7 +496,17 @@ class YakitateViewModel(
                     source = "LABEL_OCR"
                 )
             )
-            if (gramsToLog != null && gramsToLog > 0.0) {
+            val reverifyTarget = pendingReverifyLog?.takeIf { it.foodItemId == saved.id }
+            pendingReverifyLog = null
+            if (reverifyTarget != null) {
+                val grams = gramsToLog?.takeIf { it > 0.0 } ?: reverifyTarget.grams
+                repository.updateLog(FoodLogBuilder.recalculated(reverifyTarget, saved, grams))
+                _statusBanner.value = if (_appLanguage.value.isItalianResolved()) {
+                    "Etichetta verificata: voce del Diario aggiornata (${saved.name})"
+                } else {
+                    "Verified ${saved.name} and updated its Diary entry"
+                }
+            } else if (gramsToLog != null && gramsToLog > 0.0) {
                 repository.logFood(
                     dateIso = moment.dateIso,
                     mealSlot = mealSlot.name,

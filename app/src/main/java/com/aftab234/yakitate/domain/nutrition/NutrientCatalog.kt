@@ -363,6 +363,16 @@ object NutrientCatalog {
 
     fun sodiumMgToSaltGrams(sodiumMg: Double): Double = sodiumMg / 400.0
 
+    /**
+     * Sodium in mg from a value given as grams (an AI's "sodium" field). More than 40 g of sodium
+     * (per 100 g or per portion) is impossible (pure salt is 39.3 g sodium per 100 g), so such a
+     * value was already in mg and is not multiplied by 1000 again.
+     */
+    fun sodiumGramsFieldToMg(value: Double): Double = if (value > 40.0) value else value * 1_000.0
+
+    /** Salt in grams from a value given as grams: above 100 g it can only have been mg. */
+    fun saltGramsFieldToGrams(value: Double): Double = if (value > 100.0) value / 1_000.0 else value
+
     fun convertUnit(value: Double, from: NutrientUnit, to: NutrientUnit): Double {
         if (from == to) return value
         val inGrams = when (from) {

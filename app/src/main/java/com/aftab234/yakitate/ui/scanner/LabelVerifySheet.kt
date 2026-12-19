@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.scanner
 
+import androidx.compose.ui.graphics.Color
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.ui.components.LogWhenRow
 import com.aftab234.yakitate.ui.components.rememberLogWhenState
@@ -206,6 +207,28 @@ fun LabelVerifyDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
+                }
+
+                // Values fixed because text recognition likely missed a decimal comma ("3,9" read as "39")
+                if (parsed.decimalFixes.isNotEmpty()) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = AmberWarning),
+                        border = BorderStroke(1.dp, AmberBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            parsed.decimalFixes.forEach { fix ->
+                                Text(
+                                    "✏️ $fix",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF5C3A00)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Atwater guardrail banner

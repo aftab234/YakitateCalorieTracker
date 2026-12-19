@@ -266,20 +266,7 @@ fun QuickLogFoodDialog(
                     )
                 }
 
-                Text(s.mealLabel, style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MealSlot.entries.forEach { slot ->
-                        FilterChip(
-                            selected = mealSlot == slot,
-                            onClick = { mealSlot = slot },
-                            label = { Text(slot.localizedLabel(s)) }
-                        )
-                    }
-                }
-                LogWhenRow(logWhen)
-
                 if (onVerifyLabel != null) {
-                    Spacer(Modifier.height(2.dp))
                     OutlinedButton(
                         onClick = onVerifyLabel,
                         modifier = Modifier.fillMaxWidth()
@@ -294,6 +281,18 @@ fun QuickLogFoodDialog(
                         Text(verifyLabel)
                     }
                 }
+
+                Text(s.mealLabel, style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MealSlot.entries.forEach { slot ->
+                        FilterChip(
+                            selected = mealSlot == slot,
+                            onClick = { mealSlot = slot },
+                            label = { Text(slot.localizedLabel(s)) }
+                        )
+                    }
+                }
+                LogWhenRow(logWhen)
             }
         },
         confirmButton = {

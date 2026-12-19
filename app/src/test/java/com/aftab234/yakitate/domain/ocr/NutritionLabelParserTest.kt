@@ -270,4 +270,31 @@ class NutritionLabelParserTest {
         assertEquals(20.0, parsed.proteinPer100g ?: -1.0, 0.01)
         assertEquals(10.0, parsed.fatPer100g ?: -1.0, 0.01)
     }
+
+    @Test
+    fun readsFibreFibraAndFiberSpellings() {
+        listOf("Fibre", "FIBRE", "Fibra", "Fiber", "fibres").forEach { word ->
+            val boxes = buildList {
+                addAll(rowBoxes(10f, "Valori" to 10f, "per" to 220f, "100g" to 260f))
+                addAll(rowBoxes(45f, "Energia" to 10f, "380" to 220f, "kcal" to 270f))
+                addAll(rowBoxes(80f, "Carboidrati" to 10f, "60,0g" to 250f))
+                addAll(rowBoxes(115f, word to 10f, "alimentari" to 80f, "6,8g" to 250f))
+                addAll(rowBoxes(150f, "Proteine" to 10f, "12,0g" to 250f))
+            }
+            val parsed = NutritionLabelParser.parse(boxes)
+            assertEquals(word, 6.8, parsed.fiberPer100g ?: -1.0, 0.01)
+        }
+    }
+
+    @Test
+    fun keepsTheDecimalCommaWhenOcrReadsIt() {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Valori" to 10f, "per" to 220f, "100g" to 260f))
+            addAll(rowBoxes(45f, "Grassi" to 10f, "3,9" to 250f, "g" to 290f))
+            addAll(rowBoxes(80f, "Zuccheri" to 10f, "3,9g" to 250f))
+        }
+        val parsed = NutritionLabelParser.parse(boxes)
+        assertEquals(3.9, parsed.fatPer100g ?: -1.0, 0.01)
+        assertEquals(3.9, parsed.sugarsPer100g ?: -1.0, 0.01)
+    }
 }

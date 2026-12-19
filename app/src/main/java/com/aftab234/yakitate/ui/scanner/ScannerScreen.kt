@@ -377,7 +377,8 @@ fun ScannerScreen(
                                 it.surfaceProvider = previewView.surfaceProvider
                             }
                             val capture = ImageCapture.Builder()
-                                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                                // Full-quality stills keep the small decimal commas on labels legible for OCR.
+                                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                                 .build()
                             imageCapture = capture
 

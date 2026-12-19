@@ -4,6 +4,24 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.4` — Re-verify Labels from Edit Log, Lost Decimal Commas & Sodium Units
+- **Re-verify Label via OCR in Edit Log (`FoodLogBuilder`, `startLabelReverifyForLog`):** Entries for packaged foods (barcode, Open Food Facts or a verified label) now show **Re-verify label via OCR** in Edit Log. After you scan and save the label, that Diary entry is recalculated in place with the corrected values (same day, meal, time and amount unless you enter a new one) instead of a duplicate being logged.
+- **Half-way check only where it helps:** Edit Log shows **Half-way check (AI)** only for AI-estimated entries (Plate AI, Describe AI, Dish Guesser, AI imports), not for packaged foods.
+- **Quick Log:** **Re-verify / Verify Label via OCR** moved above the meal and date & time rows, so it's no longer below the fold.
+- **Lost decimal commas in label OCR (`LostDecimalRepair`):** Text recognition sometimes misses the small comma on a label, so "3,9 g" arrived as "39 g" (the parser itself always read "3,9" correctly). Values that are impossible as read are now fixed and shown in an amber note on the verify sheet: sugars above carbs, saturated fat above fat, or macros adding up to more than 100 g per 100 g (the fix that best matches the label's kcal wins). Label photos are also taken at full quality instead of the fastest setting, so commas are easier to read.
+- **Sodium 43.6 → 43600 fix:**
+  - **Open Food Facts:** some products only have `sodium_value` in **mg** (no per-100 g field). That value was read as grams and multiplied by 1000. Values in a product's own unit are now converted (mg, µg, g), which also fixes vitamins and minerals stored the same way.
+  - **Label OCR:** when "mg" is misread as "g", sodium over 40000 mg per 100 g (impossible: pure salt is ~39300 mg) or 1000× what the salt row implies is brought back to mg, and a salt value derived from it is corrected too.
+  - **AI replies:** Plate AI, Describe AI and the other AI estimates sometimes put mg into a grams field ("sodium": 436), which was then ×1000. Sodium above 40 g and salt above 100 g are now read as mg.
+- **Other unit range checks:**
+  - **Label OCR basis:** a misread "per 10 g" (for "per 100 g") multiplied every value ×10. When that makes the values impossible per 100 g (over 905 kcal, or over 100 g of nutrients) and the printed values are not, they're used as per 100 g.
+  - **Label OCR vitamins & minerals:** "µg" read as "mg" (or "mg" as "g") made a value 1000× too high. More than 100× the daily reference in 100 g is brought back ÷ 1000 when that makes it plausible (liver-level B12 and similar real values stay).
+  - **Open Food Facts:** the fix for products that copied per-serving numbers into the per-100 g fields no longer scales them into impossible values (e.g. 8000 kcal for a 5 g mint).
+  - All label fixes are listed in the amber note on the verify sheet, and every value stays editable.
+- **Tests:** fibre rows are read whether the label says Fibre, FIBRE, Fibra, Fiber or fibres; "3,9" read with its comma stays 3.9.
+
+---
+
 ## `v1.10.3` — Half-Way Accuracy Check, Decimal Commas & Copy Whole Meals
 - **🔍 Half-Way Accuracy Check (`HalfwayCheck`, `analyzeHalfwayJpeg`):** First impressions aren't always right — a lasagna can hide more ricotta than its top shows. Halfway through eating, open **Edit Log → Half-way check (AI)** for a single entry, or the **⋮** menu on a grouped AI meal. Photograph the half-eaten dish (camera or gallery), optionally note what you see inside, and the AI re-estimates the **whole original portion** from the visible inside: fillings, layers, sauce, oil.
   - Shows the first estimate, the half-way estimate (with the % difference) and the result per item, and lets you pick **Average of both** (default) or **Half-way only**.

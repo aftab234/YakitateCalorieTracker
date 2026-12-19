@@ -4,6 +4,14 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.10.4`
+- **Re-verify Label via OCR in Edit Log:** for packaged foods, updating that Diary entry in place; Half-way check only for AI-estimated entries; Quick Log's OCR button moved up.
+- **Lost decimal commas:** label OCR values like "39" for "3,9" are fixed when impossible as read (sugars > carbs, sat. fat > fat, > 100 g per 100 g), with full-quality label photos.
+- **Sodium units:** 43.6 mg no longer becomes 43600 mg (Open Food Facts mg values, OCR "mg" read as "g", AI replies with mg in a grams field).
+- **Unit range checks:** misread label basis ("per 10 g"), vitamins with "µg" read as "mg", and Open Food Facts per-serving rescue can no longer produce impossible values.
+
+---
+
 ## ✅ Shipped in `v1.10.3`
 - **🔍 Half-Way Accuracy Check:** Re-photograph a half-eaten dish so the AI sees inside, then average with (or replace) the first estimate, for single entries and grouped AI meals, with hidden ingredients and a 1-AI-request warning. A highlighted chip on today's AI-estimated Diary cards makes it hard to miss.
 - **Decimal Commas:** "82,5 g" and "1,5 pizze" stay one food in Quick Add, voice notes and Plate AI notes.
@@ -132,7 +140,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.10.3`)
+## 🚀 Upcoming (Post-`v1.10.4`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

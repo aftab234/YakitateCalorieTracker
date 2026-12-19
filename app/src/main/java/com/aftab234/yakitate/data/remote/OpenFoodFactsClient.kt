@@ -31,6 +31,19 @@ private data class OffProductDto(
     val nutriments: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()
 )
 
+/**
+ * An Open Food Facts *_value in its *_unit, expressed like the *_100g fields: grams for masses,
+ * as-is for energy. Null for units that aren't a mass (%, IU), which can't be converted.
+ */
+internal fun offValueInBaseUnit(value: Double, unit: String?): Double? =
+    when (unit?.trim()?.lowercase()) {
+        null, "", "g", "kcal", "kj" -> value
+        "mg" -> value / 1_000.0
+        "µg", "μg", "mcg", "ug" -> value / 1_000_000.0
+        "kg" -> value * 1_000.0
+        else -> null
+    }
+
 private val offServingGramsRegex = Regex("""(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b""", RegexOption.IGNORE_CASE)
 private val offMultipackRegex = Regex("""\b\d+\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\b""", RegexOption.IGNORE_CASE)
 
@@ -123,7 +136,14 @@ class OpenFoodFactsClient(
                         if (isServingData && hasNon100Serving && vServing != null && vServing > 0.0 &&
                             kotlin.math.abs(v100 - vServing) < 0.01
                         ) {
-                            return vServing * (100.0 / scalingBasis)
+                            val rescued = vServing * (100.0 / scalingBasis)
+                            // Only when the result is possible per 100 g; otherwise the value was per 100 g.
+                            val maxPer100g = when (baseKey) {
+                                "energy-kcal" -> 905.0
+                                "energy-kj", "energy" -> 3_800.0
+                                else -> 100.0
+                            }
+                            return if (rescued <= maxPer100g) rescued else v100
                         }
                         return v100
                     }
@@ -131,7 +151,11 @@ class OpenFoodFactsClient(
                         return vServing * (100.0 / explicitServingG)
                     }
                     if (allowValueFallback) {
-                        num("${baseKey}_value")?.let { v ->
+                        // *_value is in the product's own unit (*_unit, e.g. sodium in mg), unlike the
+                        // gram-based *_100g / *_serving fields: convert, or 43.6 mg becomes 43.6 g.
+                        val unit = nutriments["${baseKey}_unit"]?.toString()?.trim('"')
+                        num("${baseKey}_value")?.let { raw ->
+                            val v = offValueInBaseUnit(raw, unit) ?: return null
                             return if (isServingData && explicitServingG != null) {
                                 v * (100.0 / explicitServingG)
                             } else {

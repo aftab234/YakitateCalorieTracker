@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.data.repository
 
+import com.aftab234.yakitate.domain.nutrition.FoodLogBuilder
 import com.aftab234.yakitate.domain.nutrition.HalfwayCheck
 import com.aftab234.yakitate.domain.nutrition.LogCopier
 import com.aftab234.yakitate.ui.i18n.TimeFormatPref
@@ -231,40 +232,7 @@ class FoodRepository(
         origin: String,
         loggedAtEpochMs: Long = System.currentTimeMillis()
     ) {
-        val ratio = grams.coerceAtLeast(0.0) / 100.0
-        val resolvedSodiumMgPer100g = when {
-            food.sodiumMgPer100g > 0.0 -> food.sodiumMgPer100g
-            food.saltPer100g > 0.0 -> NutrientCatalog.saltGramsToSodiumMg(food.saltPer100g)
-            else -> 0.0
-        }
-        val resolvedSaltPer100g = when {
-            food.saltPer100g > 0.0 -> food.saltPer100g
-            food.sodiumMgPer100g > 0.0 -> NutrientCatalog.sodiumMgToSaltGrams(food.sodiumMgPer100g)
-            else -> 0.0
-        }
-        val extraPer100g = NutrientCatalog.decodeNutrientMap(food.extraNutrientsJson)
-        val scaledExtraJson = NutrientCatalog.encodeNutrientMap(
-            NutrientCatalog.scaleNutrientMap(extraPer100g, ratio)
-        )
-        val newLog = FoodLogEntity(
-            dateIso = dateIso,
-            mealSlot = mealSlot,
-            foodItemId = food.id.takeIf { it > 0L },
-            name = if (food.brand.isNotBlank()) "${food.name} (${food.brand})" else food.name,
-            grams = grams,
-            kcal = food.kcalPer100g * ratio,
-            protein = food.proteinPer100g * ratio,
-            carbs = food.carbsPer100g * ratio,
-            fat = food.fatPer100g * ratio,
-            fiber = food.fiberPer100g * ratio,
-            sugars = food.sugarsPer100g * ratio,
-            saturatedFat = food.saturatedFatPer100g * ratio,
-            salt = resolvedSaltPer100g * ratio,
-            sodiumMg = resolvedSodiumMgPer100g * ratio,
-            extraNutrientsJson = scaledExtraJson,
-            loggedAtEpochMs = loggedAtEpochMs,
-            entryOrigin = origin
-        )
+        val newLog = FoodLogBuilder.fromFood(food, grams, dateIso, mealSlot, origin, loggedAtEpochMs)
         dao.insertLog(newLog)
         if (loadHcWriteEnabled()) {
             healthConnect?.writeNutritionLog(newLog)

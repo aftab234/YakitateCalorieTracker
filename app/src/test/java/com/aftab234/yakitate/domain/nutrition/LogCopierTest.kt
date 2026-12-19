@@ -90,4 +90,22 @@ class LogCopierTest {
         assertTrue(copies.all { it.dateIso == "2026-12-20" && it.mealSlot == "DINNER" && it.loggedAtEpochMs == 42L && it.id == 0L })
         assertEquals("COFFEE:espresso", copies[2].entryOrigin)
     }
+
+    @Test
+    fun reverifiedLabelRecalculatesTheEntryInPlace() {
+        val entry = log(9, "Yogurt", groupId = "grp_x", groupTitle = "Breakfast bowl", origin = "BARCODE").copy(grams = 125.0, foodItemId = 4)
+        val food = com.aftab234.yakitate.data.db.FoodItemEntity(
+            id = 4, name = "Yogurt greco", kcalPer100g = 97.0, proteinPer100g = 9.0, carbsPer100g = 3.9, fatPer100g = 5.0
+        )
+        val updated = FoodLogBuilder.recalculated(entry, food)
+        assertEquals(9L, updated.id)
+        assertEquals(125.0, updated.grams, 0.001)
+        assertEquals(121.25, updated.kcal, 0.001)
+        assertEquals(4.875, updated.carbs, 0.001)
+        assertEquals("2026-12-17", updated.dateIso)
+        assertEquals("LUNCH", updated.mealSlot)
+        assertEquals(1_000L, updated.loggedAtEpochMs)
+        assertEquals("grp_x", updated.mealGroupId)
+        assertEquals("BARCODE", updated.entryOrigin)
+    }
 }

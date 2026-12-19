@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.10.3-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.10.4-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -206,12 +206,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.10.3` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.10.4` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.10.3` |
+| Area | Status in `v1.10.4` |
 |---|---|
+| **`v1.10.4` Features &amp; Fixes** | ✅ **Re-verify Label via OCR** from Edit Log for packaged foods, updating that Diary entry in place (Half-way check now only on AI-estimated entries; Quick Log's OCR button moved up) • **Lost decimal commas** in label OCR ("39" for "3,9") fixed when impossible as read, with full-quality label photos • **Sodium units:** 43.6 mg no longer becomes 43600 mg (Open Food Facts mg values, OCR "mg" read as "g", AI mg in grams fields) • **Unit range checks** for misread label bases ("per 10 g"), vitamins ("µg" read as "mg") and Open Food Facts per-serving values |
 | **`v1.10.3` Features &amp; Fixes** | ✅ **🔍 Half-Way Accuracy Check** — photograph a half-eaten dish so the AI sees inside (fillings, layers, sauce, oil), then average with or replace the first estimate, from a highlighted 🔍 chip on today's AI-estimated Diary cards (also in Edit Log and the group ⋮ menu), with hidden ingredients and a 1-AI-request warning • **Decimal commas** ("82,5 g", "1,5 pizze") stay one food in Quick Add, voice and Plate AI notes • **Copy whole meals** from each meal header via Copy to… |
 | **`v1.10.2` Feature** | ✅ **Copy to Any Day, Meal &amp; Time** — the copy button on an entry or a grouped AI meal opens a pre-filled Copy to… dialog (Today, original meal, that meal's default time) to copy to tomorrow, any day or another meal, with correct times sent to Health Connect |
 | **`v1.10.1` Features** | ✅ **Date &amp; Time on Every Log** — pre-filled one-tap 📅 date · 🕒 time row in every logging dialog (Scanner, Plate / Describe AI, Quick Log, Mensa, Recipes, Presets, Coffee, Copy Previous Food…), amber "Logging to Thu 17 Dec" when not today, meal-appropriate default times for backfilled meals, date moving in Edit Log, and real meal times sent to Health Connect • **Move to Another Meal** (Edit Log meal picker + Move to… for whole AI meal groups) • **24h / AM-PM Time Format** (Automatic, 24-hour or 12-hour) |
@@ -275,7 +276,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (141/141)
+# Run all JUnit unit tests (160/160)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

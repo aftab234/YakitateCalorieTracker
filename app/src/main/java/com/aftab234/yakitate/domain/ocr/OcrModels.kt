@@ -28,5 +28,7 @@ data class ParsedNutritionLabel(
     val rawLines: List<String> = emptyList(),
     val usedKjFallback: Boolean = false,
     val detectedBasisGrams: Double = 100.0,
-    val basisUnit: String = "g"
+    val basisUnit: String = "g",
+    /** Values corrected because the decimal comma was likely lost by text recognition. */
+    val decimalFixes: List<String> = emptyList()
 )

@@ -291,7 +291,8 @@ fun DiaryScreen(
     onHalfwayAnalyze: suspend (ByteArray, List<FoodLogEntity>, String) -> Result<PlateVisionResult> = { _, _, _ ->
         Result.failure(IllegalStateException("Half-way check unavailable"))
     },
-    onApplyHalfwayCheck: (List<FoodLogEntity>, List<FoodLogEntity>) -> Unit = { _, _ -> }
+    onApplyHalfwayCheck: (List<FoodLogEntity>, List<FoodLogEntity>) -> Unit = { _, _ -> },
+    onReverifyLabel: (FoodLogEntity, FoodItemEntity) -> Unit = { _, _ -> }
 ) {
     val s = LocalAppStrings.current
     val appLocale = LocalAppLocale.current
@@ -1769,9 +1770,19 @@ fun DiaryScreen(
                 onUpdateLog(updated)
                 editingLog = null
             },
-            onHalfwayCheck = {
-                halfwayRequest = listOf(log) to log.name
-                editingLog = null
+            onHalfwayCheck = if (HalfwayCheck.isAiEstimate(log)) {
+                {
+                    halfwayRequest = listOf(log) to log.name
+                    editingLog = null
+                }
+            } else {
+                null
+            },
+            onReverifyLabel = packagedFoodOf(log, referenceFoods)?.let { food ->
+                {
+                    editingLog = null
+                    onReverifyLabel(log, food)
+                }
             }
         )
     }
@@ -2598,7 +2609,8 @@ private fun EditLogDialog(
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onDismiss: () -> Unit,
     onSave: (FoodLogEntity) -> Unit,
-    onHalfwayCheck: () -> Unit = {}
+    onHalfwayCheck: (() -> Unit)? = null,
+    onReverifyLabel: (() -> Unit)? = null
 ) {
     val s = LocalAppStrings.current
     var activeLog by remember(log) { mutableStateOf(log) }
@@ -2716,8 +2728,17 @@ private fun EditLogDialog(
                     }
                 }
                 LogWhenRow(logWhen)
-                OutlinedButton(onClick = onHalfwayCheck, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (s.isItalian) "🔍 Controllo a metà pasto (AI)" else "🔍 Half-way check (AI)")
+                if (onReverifyLabel != null) {
+                    OutlinedButton(onClick = onReverifyLabel, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (s.isItalian) "Ri-verifica etichetta via OCR" else "Re-verify label via OCR")
+                    }
+                }
+                if (onHalfwayCheck != null) {
+                    OutlinedButton(onClick = onHalfwayCheck, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (s.isItalian) "🔍 Controllo a metà pasto (AI)" else "🔍 Half-way check (AI)")
+                    }
                 }
                 Text(
                     "P ${String.format("%.1f", activeLog.protein)}g • C ${String.format("%.1f", activeLog.carbs)}g • F ${String.format("%.1f", activeLog.fat)}g • ${s.fiber} ${String.format("%.1f", activeLog.fiber)}g",
@@ -3191,6 +3212,18 @@ private fun formatLogTime(epochMs: Long, use24Hour: Boolean, locale: java.util.L
         val lt = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalTime()
         formatClockTime(lt, use24Hour, locale)
     }.getOrDefault("")
+}
+
+/**
+ * The packaged food behind an entry, when it has a label worth re-verifying: a barcode, a verified
+ * label, or Open Food Facts data.
+ */
+private fun packagedFoodOf(log: FoodLogEntity, foods: List<FoodItemEntity>): FoodItemEntity? {
+    val id = log.foodItemId ?: return null
+    val food = foods.firstOrNull { it.id == id } ?: return null
+    val packaged = !food.barcode.isNullOrBlank() || food.isVerifiedPantry ||
+        food.source in setOf("OFF_LIVE", "OFF_BUNDLE", "LABEL_OCR")
+    return food.takeIf { packaged }
 }
 
 /** An entry's stored day with its stored clock time (or the slot's typical time if it has none). */

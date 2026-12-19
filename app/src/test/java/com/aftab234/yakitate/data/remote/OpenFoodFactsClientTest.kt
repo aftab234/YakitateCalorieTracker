@@ -7,6 +7,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -212,5 +213,73 @@ class OpenFoodFactsClientTest {
         assertNotNull(food)
         assertEquals(100.0, food!!.servingSizeGrams, 0.01)
         assertEquals(480.0, food.kcalPer100g, 0.01)
+    }
+
+    @Test
+    fun sodiumValueInMilligramsIsNotMultipliedAgain() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "status": 1,
+                  "product": {
+                    "product_name": "Crackers",
+                    "nutriments": {
+                      "energy-kcal_100g": 420,
+                      "proteins_100g": 10,
+                      "carbohydrates_100g": 70,
+                      "fat_100g": 10,
+                      "sodium_value": 43.6,
+                      "sodium_unit": "mg",
+                      "calcium_value": 120,
+                      "calcium_unit": "mg"
+                    }
+                  }
+                }
+                """.trimIndent()
+            )
+        )
+        val food = clientFor(server).fetchProduct("8000000000001").getOrNull()!!
+        assertEquals(43.6, food.sodiumMgPer100g, 0.01)
+        assertEquals(0.109, food.saltPer100g, 0.001)
+        assertTrue(food.extraNutrientsJson, !food.extraNutrientsJson.contains("120000"))
+    }
+
+    @Test
+    fun valueUnitsConvertToGrams() {
+        assertEquals(0.0436, offValueInBaseUnit(43.6, "mg")!!, 1e-9)
+        assertEquals(0.000012, offValueInBaseUnit(12.0, "µg")!!, 1e-12)
+        assertEquals(1.2, offValueInBaseUnit(1.2, "g")!!, 1e-9)
+        assertEquals(250.0, offValueInBaseUnit(250.0, "kcal")!!, 1e-9)
+        assertEquals(null, offValueInBaseUnit(15.0, "%"))
+    }
+
+    @Test
+    fun duplicatedPer100gValuesAreNotScaledIntoImpossibleOnes() = runBlocking {
+        // Same numbers in *_100g and *_serving with a 5 g serving: scaling ×20 would give 8000 kcal.
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "status": 1,
+                  "product": {
+                    "product_name": "Mints",
+                    "nutrition_data_per": "serving",
+                    "serving_quantity": 5,
+                    "serving_size": "1 piece (5 g)",
+                    "nutriments": {
+                      "energy-kcal_100g": 400,
+                      "energy-kcal_serving": 400,
+                      "carbohydrates_100g": 98,
+                      "carbohydrates_serving": 98
+                    }
+                  }
+                }
+                """.trimIndent()
+            )
+        )
+        val food = clientFor(server).fetchProduct("8000000000002").getOrNull()!!
+        assertEquals(400.0, food.kcalPer100g, 0.01)
+        assertEquals(98.0, food.carbsPer100g, 0.01)
     }
 }

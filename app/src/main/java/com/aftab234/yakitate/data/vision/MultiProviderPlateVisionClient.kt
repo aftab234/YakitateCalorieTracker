@@ -649,11 +649,13 @@ class MultiProviderPlateVisionClient(
             val saltGTotal = fields.firstDouble("salt")
             val sodiumMg100 = when {
                 naMg100Raw != null && naMg100Raw > 0.0 -> naMg100Raw
-                naG100Raw != null && naG100Raw > 0.0 -> naG100Raw * 1000.0
-                saltG100Raw != null && saltG100Raw > 0.0 -> NutrientCatalog.saltGramsToSodiumMg(saltG100Raw)
+                naG100Raw != null && naG100Raw > 0.0 -> NutrientCatalog.sodiumGramsFieldToMg(naG100Raw)
+                saltG100Raw != null && saltG100Raw > 0.0 ->
+                    NutrientCatalog.saltGramsToSodiumMg(NutrientCatalog.saltGramsFieldToGrams(saltG100Raw))
                 naMgTotal != null && naMgTotal > 0.0 -> naMgTotal * 100.0 / grams
-                naGTotal != null && naGTotal > 0.0 -> (naGTotal * 1000.0) * 100.0 / grams
-                saltGTotal != null && saltGTotal > 0.0 -> NutrientCatalog.saltGramsToSodiumMg(saltGTotal * 100.0 / grams)
+                naGTotal != null && naGTotal > 0.0 -> NutrientCatalog.sodiumGramsFieldToMg(naGTotal) * 100.0 / grams
+                saltGTotal != null && saltGTotal > 0.0 ->
+                    NutrientCatalog.saltGramsToSodiumMg(NutrientCatalog.saltGramsFieldToGrams(saltGTotal) * 100.0 / grams)
                 else -> 0.0
             }
 
