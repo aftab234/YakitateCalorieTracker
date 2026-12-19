@@ -4,6 +4,18 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.1` — Date & Time on Every Log, Move to Another Meal & 24h / AM-PM Time Format
+- **"When" Row in Every Logging Dialog (`LogWhenRow`, `LogMoment`, `LogTimeDefaults`):** Quick Log (barcode & pantry), Verify Label, Plate AI, Describe AI, Dish Guesser, Mensa Tray, Quick Add, Copy Previous Food, Recipes, Presets, Coffee Counter and AI meal imports now show a pre-filled **📅 date · 🕒 time** row, each one tap from a picker — no extra confirmation step.
+  - Defaults to the day the Diary is showing. For today it uses the current time, unless the meal is already over (breakfast after 11:00, lunch after 15:30), in which case it uses that meal's typical time. For other days it uses the meal's typical time: breakfast 08:00, lunch 13:00, snack 16:30, dinner 20:00. Until you pick a time yourself, it follows the meal slot.
+  - Turns **amber with "Logging to Thu 17 Dec"** whenever it isn't today, with a 1-tap **Today** reset — so Scanner results can no longer land silently on another day.
+  - The confirmation banner names the day when it isn't today (e.g. *Logged Pizza (yesterday)*).
+- **Edit Log:** the `HH:mm` text field is replaced by the same date & time chips, so an entry logged on the wrong day can be moved.
+- **Move to Another Meal:** Edit Log has a **Meal** picker (Breakfast / Lunch / Dinner / Snack / Beverages) to fix an entry logged under the wrong meal, and grouped AI meal cards have a **Move to…** menu that moves the whole group at once.
+- **24-hour / AM-PM Time Format (Settings → Language):** choose **Automatic (phone)**, **24-hour (`13:05`)** or **12-hour (`1:05 PM`)** for Diary entry times, the date & time row and its time picker.
+- **Fixes:** backdated entries (including presets, planned meals and copied meals) no longer get stamped with the time you typed them in; Health Connect now writes backdated meals at their real meal time instead of noon; meal celebrations follow the day actually logged.
+
+---
+
 ## `v1.10.0` — Grouped AI Meals, Burn & Step Goals, Fractional Portions, Log Times & Label OCR / AI Fixes (`Room v6`)
 - **Grouped AI Meals (`Room v6`, `MIGRATION_5_6`, `DiaryScreen`, `PlateResultSheet`, `FoodRepository`):** Multi-item **Plate AI** and **Describe AI** results are now logged as one collapsible meal card (editable group name, item count, log time, combined kcal + P/C/F) with **Copy Group to Today** and **Delete Group**; tap to expand and edit or delete individual items. Every item is still a normal log row, so totals, exports, Trends and Health Connect sync are unchanged.
 - **Daily Burn & Step Goals (`NutritionTargetCalculator`, `TargetCalculatorDialog`, `SettingsScreen`, `DiaryScreen`, `ProgressInsightsDialog`):** New **active burn** (`activeBurnTargetKcal`) and **daily steps** (`dailyStepsTarget`) targets based on WHO / ACSM activity guidance (sedentary ~250 kcal → athlete ~750 kcal, +50 kcal when losing weight), editable in Settings. Diary **Activity & Workouts** and **Insights → Activity** show `burned / goal`, **"X kcal left to burn"** (or **Burn goal reached!**) and steps vs goal.

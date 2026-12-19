@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.10.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.10.1-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -206,12 +206,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.10.0` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.10.1` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.10.0` |
+| Area | Status in `v1.10.1` |
 |---|---|
+| **`v1.10.1` Features** | ✅ **Date &amp; Time on Every Log** — pre-filled one-tap 📅 date · 🕒 time row in every logging dialog (Scanner, Plate / Describe AI, Quick Log, Mensa, Recipes, Presets, Coffee, Copy Previous Food…), amber "Logging to Thu 17 Dec" when not today, meal-appropriate default times for backfilled meals, date moving in Edit Log, and real meal times sent to Health Connect • **Move to Another Meal** (Edit Log meal picker + Move to… for whole AI meal groups) • **24h / AM-PM Time Format** (Automatic, 24-hour or 12-hour) |
 | **`v1.10.0` Features &amp; Fixes** | ✅ **Grouped AI Meals** (`Room v6`, `MIGRATION_5_6`: Plate AI &amp; Describe AI logged as one expandable meal card with Copy Group / Delete Group) • **Burn &amp; Step Goals** (WHO / ACSM-based, "X kcal left to burn" in Diary &amp; Insights) • **Fractional Portions ↔ Grams** (`1/2`, `1 1/2`, `½`, `0.75`) • **`HH:mm` Log Times** on every entry + editable time • **Automatic Default Servings** (OFF multipacks &amp; single-serve packs, OCR pack weight &amp; 2-column ratio) • **Fixes:** Label OCR buttons &amp; wrong-value regression, nested &amp; reasoning-model AI replies, sugars &amp; saturated fat in Plate / Describe AI |
 | **`v1.9.0` New Features** | ✅ **Photo + Word Description Plate AI &amp; Dual-Source Cross-Check** (1-call combined Photo + Text/Voice note OR optional separate 2-call AI check, plus automatic offline cross-check against Local Pantry &amp; Previously Eaten history with `Photo/AI`, `2nd Source`, and `Average` actions) • **Ingredient → Dish Guesser (`DishInferenceEngine`)** integrated inside **Plate AI Results** (turns fragmented ingredients like *lentils + pumpkin + potato* into curated *Odia Dalma*) and **Label OCR → Guess Dish** (32 regional Indian/Italian signatures + custom recipes + optional BYOK AI guess) |
 | **`v1.8.3` Fixes &amp; Features** | ✅ **Per-Serving (`per XX g/ml`) Auto-Normalization** across Offline Label OCR, Online Open Food Facts Barcodes (including per-serving-only &amp; duplicated-100g OFF entries), and Custom **`Values are per (g/ml)`** input in Label Verify &amp; New Food dialogs • **Copy Previous Food** picker + 1-tap **Copy to Today** on Diary food cards |
@@ -272,7 +273,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (109/109)
+# Run all JUnit unit tests (122/122)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
+import com.aftab234.yakitate.ui.components.LogWhenRow
+import com.aftab234.yakitate.ui.components.rememberLogWhenState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +67,7 @@ fun IngredientDishGuesserDialog(
     hasReadyAiProvider: Boolean = false,
     onAskAiInfer: (suspend (String) -> Result<List<DishGuess>>)? = null,
     onDismiss: () -> Unit,
-    onLogGuess: (DishGuess, Double, MealSlot) -> Unit
+    onLogGuess: (DishGuess, Double, MealSlot, LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     val scope = rememberCoroutineScope()
@@ -85,6 +88,7 @@ fun IngredientDishGuesserDialog(
         mutableStateOf((selectedGuess?.suggestedGrams ?: 200.0).roundToInt().toString())
     }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -263,6 +267,7 @@ fun IngredientDishGuesserDialog(
                                 )
                             }
                         }
+                        LogWhenRow(logWhen)
                     }
                 }
             }
@@ -271,7 +276,7 @@ fun IngredientDishGuesserDialog(
             val active = selectedGuess
             if (active != null) {
                 val portionG = gramsStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: active.suggestedGrams
-                Button(onClick = { onLogGuess(active, portionG, mealSlot) }) {
+                Button(onClick = { onLogGuess(active, portionG, mealSlot, logWhen.moment) }) {
                     Text(if (s.isItalian) "Registra Piatto" else "Log Dish")
                 }
             }

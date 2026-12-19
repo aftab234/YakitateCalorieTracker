@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
+import com.aftab234.yakitate.ui.components.LogWhenRow
+import com.aftab234.yakitate.ui.components.rememberLogWhenState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +81,7 @@ fun LabelVerifyDialog(
     hasReadyAiProvider: Boolean = false,
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     onDismiss: () -> Unit,
-    onSave: (FoodItemEntity, gramsToLog: Double?, mealSlot: MealSlot) -> Unit
+    onSave: (FoodItemEntity, gramsToLog: Double?, mealSlot: MealSlot, at: LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     val parsed = context.parsed
@@ -130,6 +133,7 @@ fun LabelVerifyDialog(
     }
     var logGramsEdited by remember(context) { mutableStateOf(false) }
     var mealSlot by remember(context) { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot, key = context)
 
     val basisGrams = basisStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
     val scaleTo100g = 100.0 / basisGrams
@@ -590,6 +594,7 @@ fun LabelVerifyDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
             }
         },
         confirmButton = {
@@ -628,7 +633,7 @@ fun LabelVerifyDialog(
                     isVerifiedPantry = true,
                     source = "LABEL_OCR"
                 )
-                onSave(item, logG, mealSlot)
+                onSave(item, logG, mealSlot, logWhen.moment)
             }) {
                 Text("Verify & Save")
             }

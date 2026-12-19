@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.data.repository
 
+import com.aftab234.yakitate.ui.i18n.TimeFormatPref
 import android.content.Context
 import android.net.Uri
 import com.aftab234.yakitate.data.db.CuratedFoodSeeder
@@ -225,7 +226,8 @@ class FoodRepository(
         mealSlot: String,
         food: FoodItemEntity,
         grams: Double,
-        origin: String
+        origin: String,
+        loggedAtEpochMs: Long = System.currentTimeMillis()
     ) {
         val ratio = grams.coerceAtLeast(0.0) / 100.0
         val resolvedSodiumMgPer100g = when {
@@ -258,7 +260,7 @@ class FoodRepository(
             salt = resolvedSaltPer100g * ratio,
             sodiumMg = resolvedSodiumMgPer100g * ratio,
             extraNutrientsJson = scaledExtraJson,
-            loggedAtEpochMs = System.currentTimeMillis(),
+            loggedAtEpochMs = loggedAtEpochMs,
             entryOrigin = origin
         )
         dao.insertLog(newLog)
@@ -278,6 +280,14 @@ class FoodRepository(
 
     suspend fun updateLog(log: FoodLogEntity) {
         dao.updateLog(log)
+        YakitateWidgetProvider.requestRefresh(appCtx)
+    }
+
+    /** Moves entries logged under the wrong meal (one item or a whole AI meal group) to [mealSlot]. */
+    suspend fun moveLogsToMealSlot(logs: List<FoodLogEntity>, mealSlot: String) {
+        val changed = logs.filter { it.mealSlot != mealSlot }
+        if (changed.isEmpty()) return
+        changed.forEach { dao.updateLog(it.copy(mealSlot = mealSlot)) }
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
@@ -724,6 +734,13 @@ class FoodRepository(
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
+    fun loadTimeFormat(): TimeFormatPref =
+        TimeFormatPref.fromCode(companionPrefs?.getString("time_format", null))
+
+    fun saveTimeFormat(format: TimeFormatPref) {
+        companionPrefs?.edit()?.putString("time_format", format.code)?.apply()
+    }
+
     fun loadReminderSettings(): ReminderSettings {
         val prefs = companionPrefs ?: return ReminderSettings()
         return ReminderSettings(
@@ -836,9 +853,14 @@ class FoodRepository(
         dao.deleteMealPreset(preset)
     }
 
-    suspend fun logMealPreset(dateIso: String, mealSlot: String, preset: MealPresetWithItems): Int {
+    suspend fun logMealPreset(
+        dateIso: String,
+        mealSlot: String,
+        preset: MealPresetWithItems,
+        loggedAtEpochMs: Long = System.currentTimeMillis()
+    ): Int {
         if (preset.items.isEmpty()) return 0
-        val now = System.currentTimeMillis()
+        val now = loggedAtEpochMs
         val logs = preset.items.map { item ->
             FoodLogEntity(
                 dateIso = dateIso,
@@ -868,11 +890,12 @@ class FoodRepository(
     suspend fun copyMealSlotFromDate(
         sourceDateIso: String,
         targetDateIso: String,
-        mealSlot: String
+        mealSlot: String,
+        loggedAtEpochMs: Long = System.currentTimeMillis()
     ): Int {
         val prevLogs = dao.getLogsForDateSnapshot(sourceDateIso).filter { it.mealSlot == mealSlot }
         if (prevLogs.isEmpty()) return 0
-        val now = System.currentTimeMillis()
+        val now = loggedAtEpochMs
         // Copied meal groups get a fresh id so the copy and the original stay independent.
         val remappedGroupIds = prevLogs
             .mapNotNull { it.mealGroupId?.takeIf(String::isNotBlank) }

@@ -1,5 +1,7 @@
 package com.aftab234.yakitate.ui.components
 
+import com.aftab234.yakitate.data.db.MealSlot
+import com.aftab234.yakitate.domain.nutrition.LogMoment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -59,12 +61,13 @@ import kotlin.math.roundToInt
 fun CoffeeCounterDialog(
     summary: CoffeeDailySummary,
     onDismiss: () -> Unit,
-    onLogCoffee: (CoffeeDrinkSpec, SugarLevel, Boolean) -> Unit
+    onLogCoffee: (CoffeeDrinkSpec, SugarLevel, Boolean, LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     var selectedCategory by remember { mutableStateOf(CoffeeCategory.CAFFE_GRANI) }
     var sugarLevel by remember { mutableStateOf(SugarLevel.NONE) }
     var caffeineOnly by remember { mutableStateOf(false) }
+    val logWhen = rememberLogWhenState(MealSlot.BEVERAGES)
 
     val drinks = remember(selectedCategory) {
         CoffeeCaffeineCatalog.drinksForCategory(selectedCategory)
@@ -98,6 +101,7 @@ fun CoffeeCounterDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                LogWhenRow(logWhen)
                 Card(
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)),
@@ -238,7 +242,7 @@ fun CoffeeCounterDialog(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onLogCoffee(drink, sugarLevel, caffeineOnly) }
+                            .clickable { onLogCoffee(drink, sugarLevel, caffeineOnly, logWhen.moment) }
                     ) {
                         Row(
                             modifier = Modifier
@@ -274,7 +278,7 @@ fun CoffeeCounterDialog(
                                 )
                             }
                             FilledTonalIconButton(
-                                onClick = { onLogCoffee(drink, sugarLevel, caffeineOnly) },
+                                onClick = { onLogCoffee(drink, sugarLevel, caffeineOnly, logWhen.moment) },
                                 modifier = Modifier.size(34.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = s.add, modifier = Modifier.size(18.dp))

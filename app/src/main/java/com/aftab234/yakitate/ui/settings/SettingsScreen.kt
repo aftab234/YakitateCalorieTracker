@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.settings
 
+import com.aftab234.yakitate.ui.i18n.TimeFormatPref
 import android.Manifest
 import android.os.Build
 import android.provider.OpenableColumns
@@ -47,6 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -114,6 +116,7 @@ fun SettingsScreen(
     updateStatusText: String,
     availableUpdate: AppUpdateInfo?,
     appLanguage: AppLanguage,
+    timeFormat: TimeFormatPref = TimeFormatPref.SYSTEM,
     hcAvailability: HealthConnectAvailability = HealthConnectAvailability.UNAVAILABLE,
     hcConnected: Boolean = false,
     hcSyncBusy: Boolean = false,
@@ -133,6 +136,7 @@ fun SettingsScreen(
     onDeleteAiSkill: (String) -> Unit = {},
     onSaveExternalAiUrl: (String) -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectTimeFormat: (TimeFormatPref) -> Unit = {},
     onUpdateReminderSettings: (ReminderSettings) -> Unit = {},
     onToggleMascotVoice: (Boolean) -> Unit = {},
     onSaveMascotName: (String) -> Unit = {},
@@ -338,6 +342,30 @@ fun SettingsScreen(
                                 selected = appLanguage == lang,
                                 onClick = { onSelectLanguage(lang) },
                                 label = { Text(chipLabel) }
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(
+                        if (s.isItalian) "Formato orario" else "Time format",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (s.isItalian) {
+                            "Come vengono mostrati gli orari dei pasti nel Diario e nei dialoghi di registrazione."
+                        } else {
+                            "How meal times are shown in the Diary and logging dialogs."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TimeFormatPref.entries.forEach { fmt ->
+                            FilterChip(
+                                selected = timeFormat == fmt,
+                                onClick = { onSelectTimeFormat(fmt) },
+                                label = { Text(if (s.isItalian) fmt.labelIt else fmt.labelEn) }
                             )
                         }
                     }

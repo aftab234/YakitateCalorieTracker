@@ -365,6 +365,11 @@ class HealthConnectManager(context: Context) {
     private fun resolveTargetEpochMs(dateIso: String, candidateEpochMs: Long, zone: ZoneId): Long {
         val todayIso = LocalDate.now(zone).toString()
         if (dateIso == todayIso) return candidateEpochMs
+        // Entries logged for another day now carry their real meal time; keep it when it falls on that day.
+        val candidateDateIso = runCatching {
+            java.time.Instant.ofEpochMilli(candidateEpochMs).atZone(zone).toLocalDate().toString()
+        }.getOrNull()
+        if (candidateDateIso == dateIso) return candidateEpochMs
         return runCatching {
             LocalDate.parse(dateIso).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
         }.getOrDefault(candidateEpochMs)

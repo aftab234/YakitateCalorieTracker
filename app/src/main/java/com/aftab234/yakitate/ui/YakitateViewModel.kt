@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui
 
+import com.aftab234.yakitate.ui.i18n.TimeFormatPref
+import com.aftab234.yakitate.domain.nutrition.LogMoment
+import com.aftab234.yakitate.domain.nutrition.LogTimeDefaults
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -174,6 +177,9 @@ class YakitateViewModel(
     private val _appLanguage = MutableStateFlow(repository.loadAppLanguage())
     val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
 
+    private val _timeFormat = MutableStateFlow(repository.loadTimeFormat())
+    val timeFormat: StateFlow<TimeFormatPref> = _timeFormat.asStateFlow()
+
     private val _reminderSettings = MutableStateFlow(repository.loadReminderSettings())
     val reminderSettings: StateFlow<ReminderSettings> = _reminderSettings.asStateFlow()
 
@@ -317,6 +323,23 @@ class YakitateViewModel(
     val sourceCounts: StateFlow<List<SourceCount>> = repository.observeSourceCounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** The day and time to log for: what the dialog chose, else the Diary's day at a slot-appropriate time. */
+    private fun momentFor(at: LogMoment?, slot: MealSlot): LogMoment =
+        at ?: LogTimeDefaults.defaultMoment(_selectedDate.value, slot)
+
+    /** " (yesterday)" / " (Thu 17 Dec)" so a banner says where a backdated entry went; empty for today. */
+    private fun loggedDaySuffix(moment: LogMoment): String {
+        val today = LocalDate.now()
+        val isIt = _appLanguage.value.isItalianResolved()
+        return when (moment.date) {
+            today -> ""
+            today.minusDays(1) -> if (isIt) " (ieri)" else " (yesterday)"
+            else -> " (" + moment.date.format(
+                java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", if (isIt) java.util.Locale.ITALIAN else java.util.Locale.ENGLISH)
+            ) + ")"
+        }
+    }
+
     fun setDate(date: LocalDate) {
         _selectedDate.value = date
     }
@@ -434,9 +457,11 @@ class YakitateViewModel(
     fun saveVerifiedLabelAndOptionallyLog(
         food: FoodItemEntity,
         gramsToLog: Double?,
-        mealSlot: MealSlot
+        mealSlot: MealSlot,
+        at: LogMoment? = null
     ) {
         viewModelScope.launch {
+            val moment = momentFor(at, mealSlot)
             val saved = repository.saveFoodToPantry(
                 food.copy(
                     isVerifiedPantry = true,
@@ -445,14 +470,15 @@ class YakitateViewModel(
             )
             if (gramsToLog != null && gramsToLog > 0.0) {
                 repository.logFood(
-                    dateIso = _selectedDate.value.toString(),
+                    dateIso = moment.dateIso,
                     mealSlot = mealSlot.name,
                     food = saved,
                     grams = gramsToLog,
-                    origin = "LABEL_OCR"
+                    origin = "LABEL_OCR",
+                    loggedAtEpochMs = moment.epochMs()
                 )
-                _statusBanner.value = "Verified & logged ${saved.name}"
-                checkMealCelebrationsIfToday()
+                _statusBanner.value = "Verified & logged ${saved.name}${loggedDaySuffix(moment)}"
+                checkMealCelebrationsIfToday(moment.date)
             } else {
                 _statusBanner.value = "Saved ${saved.name} to Verified Pantry"
             }
@@ -484,17 +510,19 @@ class YakitateViewModel(
     suspend fun inferDishFromIngredientsWithAi(ingredientsText: String): Result<List<DishGuess>> =
         repository.inferDishFromIngredientsWithAi(ingredientsText)
 
-    fun logDishGuess(guess: DishGuess, grams: Double, slot: MealSlot) {
+    fun logDishGuess(guess: DishGuess, grams: Double, slot: MealSlot, at: LogMoment? = null) {
         val g = grams.coerceAtLeast(1.0)
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, slot)
+            val dateIso = moment.dateIso
             if (guess.matchedFood != null) {
                 repository.logFood(
                     dateIso = dateIso,
                     mealSlot = slot.name,
                     food = guess.matchedFood,
                     grams = g,
-                    origin = "DISH_GUESS"
+                    origin = "DISH_GUESS",
+                    loggedAtEpochMs = moment.epochMs()
                 )
             } else {
                 val factor = g / 100.0
@@ -513,12 +541,13 @@ class YakitateViewModel(
                         fiber = guess.fiberPer100g * factor,
                         salt = sodiumMg / 400.0,
                         sodiumMg = sodiumMg,
+                        loggedAtEpochMs = moment.epochMs(),
                         entryOrigin = "DISH_GUESS"
                     )
                 )
             }
-            _statusBanner.value = "Logged ${guess.dishName} (${g.toInt()} g) to ${slot.label}"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Logged ${guess.dishName} (${g.toInt()} g) to ${slot.label}${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
@@ -532,10 +561,12 @@ class YakitateViewModel(
         items: List<com.aftab234.yakitate.data.vision.PlateEstimateItem>,
         mealSlot: MealSlot,
         asMensaTray: Boolean = false,
-        groupTitle: String? = null
+        groupTitle: String? = null,
+        at: LogMoment? = null
     ) {
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, mealSlot)
+            val dateIso = moment.dateIso
             val loggedItems = items.filter { it.estimatedGrams > 0.0 }
             val origin = if (asMensaTray) "MENSA_TRAY" else "PLATE_AI"
             val groupId = if (loggedItems.size > 1) {
@@ -565,6 +596,7 @@ class YakitateViewModel(
                         saturatedFat = item.totalSaturatedFat,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
+                        loggedAtEpochMs = moment.epochMs(),
                         entryOrigin = origin,
                         mealGroupId = groupId,
                         mealGroupTitle = effectiveGroupTitle
@@ -573,9 +605,9 @@ class YakitateViewModel(
             }
             _plateResult.value = null
             _lastPlateJpeg.value = null
-            _statusBanner.value = "Logged ${loggedItems.size} plate item(s) to ${mealSlot.label}"
+            _statusBanner.value = "Logged ${loggedItems.size} plate item(s) to ${mealSlot.label}${loggedDaySuffix(moment)}"
             if (loggedItems.isNotEmpty()) {
-                checkMealCelebrationsIfToday()
+                checkMealCelebrationsIfToday(moment.date)
             }
         }
     }
@@ -603,10 +635,12 @@ class YakitateViewModel(
         items: List<com.aftab234.yakitate.data.vision.PlateEstimateItem>,
         mealSlot: MealSlot,
         asMensaTray: Boolean = false,
-        groupTitle: String? = null
+        groupTitle: String? = null,
+        at: LogMoment? = null
     ) {
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, mealSlot)
+            val dateIso = moment.dateIso
             val loggedItems = items.filter { it.estimatedGrams > 0.0 }
             val origin = if (asMensaTray) "MENSA_TRAY" else "AI_DESCRIBE"
             val groupId = if (loggedItems.size > 1) {
@@ -636,6 +670,7 @@ class YakitateViewModel(
                         saturatedFat = item.totalSaturatedFat,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
+                        loggedAtEpochMs = moment.epochMs(),
                         entryOrigin = origin,
                         mealGroupId = groupId,
                         mealGroupTitle = effectiveGroupTitle
@@ -643,25 +678,27 @@ class YakitateViewModel(
                 )
             }
             _describeMealResult.value = null
-            _statusBanner.value = "Logged ${loggedItems.size} AI-estimated item(s) to ${mealSlot.label}"
+            _statusBanner.value = "Logged ${loggedItems.size} AI-estimated item(s) to ${mealSlot.label}${loggedDaySuffix(moment)}"
             if (loggedItems.isNotEmpty()) {
-                checkMealCelebrationsIfToday()
+                checkMealCelebrationsIfToday(moment.date)
             }
         }
     }
 
-    fun logFood(food: FoodItemEntity, grams: Double, mealSlot: MealSlot, origin: String) {
+    fun logFood(food: FoodItemEntity, grams: Double, mealSlot: MealSlot, origin: String, at: LogMoment? = null) {
         viewModelScope.launch {
+            val moment = momentFor(at, mealSlot)
             repository.logFood(
-                dateIso = _selectedDate.value.toString(),
+                dateIso = moment.dateIso,
                 mealSlot = mealSlot.name,
                 food = food,
                 grams = grams,
-                origin = origin
+                origin = origin,
+                loggedAtEpochMs = moment.epochMs()
             )
             _scannedFoodForLog.value = null
-            _statusBanner.value = "Logged ${food.name} (${grams.toInt()} g)"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Logged ${food.name} (${grams.toInt()} g)${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
@@ -672,12 +709,14 @@ class YakitateViewModel(
         carbs: Double,
         fat: Double,
         grams: Double,
-        mealSlot: MealSlot
+        mealSlot: MealSlot,
+        at: LogMoment? = null
     ) {
         viewModelScope.launch {
+            val moment = momentFor(at, mealSlot)
             repository.insertDirectLog(
                 FoodLogEntity(
-                    dateIso = _selectedDate.value.toString(),
+                    dateIso = moment.dateIso,
                     mealSlot = mealSlot.name,
                     foodItemId = null,
                     name = name,
@@ -686,11 +725,12 @@ class YakitateViewModel(
                     protein = protein,
                     carbs = carbs,
                     fat = fat,
+                    loggedAtEpochMs = moment.epochMs(),
                     entryOrigin = "QUICK_ADD"
                 )
             )
-            _statusBanner.value = "Quick-added $name"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Quick-added $name${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
@@ -739,13 +779,14 @@ class YakitateViewModel(
         }
     }
 
-    fun logRecipeServings(recipeWith: RecipeWithIngredients, servings: Double, mealSlot: MealSlot) {
+    fun logRecipeServings(recipeWith: RecipeWithIngredients, servings: Double, mealSlot: MealSlot, at: LogMoment? = null) {
         viewModelScope.launch {
+            val moment = momentFor(at, mealSlot)
             val baseServings = recipeWith.recipe.servings.coerceAtLeast(0.1)
             val ratio = servings / baseServings
             repository.insertDirectLog(
                 FoodLogEntity(
-                    dateIso = _selectedDate.value.toString(),
+                    dateIso = moment.dateIso,
                     mealSlot = mealSlot.name,
                     foodItemId = null,
                     name = "${recipeWith.recipe.name} (${String.format("%.1f", servings)} srv)",
@@ -755,11 +796,12 @@ class YakitateViewModel(
                     carbs = recipeWith.totalCarbs * ratio,
                     fat = recipeWith.totalFat * ratio,
                     fiber = recipeWith.totalFiber * ratio,
+                    loggedAtEpochMs = moment.epochMs(),
                     entryOrigin = "RECIPE"
                 )
             )
-            _statusBanner.value = "Logged ${recipeWith.recipe.name}"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Logged ${recipeWith.recipe.name}${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
@@ -939,6 +981,21 @@ class YakitateViewModel(
         repository.saveSelectedOutfit(outfit)
     }
 
+    fun setTimeFormat(format: TimeFormatPref) {
+        _timeFormat.value = format
+        repository.saveTimeFormat(format)
+    }
+
+    fun moveLogsToMealSlot(logs: List<FoodLogEntity>, mealSlot: MealSlot) {
+        if (logs.isEmpty()) return
+        viewModelScope.launch {
+            repository.moveLogsToMealSlot(logs, mealSlot.name)
+            val isIt = _appLanguage.value.isItalianResolved()
+            val what = if (logs.size == 1) logs.first().name else "${logs.size} items"
+            _statusBanner.value = if (isIt) "Spostato $what in ${mealSlot.label}" else "Moved $what to ${mealSlot.label}"
+        }
+    }
+
     fun setAppLanguage(language: AppLanguage) {
         _appLanguage.value = language
         repository.saveAppLanguage(language)
@@ -1008,24 +1065,27 @@ class YakitateViewModel(
         }
     }
 
-    fun logMealPreset(preset: MealPresetWithItems, slot: MealSlot) {
+    fun logMealPreset(preset: MealPresetWithItems, slot: MealSlot, at: LogMoment? = null) {
         viewModelScope.launch {
-            val count = repository.logMealPreset(_selectedDate.value.toString(), slot.name, preset)
+            val moment = momentFor(at, slot)
+            val count = repository.logMealPreset(moment.dateIso, slot.name, preset, moment.epochMs())
             if (count > 0) {
-                _statusBanner.value = "Logged ${preset.preset.name} ($count items) to ${slot.label}"
-                checkMealCelebrationsIfToday()
+                _statusBanner.value = "Logged ${preset.preset.name} ($count items) to ${slot.label}${loggedDaySuffix(moment)}"
+                checkMealCelebrationsIfToday(moment.date)
             }
         }
     }
 
-    fun copyYesterdayMeal(slot: MealSlot) {
+    fun copyYesterdayMeal(slot: MealSlot, at: LogMoment? = null) {
         viewModelScope.launch {
-            val targetDate = _selectedDate.value
+            val moment = momentFor(at, slot)
+            val targetDate = moment.date
             val sourceDate = targetDate.minusDays(1)
             val count = repository.copyMealSlotFromDate(
                 sourceDateIso = sourceDate.toString(),
                 targetDateIso = targetDate.toString(),
-                mealSlot = slot.name
+                mealSlot = slot.name,
+                loggedAtEpochMs = moment.epochMs()
             )
             _statusBanner.value = if (count > 0) {
                 "Copied $count item(s) from ${sourceDate} (${slot.label})"
@@ -1033,7 +1093,7 @@ class YakitateViewModel(
                 "Nothing logged for ${slot.label} on $sourceDate"
             }
             if (count > 0) {
-                checkMealCelebrationsIfToday()
+                checkMealCelebrationsIfToday(moment.date)
             }
         }
     }
@@ -1057,21 +1117,23 @@ class YakitateViewModel(
         }
     }
 
-    fun logPlannedMeal(planned: PlannedMeal, targetSlot: MealSlot = planned.slot) {
+    fun logPlannedMeal(planned: PlannedMeal, targetSlot: MealSlot = planned.slot, at: LogMoment? = null) {
         if (planned.items.isEmpty()) return
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, targetSlot)
+            val dateIso = moment.dateIso
             planned.items.forEach { p ->
                 repository.logFood(
                     dateIso = dateIso,
                     mealSlot = targetSlot.name,
                     food = p.food,
                     grams = p.grams,
-                    origin = "MEAL_PLANNER"
+                    origin = "MEAL_PLANNER",
+                    loggedAtEpochMs = moment.epochMs()
                 )
             }
-            _statusBanner.value = "Logged planned ${targetSlot.label} (${planned.items.size} items)"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Logged planned ${targetSlot.label} (${planned.items.size} items)${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
@@ -1094,10 +1156,11 @@ class YakitateViewModel(
         }
     }
 
-    fun logMensaTray(items: List<FoodItemEntity>, mealSlot: MealSlot) {
+    fun logMensaTray(items: List<FoodItemEntity>, mealSlot: MealSlot, at: LogMoment? = null) {
         if (items.isEmpty()) return
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, mealSlot)
+            val dateIso = moment.dateIso
             items.forEach { food ->
                 val grams = food.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
                 repository.logFood(
@@ -1105,23 +1168,25 @@ class YakitateViewModel(
                     mealSlot = mealSlot.name,
                     food = food,
                     grams = grams,
-                    origin = "MENSA_TRAY"
+                    origin = "MENSA_TRAY",
+                    loggedAtEpochMs = moment.epochMs()
                 )
             }
-            _statusBanner.value = "Logged Mensa tray (${items.size} items) to ${mealSlot.label}"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Logged Mensa tray (${items.size} items) to ${mealSlot.label}${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
-    fun logPreviousFood(match: PreviousFoodMatch, grams: Double, mealSlot: MealSlot) {
+    fun logPreviousFood(match: PreviousFoodMatch, grams: Double, mealSlot: MealSlot, at: LogMoment? = null) {
         val g = grams.coerceAtLeast(1.0)
         val factor = g / 100.0
         val sodiumMg = match.sodiumMgPer100g * factor
         val saltG = sodiumMg / 400.0
         viewModelScope.launch {
+            val moment = momentFor(at, mealSlot)
             repository.insertDirectLog(
                 FoodLogEntity(
-                    dateIso = _selectedDate.value.toString(),
+                    dateIso = moment.dateIso,
                     mealSlot = mealSlot.name,
                     foodItemId = null,
                     name = match.name,
@@ -1133,11 +1198,12 @@ class YakitateViewModel(
                     fiber = match.fiberPer100g * factor,
                     salt = saltG,
                     sodiumMg = sodiumMg,
+                    loggedAtEpochMs = moment.epochMs(),
                     entryOrigin = "PREVIOUS_REUSE"
                 )
             )
-            _statusBanner.value = "Reused ${match.name} (${g.toInt()} g) in ${mealSlot.label}"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Reused ${match.name} (${g.toInt()} g) in ${mealSlot.label}${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
@@ -1195,9 +1261,10 @@ class YakitateViewModel(
         _statusBanner.value = if (clean.isNotEmpty()) "Saved AI Skill shortcut URL" else "Cleared AI Skill URL"
     }
 
-    fun logCoffeeDrink(drink: CoffeeDrinkSpec, sugarLevel: SugarLevel, caffeineOnly: Boolean) {
+    fun logCoffeeDrink(drink: CoffeeDrinkSpec, sugarLevel: SugarLevel, caffeineOnly: Boolean, at: LogMoment? = null) {
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, MealSlot.BEVERAGES)
+            val dateIso = moment.dateIso
             val extraJson = NutrientCatalog.encodeNutrientMap(
                 mapOf("caffeine_mg" to drink.caffeineMg)
             )
@@ -1221,22 +1288,25 @@ class YakitateViewModel(
                     fat = if (caffeineOnly) 0.0 else drink.fat,
                     sugars = if (caffeineOnly) 0.0 else drink.sugars + sugarLevel.sugarsAdded,
                     extraNutrientsJson = extraJson,
+                    loggedAtEpochMs = moment.epochMs(),
                     entryOrigin = "COFFEE:${drink.category.id}"
                 )
             )
-            _statusBanner.value = "Logged ${drink.name} (${drink.caffeineMg.toInt()} mg caf)"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Logged ${drink.name} (${drink.caffeineMg.toInt()} mg caf)${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
     fun logStructuredMealDishes(
         dishes: List<ParsedDishLine>,
         mealSlot: MealSlot,
-        asMensaTray: Boolean
+        asMensaTray: Boolean,
+        at: LogMoment? = null
     ) {
         if (dishes.isEmpty()) return
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, mealSlot)
+            val dateIso = moment.dateIso
             val origin = if (asMensaTray) "MENSA_TRAY" else "AI_SKILL_IMPORT"
             dishes.forEach { dish ->
                 repository.insertDirectLog(
@@ -1253,12 +1323,13 @@ class YakitateViewModel(
                         fiber = dish.fiber,
                         salt = dish.sodiumMg / 400.0,
                         sodiumMg = dish.sodiumMg,
+                        loggedAtEpochMs = moment.epochMs(),
                         entryOrigin = origin
                     )
                 )
             }
-            _statusBanner.value = "Logged ${dishes.size} dish(es) to ${mealSlot.label}"
-            checkMealCelebrationsIfToday()
+            _statusBanner.value = "Logged ${dishes.size} dish(es) to ${mealSlot.label}${loggedDaySuffix(moment)}"
+            checkMealCelebrationsIfToday(moment.date)
         }
     }
 
@@ -1402,9 +1473,10 @@ class YakitateViewModel(
     suspend fun parseNaturalMeal(sentence: String): List<ParsedMealClause> =
         repository.parseNaturalMealSentence(sentence)
 
-    fun logParsedMealClauses(clauses: List<ParsedMealClause>, slot: MealSlot) {
+    fun logParsedMealClauses(clauses: List<ParsedMealClause>, slot: MealSlot, at: LogMoment? = null) {
         viewModelScope.launch {
-            val dateIso = _selectedDate.value.toString()
+            val moment = momentFor(at, slot)
+            val dateIso = moment.dateIso
             var loggedCount = 0
             clauses.forEach { clause ->
                 val food = clause.matchedFood ?: return@forEach
@@ -1414,13 +1486,14 @@ class YakitateViewModel(
                     mealSlot = slot.name,
                     food = food,
                     grams = grams,
-                    origin = "VOICE_TEXT"
+                    origin = "VOICE_TEXT",
+                    loggedAtEpochMs = moment.epochMs()
                 )
                 loggedCount++
             }
             if (loggedCount > 0) {
-                _statusBanner.value = "Logged $loggedCount item(s) to ${slot.label}"
-                checkMealCelebrationsIfToday()
+                _statusBanner.value = "Logged $loggedCount item(s) to ${slot.label}${loggedDaySuffix(moment)}"
+                checkMealCelebrationsIfToday(moment.date)
             } else {
                 _statusBanner.value = "No matching foods found in pantry for that sentence"
             }
@@ -1464,8 +1537,8 @@ class YakitateViewModel(
         repository.savePlannerExcludedIngredients(parsed)
     }
 
-    private suspend fun checkMealCelebrationsIfToday() {
-        if (_selectedDate.value != LocalDate.now()) return
+    private suspend fun checkMealCelebrationsIfToday(loggedDate: LocalDate = _selectedDate.value) {
+        if (loggedDate != LocalDate.now()) return
         val todayIso = LocalDate.now().toString()
         val stats = repository.getStreakStatsSnapshot()
         val isIt = _appLanguage.value.isItalianResolved()

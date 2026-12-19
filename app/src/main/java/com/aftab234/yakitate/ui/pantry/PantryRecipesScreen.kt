@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui.pantry
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
+import com.aftab234.yakitate.ui.components.LogWhenRow
+import com.aftab234.yakitate.ui.components.rememberLogWhenState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -220,8 +223,8 @@ fun PantryRecipesScreen(
     hasReadyVisionProvider: Boolean = false,
     onSearchQueryChange: (String) -> Unit,
     onVerifiedOnlyChange: (Boolean) -> Unit,
-    onLogFood: (FoodItemEntity, Double, MealSlot, String) -> Unit,
-    onLogMensaTray: (List<FoodItemEntity>, MealSlot) -> Unit,
+    onLogFood: (FoodItemEntity, Double, MealSlot, String, LogMoment) -> Unit,
+    onLogMensaTray: (List<FoodItemEntity>, MealSlot, LogMoment) -> Unit,
     onGuessMensaTray: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
     onDescribeMensaTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
@@ -230,7 +233,7 @@ fun PantryRecipesScreen(
     onVerifyFoodViaOcr: (FoodItemEntity) -> Unit,
     onSaveRecipe: (RecipeEntity, List<RecipeIngredientEntity>) -> Unit,
     onDeleteRecipe: (RecipeEntity) -> Unit,
-    onLogRecipe: (RecipeWithIngredients, Double, MealSlot) -> Unit,
+    onLogRecipe: (RecipeWithIngredients, Double, MealSlot, LogMoment) -> Unit,
     onImportRecipeUrl: suspend (String) -> Result<ImportedRecipeDraft>,
     onParsePastedRecipe: suspend (String, Double, String) -> ImportedRecipeDraft
 ) {
@@ -707,9 +710,9 @@ fun PantryRecipesScreen(
                 onVerifyFoodViaOcr(food)
             },
             onUpdateDefaultServing = { updated -> onSaveFood(updated) },
-            onConfirmLog = { updatedFood, grams, slot ->
+            onConfirmLog = { updatedFood, grams, slot, at ->
                 selectedFoodForLog = null
-                onLogFood(updatedFood, grams, slot, "PANTRY")
+                onLogFood(updatedFood, grams, slot, "PANTRY", at)
             }
         )
     }
@@ -745,8 +748,8 @@ fun PantryRecipesScreen(
             onGuessTrayWithAi = onGuessMensaTray,
             onDescribeTrayWithAi = onDescribeMensaTrayWithAi,
             onDismiss = { showMensaTrayDialog = false },
-            onConfirmLogTray = { items, slot ->
-                onLogMensaTray(items, slot)
+            onConfirmLogTray = { items, slot, at ->
+                onLogMensaTray(items, slot, at)
                 showMensaTrayDialog = false
             }
         )
@@ -757,8 +760,8 @@ fun PantryRecipesScreen(
             recipeWith = rec,
             defaultMealSlot = defaultMealSlot,
             onDismiss = { selectedRecipeForLog = null },
-            onConfirm = { servings, slot ->
-                onLogRecipe(rec, servings, slot)
+            onConfirm = { servings, slot, at ->
+                onLogRecipe(rec, servings, slot, at)
                 selectedRecipeForLog = null
             }
         )
@@ -1185,11 +1188,12 @@ private fun LogRecipeDialog(
     recipeWith: RecipeWithIngredients,
     defaultMealSlot: MealSlot,
     onDismiss: () -> Unit,
-    onConfirm: (servings: Double, mealSlot: MealSlot) -> Unit
+    onConfirm: (servings: Double, mealSlot: MealSlot, at: LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     var servingsStr by remember { mutableStateOf("1") }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot)
     val srvVal = servingsStr.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.1) ?: 1.0
     val baseSrv = recipeWith.recipe.servings.coerceAtLeast(0.1)
     val ratio = srvVal / baseSrv
@@ -1289,10 +1293,11 @@ private fun LogRecipeDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(srvVal, mealSlot) }) {
+            Button(onClick = { onConfirm(srvVal, mealSlot, logWhen.moment) }) {
                 Text("${s.logKcalPrefix} $kcal kcal")
             }
         },

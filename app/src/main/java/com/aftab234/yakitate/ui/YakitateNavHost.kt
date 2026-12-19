@@ -84,6 +84,8 @@ fun YakitateNavHost(
     val availableUpdate by viewModel.availableUpdate.collectAsState()
     val showUpdateDialog by viewModel.showUpdateDialog.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
+    val timeFormat by viewModel.timeFormat.collectAsState()
+    val systemIs24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
     val mascotVoiceEnabled by viewModel.mascotVoiceEnabled.collectAsState()
     val showMascotVoicePrompt by viewModel.showMascotVoicePrompt.collectAsState()
     val pendingCelebration by viewModel.pendingCelebration.collectAsState()
@@ -138,9 +140,12 @@ fun YakitateNavHost(
         }
     }
 
+    val diaryDate by viewModel.selectedDate.collectAsState()
     CompositionLocalProvider(
         LocalAppStrings provides strings,
-        LocalAppLocale provides locale
+        LocalAppLocale provides locale,
+        com.aftab234.yakitate.ui.components.LocalLogDate provides diaryDate,
+        com.aftab234.yakitate.ui.i18n.LocalUse24HourClock provides timeFormat.use24Hour(systemIs24Hour)
     ) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -311,6 +316,7 @@ fun YakitateNavHost(
                         onUpdateLog = viewModel::updateLog,
                         onDeleteLog = viewModel::deleteLog,
                         onDeleteLogGroup = viewModel::deleteLogGroup,
+                        onMoveLogsToMealSlot = viewModel::moveLogsToMealSlot,
                         onCopyLogGroupToToday = viewModel::copyLogGroupToToday
                     )
                 }
@@ -449,6 +455,7 @@ fun YakitateNavHost(
                         updateStatusText = updateStatusText,
                         availableUpdate = availableUpdate,
                         appLanguage = appLanguage,
+                        timeFormat = timeFormat,
                         hcAvailability = hcAvailability,
                         hcConnected = hcConnected,
                         hcSyncBusy = hcSyncBusy,
@@ -468,6 +475,7 @@ fun YakitateNavHost(
                         onDeleteAiSkill = viewModel::deleteAiSkill,
                         onSaveExternalAiUrl = viewModel::saveExternalAiUrl,
                         onSelectLanguage = viewModel::setAppLanguage,
+                        onSelectTimeFormat = viewModel::setTimeFormat,
                         onUpdateReminderSettings = viewModel::updateReminderSettings,
                         onToggleMascotVoice = viewModel::setMascotVoiceEnabled,
                         onSaveMascotName = viewModel::setMascotName,
@@ -565,8 +573,8 @@ fun YakitateNavHost(
                 initialText = sharedBlock,
                 defaultMealSlot = currentSlot,
                 onDismiss = { pendingSharedMealBlock = null },
-                onConfirmLog = { dishes, slot, asMensa ->
-                    viewModel.logStructuredMealDishes(dishes, slot, asMensa)
+                onConfirmLog = { dishes, slot, asMensa, at ->
+                    viewModel.logStructuredMealDishes(dishes, slot, asMensa, at = at)
                     pendingSharedMealBlock = null
                 }
             )

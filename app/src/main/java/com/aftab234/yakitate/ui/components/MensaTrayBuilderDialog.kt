@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.components
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -96,7 +97,7 @@ fun MensaTrayBuilderDialog(
     onOpenAiMealImport: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSavePreset: ((String, MealSlot, List<FoodItemEntity>) -> Unit)? = null,
-    onConfirmLogTray: (List<FoodItemEntity>, MealSlot) -> Unit
+    onConfirmLogTray: (List<FoodItemEntity>, MealSlot, LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     val context = LocalContext.current
@@ -134,6 +135,7 @@ fun MensaTrayBuilderDialog(
     var selectedContorno2 by remember { mutableStateOf<FoodItemEntity?>(null) }
     val selectedExtraIds = remember { mutableStateMapOf<Long, Boolean>() }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot)
     var activePicker by remember { mutableStateOf<CoursePickerTarget?>(null) }
     var showSaveTrayDialog by remember { mutableStateOf(false) }
 
@@ -628,12 +630,13 @@ fun MensaTrayBuilderDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
             }
         },
         confirmButton = {
             Button(
                 enabled = chosenItems.isNotEmpty(),
-                onClick = { onConfirmLogTray(chosenItems, mealSlot) }
+                onClick = { onConfirmLogTray(chosenItems, mealSlot, logWhen.moment) }
             ) {
                 Text("${s.logMensaTrayBtn} ($totalKcal kcal)")
             }

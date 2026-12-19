@@ -1,5 +1,13 @@
 package com.aftab234.yakitate.ui.diary
 
+import com.aftab234.yakitate.ui.i18n.LocalUse24HourClock
+import com.aftab234.yakitate.ui.i18n.formatClockTime
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.SwapVert
+import com.aftab234.yakitate.domain.nutrition.LogMoment
+import com.aftab234.yakitate.ui.components.LogWhenRow
+import com.aftab234.yakitate.ui.components.rememberLogWhenState
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -210,8 +218,8 @@ fun DiaryScreen(
     onSaveExternalAiUrl: (String) -> Unit = {},
     onSelectActiveSkill: (String) -> Unit = {},
     onRunSkillAssistant: (suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>)? = null,
-    onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean) -> Unit = { _, _, _ -> },
-    onLogCoffeeDrink: (CoffeeDrinkSpec, SugarLevel, Boolean) -> Unit = { _, _, _ -> },
+    onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment?) -> Unit = { _, _, _, _ -> },
+    onLogCoffeeDrink: (CoffeeDrinkSpec, SugarLevel, Boolean, LogMoment?) -> Unit = { _, _, _, _ -> },
     onDescribeMensaTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
     todayWorkouts: List<WorkoutLogEntity> = emptyList(),
     recentWorkouts: List<WorkoutLogEntity> = emptyList(),
@@ -246,14 +254,14 @@ fun DiaryScreen(
     onOpenScanner: (ScanMode) -> Unit,
     onOpenPantrySearch: () -> Unit,
     onOpenAiSettings: () -> Unit,
-    onQuickAdd: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot) -> Unit,
-    onLogPreviousFood: (PreviousFoodMatch, Double, MealSlot) -> Unit,
-    onLogMensaTray: (List<FoodItemEntity>, MealSlot) -> Unit,
+    onQuickAdd: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot, at: LogMoment) -> Unit,
+    onLogPreviousFood: (PreviousFoodMatch, Double, MealSlot, LogMoment) -> Unit,
+    onLogMensaTray: (List<FoodItemEntity>, MealSlot, LogMoment) -> Unit,
     onParseNaturalMeal: suspend (String) -> List<ParsedMealClause>,
-    onLogParsedMealClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
+    onLogParsedMealClauses: (List<ParsedMealClause>, MealSlot, LogMoment) -> Unit,
     onAnalyzeMealDescription: (String) -> Unit,
     onDismissDescribeMealDialogs: () -> Unit,
-    onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot, Boolean, String?) -> Unit,
+    onLogDescribedMealItems: (List<PlateEstimateItem>, MealSlot, Boolean, String?, LogMoment) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onGuessMensaTray: (suspend (ByteArray) -> Result<MensaTrayGuess>)? = null,
     onAddWater: (Int) -> Unit,
@@ -266,7 +274,7 @@ fun DiaryScreen(
     onExportPdfReportUri: ((android.net.Uri, Int) -> Unit)? = null,
     onSaveLogsAsPreset: (String, MealSlot, List<FoodLogEntity>) -> Unit = { _, _, _ -> },
     onSaveFoodsAsPreset: (String, MealSlot, List<FoodItemEntity>) -> Unit = { _, _, _ -> },
-    onLogMealPreset: (MealPresetWithItems, MealSlot) -> Unit = { _, _ -> },
+    onLogMealPreset: (MealPresetWithItems, MealSlot, LogMoment?) -> Unit = { _, _, _ -> },
     onDeleteMealPreset: (MealPresetEntity) -> Unit = {},
     onCopyYesterdayMeal: (MealSlot) -> Unit = {},
     onCopyLogItemToToday: (FoodLogEntity) -> Unit = {},
@@ -274,10 +282,12 @@ fun DiaryScreen(
     onUpdateLog: (FoodLogEntity) -> Unit,
     onDeleteLog: (FoodLogEntity) -> Unit,
     onDeleteLogGroup: (List<FoodLogEntity>) -> Unit = {},
+    onMoveLogsToMealSlot: (List<FoodLogEntity>, MealSlot) -> Unit = { _, _ -> },
     onCopyLogGroupToToday: (List<FoodLogEntity>, String?) -> Unit = { _, _ -> }
 ) {
     val s = LocalAppStrings.current
     val appLocale = LocalAppLocale.current
+    val use24HourClock = LocalUse24HourClock.current
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     var showCalendarDialog by remember { mutableStateOf(false) }
@@ -707,14 +717,14 @@ fun DiaryScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         OutlinedButton(
-                            onClick = { onLogCoffeeDrink(espressoDrink, SugarLevel.NONE, false) },
+                            onClick = { onLogCoffeeDrink(espressoDrink, SugarLevel.NONE, false, null) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("+ Espresso", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
-                            onClick = { onLogCoffeeDrink(cappuccinoDrink, SugarLevel.NONE, false) },
+                            onClick = { onLogCoffeeDrink(cappuccinoDrink, SugarLevel.NONE, false, null) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -1169,7 +1179,7 @@ fun DiaryScreen(
                     when (entry) {
                         is DiarySlotEntry.Single -> {
                             val log = entry.log
-                            val timeLabel = formatLogTime(log.loggedAtEpochMs)
+                            val timeLabel = formatLogTime(log.loggedAtEpochMs, use24HourClock, appLocale)
                             val subMeta = if (timeLabel.isNotBlank()) "${log.grams.roundToInt()} g • $timeLabel" else "${log.grams.roundToInt()} g"
                             Card(
                                 shape = RoundedCornerShape(18.dp),
@@ -1256,7 +1266,7 @@ fun DiaryScreen(
                             val groupC = entry.logs.sumOf { it.carbs }
                             val groupF = entry.logs.sumOf { it.fat }
                             val groupFib = entry.logs.sumOf { it.fiber }
-                            val timeLabel = formatLogTime(entry.logs.first().loggedAtEpochMs)
+                            val timeLabel = formatLogTime(entry.logs.first().loggedAtEpochMs, use24HourClock, appLocale)
                             val countText = if (s.isItalian) "${entry.logs.size} elementi" else "${entry.logs.size} items"
                             val metaText = if (timeLabel.isNotBlank()) "$countText • $timeLabel" else countText
                             Card(
@@ -1335,6 +1345,39 @@ fun DiaryScreen(
                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.size(18.dp)
                                                     )
+                                                }
+                                                Box {
+                                                    var showMoveMenu by remember { mutableStateOf(false) }
+                                                    IconButton(
+                                                        onClick = { showMoveMenu = true },
+                                                        modifier = Modifier.size(32.dp)
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Default.SwapVert,
+                                                            contentDescription = if (s.isItalian) "Sposta gruppo in un altro pasto" else "Move group to another meal",
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                    }
+                                                    DropdownMenu(
+                                                        expanded = showMoveMenu,
+                                                        onDismissRequest = { showMoveMenu = false }
+                                                    ) {
+                                                        MealSlot.entries.filter { it != slot }.forEach { target ->
+                                                            DropdownMenuItem(
+                                                                text = {
+                                                                    Text(
+                                                                        if (s.isItalian) "Sposta in ${target.localizedLabel(s)}"
+                                                                        else "Move to ${target.localizedLabel(s)}"
+                                                                    )
+                                                                },
+                                                                onClick = {
+                                                                    showMoveMenu = false
+                                                                    onMoveLogsToMealSlot(entry.logs, target)
+                                                                }
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                                 IconButton(
                                                     onClick = { onDeleteLogGroup(entry.logs) },
@@ -1464,8 +1507,8 @@ fun DiaryScreen(
             initialSlot = targetSlot,
             previousFoods = previousFoods,
             onDismiss = { copyPreviousInitialSlot = null },
-            onCopyFood = { match, grams, chosenSlot ->
-                onLogPreviousFood(match, grams, chosenSlot)
+            onCopyFood = { match, grams, chosenSlot, at ->
+                onLogPreviousFood(match, grams, chosenSlot, at)
                 copyPreviousInitialSlot = null
             }
         )
@@ -1477,12 +1520,12 @@ fun DiaryScreen(
             previousFoods = previousFoods,
             onDismiss = { showQuickAddDialog = false },
             onParseSentence = onParseNaturalMeal,
-            onLogParsedClauses = { clauses, slot ->
-                onLogParsedMealClauses(clauses, slot)
+            onLogParsedClauses = { clauses, slot, at ->
+                onLogParsedMealClauses(clauses, slot, at)
                 showQuickAddDialog = false
             },
-            onReusePreviousFood = { match, grams, slot ->
-                onLogPreviousFood(match, grams, slot)
+            onReusePreviousFood = { match, grams, slot, at ->
+                onLogPreviousFood(match, grams, slot, at)
                 showQuickAddDialog = false
             },
             onBrowsePantry = {
@@ -1495,8 +1538,8 @@ fun DiaryScreen(
                 showDescribeAiDialog = true
                 onAnalyzeMealDescription(text)
             },
-            onSave = { name, kcal, p, c, f, grams, slot ->
-                onQuickAdd(name, kcal, p, c, f, grams, slot)
+            onSave = { name, kcal, p, c, f, grams, slot, at ->
+                onQuickAdd(name, kcal, p, c, f, grams, slot, at)
                 showQuickAddDialog = false
             }
         )
@@ -1516,8 +1559,8 @@ fun DiaryScreen(
             onSavePreset = { name, slot, items ->
                 onSaveFoodsAsPreset(name, slot, items)
             },
-            onConfirmLogTray = { items, slot ->
-                onLogMensaTray(items, slot)
+            onConfirmLogTray = { items, slot, at ->
+                onLogMensaTray(items, slot, at)
                 showMensaBuilderDialog = false
             }
         )
@@ -1527,8 +1570,8 @@ fun DiaryScreen(
         CoffeeCounterDialog(
             summary = coffeeSummary,
             onDismiss = { showCoffeeCounterDialog = false },
-            onLogCoffee = { drink, sugar, cafOnly ->
-                onLogCoffeeDrink(drink, sugar, cafOnly)
+            onLogCoffee = { drink, sugar, cafOnly, at ->
+                onLogCoffeeDrink(drink, sugar, cafOnly, at)
             }
         )
     }
@@ -1548,8 +1591,8 @@ fun DiaryScreen(
                     ?: Result.failure(IllegalStateException("Skill assistant unavailable"))
             },
             onOpenPasteImport = { prefill -> pasteMealDialogPrefill = prefill },
-            onLogStructuredDishes = { dishes, slot, asMensa ->
-                onLogStructuredMealDishes(dishes, slot, asMensa)
+            onLogStructuredDishes = { dishes, slot, asMensa, at ->
+                onLogStructuredMealDishes(dishes, slot, asMensa, at)
             },
             onDismiss = { showSkillsHubDialog = false }
         )
@@ -1560,8 +1603,8 @@ fun DiaryScreen(
             initialText = initialText,
             defaultMealSlot = defaultMealSlot,
             onDismiss = { pasteMealDialogPrefill = null },
-            onConfirmLog = { dishes, slot, asMensa ->
-                onLogStructuredMealDishes(dishes, slot, asMensa)
+            onConfirmLog = { dishes, slot, asMensa, at ->
+                onLogStructuredMealDishes(dishes, slot, asMensa, at)
                 pasteMealDialogPrefill = null
             }
         )
@@ -1742,11 +1785,11 @@ private fun QuickAddDialog(
     previousFoods: List<PreviousFoodMatch>,
     onDismiss: () -> Unit,
     onParseSentence: suspend (String) -> List<ParsedMealClause>,
-    onLogParsedClauses: (List<ParsedMealClause>, MealSlot) -> Unit,
-    onReusePreviousFood: (PreviousFoodMatch, Double, MealSlot) -> Unit,
+    onLogParsedClauses: (List<ParsedMealClause>, MealSlot, LogMoment) -> Unit,
+    onReusePreviousFood: (PreviousFoodMatch, Double, MealSlot, LogMoment) -> Unit,
     onBrowsePantry: () -> Unit,
     onAskAi: (String) -> Unit,
-    onSave: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot) -> Unit
+    onSave: (name: String, kcal: Double, p: Double, c: Double, f: Double, grams: Double, slot: MealSlot, at: LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     var modeTab by remember { mutableIntStateOf(0) } // 0 = Sentence / Voice, 1 = Manual Macros
@@ -1784,6 +1827,7 @@ private fun QuickAddDialog(
     var fText by remember { mutableStateOf("0") }
     var gramsText by remember { mutableStateOf("100") }
     var slot by remember { mutableStateOf(initialSlot) }
+    val logWhen = rememberLogWhenState(slot)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1985,7 +2029,7 @@ private fun QuickAddDialog(
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onReusePreviousFood(prev, prev.typicalGrams, slot) }
+                                .clickable { onReusePreviousFood(prev, prev.typicalGrams, slot, logWhen.moment) }
                         ) {
                             Row(
                                 modifier = Modifier
@@ -2035,6 +2079,7 @@ private fun QuickAddDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
             }
         },
         confirmButton = {
@@ -2045,7 +2090,7 @@ private fun QuickAddDialog(
                     onClick = {
                         scope.launch {
                             val latest = onParseSentence(sentence)
-                            onLogParsedClauses(latest, slot)
+                            onLogParsedClauses(latest, slot, logWhen.moment)
                         }
                     }
                 ) {
@@ -2061,7 +2106,7 @@ private fun QuickAddDialog(
                     val f = fText.replace(',', '.').toDoubleOrNull() ?: 0.0
                     val kcal = kcalText.replace(',', '.').toDoubleOrNull() ?: (4 * p + 4 * c + 9 * f)
                     val g = gramsText.replace(',', '.').toDoubleOrNull() ?: 100.0
-                    onSave(name.ifBlank { if (s.isItalian) "Voce rapida" else "Quick Entry" }, kcal, p, c, f, g, slot)
+                    onSave(name.ifBlank { if (s.isItalian) "Voce rapida" else "Quick Entry" }, kcal, p, c, f, g, slot, logWhen.moment)
                 }) {
                     Text(s.add)
                 }
@@ -2425,7 +2470,10 @@ private fun EditLogDialog(
     var portionsText by remember(log) { mutableStateOf("1") }
     var gramsText by remember(log) { mutableStateOf(PortionFractionParser.formatGrams(log.grams)) }
     var kcalText by remember(log) { mutableStateOf(log.kcal.roundToInt().toString()) }
-    var timeText by remember(log) { mutableStateOf(formatLogTime(log.loggedAtEpochMs)) }
+    val logWhen = rememberLogWhenState(existingLogMoment(log), key = log)
+    var mealSlotChoice by remember(log) {
+        mutableStateOf(MealSlot.entries.firstOrNull { it.name == log.mealSlot } ?: MealSlot.SNACK)
+    }
     var showExtrapolateDialog by remember { mutableStateOf(false) }
 
     val baseGrams = activeLog.grams.coerceAtLeast(1.0)
@@ -2518,28 +2566,20 @@ private fun EditLogDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = timeText,
-                        onValueChange = { timeText = it },
-                        label = { Text(if (s.isItalian) "Ora (HH:mm)" else "Log Time (HH:mm)") },
-                        placeholder = { Text("13:15") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(
-                        onClick = {
-                            val now = LocalTime.now()
-                            timeText = "%02d:%02d".format(now.hour, now.minute)
-                        }
-                    ) {
-                        Text(if (s.isItalian) "Adesso" else "Now")
+                Text(
+                    if (s.isItalian) "Pasto" else "Meal",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MealSlot.entries.forEach { slotOption ->
+                        FilterChip(
+                            selected = mealSlotChoice == slotOption,
+                            onClick = { mealSlotChoice = slotOption },
+                            label = { Text(slotOption.localizedLabel(s)) }
+                        )
                     }
                 }
+                LogWhenRow(logWhen)
                 Text(
                     "P ${String.format("%.1f", activeLog.protein)}g • C ${String.format("%.1f", activeLog.carbs)}g • F ${String.format("%.1f", activeLog.fat)}g • ${s.fiber} ${String.format("%.1f", activeLog.fiber)}g",
                     style = MaterialTheme.typography.labelSmall,
@@ -2562,7 +2602,7 @@ private fun EditLogDialog(
                 val scaledExtraJson = NutrientCatalog.encodeNutrientMap(
                     NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(activeLog.extraNutrientsJson), factor)
                 )
-                val updatedEpoch = parseLogTimeOnDate(activeLog.dateIso, timeText) ?: activeLog.loggedAtEpochMs
+                val moment = logWhen.moment
                 onSave(
                     activeLog.copy(
                         grams = newG,
@@ -2576,7 +2616,9 @@ private fun EditLogDialog(
                         salt = activeLog.salt * factor,
                         sodiumMg = activeLog.sodiumMg * factor,
                         extraNutrientsJson = scaledExtraJson,
-                        loggedAtEpochMs = updatedEpoch
+                        dateIso = moment.dateIso,
+                        mealSlot = mealSlotChoice.name,
+                        loggedAtEpochMs = moment.epochMs()
                     )
                 )
             }) {
@@ -2804,11 +2846,12 @@ private fun CopyPreviousFoodDialog(
     initialSlot: MealSlot,
     previousFoods: List<PreviousFoodMatch>,
     onDismiss: () -> Unit,
-    onCopyFood: (PreviousFoodMatch, Double, MealSlot) -> Unit
+    onCopyFood: (PreviousFoodMatch, Double, MealSlot, LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     var query by remember { mutableStateOf("") }
     var chosenSlot by remember(initialSlot) { mutableStateOf(initialSlot) }
+    val logWhen = rememberLogWhenState(chosenSlot)
     var selectedMatch by remember { mutableStateOf<PreviousFoodMatch?>(null) }
     var gramsStr by remember { mutableStateOf("100") }
 
@@ -2862,6 +2905,7 @@ private fun CopyPreviousFoodDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
                 if (filtered.isEmpty()) {
                     Text(
                         if (s.isItalian) {
@@ -2916,7 +2960,7 @@ private fun CopyPreviousFoodDialog(
                                         )
                                     }
                                     IconButton(
-                                        onClick = { onCopyFood(match, match.typicalGrams, chosenSlot) },
+                                        onClick = { onCopyFood(match, match.typicalGrams, chosenSlot, logWhen.moment) },
                                         modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(
@@ -2943,7 +2987,7 @@ private fun CopyPreviousFoodDialog(
                                             modifier = Modifier.weight(1f)
                                         )
                                         Button(
-                                            onClick = { onCopyFood(match, editedG, chosenSlot) }
+                                            onClick = { onCopyFood(match, editedG, chosenSlot, logWhen.moment) }
                                         ) {
                                             Text("${liveKcal} kcal")
                                         }
@@ -2959,7 +3003,7 @@ private fun CopyPreviousFoodDialog(
             val active = selectedMatch
             if (active != null) {
                 val editedG = gramsStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: active.typicalGrams
-                Button(onClick = { onCopyFood(active, editedG, chosenSlot) }) {
+                Button(onClick = { onCopyFood(active, editedG, chosenSlot, logWhen.moment) }) {
                     Text(
                         if (s.isItalian) "Copia in ${chosenSlot.localizedLabel(s)}" else "Copy to ${chosenSlot.label}",
                         maxLines = 1,
@@ -3002,21 +3046,22 @@ private fun buildSlotEntries(slotLogs: List<FoodLogEntity>): List<DiarySlotEntry
     return result
 }
 
-private fun formatLogTime(epochMs: Long): String {
+private fun formatLogTime(epochMs: Long, use24Hour: Boolean, locale: java.util.Locale): String {
     if (epochMs <= 0L) return ""
     return runCatching {
         val lt = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalTime()
-        "%02d:%02d".format(lt.hour, lt.minute)
+        formatClockTime(lt, use24Hour, locale)
     }.getOrDefault("")
 }
 
-private fun parseLogTimeOnDate(dateIso: String, timeStr: String): Long? {
-    val match = Regex("""^\s*(\d{1,2}):(\d{2})\s*$""").find(timeStr) ?: return null
-    val h = match.groupValues[1].toIntOrNull() ?: return null
-    val m = match.groupValues[2].toIntOrNull() ?: return null
-    if (h !in 0..23 || m !in 0..59) return null
-    return runCatching {
-        val date = LocalDate.parse(dateIso)
-        date.atTime(LocalTime.of(h, m)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    }.getOrNull()
+/** An entry's stored day with its stored clock time (or the slot's typical time if it has none). */
+private fun existingLogMoment(log: FoodLogEntity): LogMoment {
+    val date = runCatching { LocalDate.parse(log.dateIso) }.getOrDefault(LocalDate.now())
+    val slot = MealSlot.entries.firstOrNull { it.name == log.mealSlot } ?: MealSlot.SNACK
+    val time = if (log.loggedAtEpochMs > 0L) {
+        LogMoment.fromEpochMs(log.loggedAtEpochMs).time
+    } else {
+        com.aftab234.yakitate.domain.nutrition.LogTimeDefaults.typicalTime(slot)
+    }
+    return LogMoment(date, time)
 }

@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.components
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -94,7 +95,7 @@ fun ImportAiMealBlockDialog(
     defaultMealSlot: MealSlot,
     defaultAsMensaTray: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirmLog: (List<ParsedDishLine>, MealSlot, Boolean) -> Unit
+    onConfirmLog: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     @Suppress("DEPRECATION")
@@ -102,6 +103,7 @@ fun ImportAiMealBlockDialog(
 
     var rawText by remember(initialText) { mutableStateOf(initialText) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot)
     var asMensaTray by remember { mutableStateOf(defaultAsMensaTray) }
 
     val parsed = remember(rawText, s.isItalian) {
@@ -201,6 +203,7 @@ fun ImportAiMealBlockDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -221,7 +224,7 @@ fun ImportAiMealBlockDialog(
         confirmButton = {
             Button(
                 enabled = parsed.items.isNotEmpty(),
-                onClick = { onConfirmLog(parsed.items, mealSlot, asMensaTray) }
+                onClick = { onConfirmLog(parsed.items, mealSlot, asMensaTray, logWhen.moment) }
             ) {
                 Text(
                     if (s.isItalian) {
@@ -354,7 +357,7 @@ fun AiSkillsHubDialog(
     onOpenSettings: () -> Unit,
     onRunSkillAssistant: suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>,
     onOpenPasteImport: (String) -> Unit,
-    onLogStructuredDishes: (List<ParsedDishLine>, MealSlot, Boolean) -> Unit,
+    onLogStructuredDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment) -> Unit,
     onDismiss: () -> Unit
 ) {
     val s = LocalAppStrings.current
@@ -377,6 +380,7 @@ fun AiSkillsHubDialog(
     var aiReply by remember { mutableStateOf<SkillAssistantReply?>(null) }
     var aiError by remember { mutableStateOf<String?>(null) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot)
     var asMensaTray by remember { mutableStateOf(false) }
 
     val parsedFromReply = remember(aiReply, s.isItalian) {
@@ -730,6 +734,7 @@ fun AiSkillsHubDialog(
                                 )
                             }
                         }
+                        LogWhenRow(logWhen)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = asMensaTray, onCheckedChange = { asMensaTray = it })
                             Text(
@@ -739,7 +744,7 @@ fun AiSkillsHubDialog(
                         }
                         Button(
                             onClick = {
-                                onLogStructuredDishes(parsedFromReply.items, mealSlot, asMensaTray)
+                                onLogStructuredDishes(parsedFromReply.items, mealSlot, asMensaTray, logWhen.moment)
                                 onDismiss()
                             },
                             modifier = Modifier.fillMaxWidth()

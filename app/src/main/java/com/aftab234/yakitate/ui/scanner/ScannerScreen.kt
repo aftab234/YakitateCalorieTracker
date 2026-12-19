@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
 import android.app.Activity
 import android.Manifest
 import android.content.Context
@@ -141,21 +142,21 @@ fun ScannerScreen(
     onSelectScanMode: (ScanMode) -> Unit,
     onBarcodeDetected: (String) -> Unit,
     onDismissBarcodeDialogs: () -> Unit,
-    onLogScannedFood: (FoodItemEntity, Double, MealSlot, String) -> Unit,
+    onLogScannedFood: (FoodItemEntity, Double, MealSlot, String, LogMoment) -> Unit,
     onStartLabelVerifyForExisting: (FoodItemEntity) -> Unit,
     onSwitchToOcrForMissingBarcode: (String) -> Unit,
     onOpenBlankLabelVerify: (String?) -> Unit,
     onClearPendingOcr: () -> Unit = {},
     onProcessOcrBoxes: (List<TextElementBox>) -> Unit,
     onDismissLabelVerification: () -> Unit,
-    onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot) -> Unit,
+    onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot, LogMoment) -> Unit,
     onSaveFood: (FoodItemEntity) -> Unit = {},
     onAnalyzePlateBytes: (ByteArray, String, Boolean) -> Unit,
     onDismissPlateDialogs: () -> Unit,
-    onLogPlateItems: (List<PlateEstimateItem>, MealSlot, Boolean, String?) -> Unit,
+    onLogPlateItems: (List<PlateEstimateItem>, MealSlot, Boolean, String?, LogMoment) -> Unit,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onAskAiInferDish: (suspend (String) -> Result<List<DishGuess>>)? = null,
-    onLogDishGuess: (DishGuess, Double, MealSlot) -> Unit = { _, _, _ -> },
+    onLogDishGuess: (DishGuess, Double, MealSlot, LogMoment) -> Unit = { _, _, _, _ -> },
     onOpenVisionSettings: () -> Unit
 ) {
     val context = LocalContext.current
@@ -796,8 +797,8 @@ fun ScannerScreen(
             onDismiss = onDismissBarcodeDialogs,
             onVerifyLabel = { onStartLabelVerifyForExisting(food) },
             onUpdateDefaultServing = onSaveFood,
-            onConfirmLog = { updatedFood, grams, slot ->
-                onLogScannedFood(updatedFood, grams, slot, "BARCODE")
+            onConfirmLog = { updatedFood, grams, slot, at ->
+                onLogScannedFood(updatedFood, grams, slot, "BARCODE", at)
             }
         )
     }
@@ -858,9 +859,9 @@ fun ScannerScreen(
             hasReadyAiProvider = hasReadyVisionProvider,
             onAskAiInfer = onAskAiInferDish,
             onDismiss = { dishGuesserInitialText = null },
-            onLogGuess = { guess, grams, slot ->
+            onLogGuess = { guess, grams, slot, at ->
                 dishGuesserInitialText = null
-                onLogDishGuess(guess, grams, slot)
+                onLogDishGuess(guess, grams, slot, at)
             }
         )
     }

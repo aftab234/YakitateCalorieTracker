@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
+import com.aftab234.yakitate.ui.components.LogWhenRow
+import com.aftab234.yakitate.ui.components.rememberLogWhenState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -86,13 +89,14 @@ fun PlateResultDialog(
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
     dialogTitle: String? = null,
     onDismiss: () -> Unit,
-    onConfirmLog: (List<PlateEstimateItem>, MealSlot, Boolean, String?) -> Unit
+    onConfirmLog: (List<PlateEstimateItem>, MealSlot, Boolean, String?, LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     val items = remember(result) { mutableStateListOf<PlateEstimateItem>().apply { addAll(result.items) } }
     val reusedIndices = remember(result) { mutableStateMapOf<Int, String>() }
     var extrapolatingIndex by remember { mutableStateOf<Int?>(null) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot)
     var asMensaTray by remember { mutableStateOf(false) }
     var mealGroupTitle by remember(result) {
         mutableStateOf(
@@ -450,6 +454,7 @@ fun PlateResultDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -471,7 +476,7 @@ fun PlateResultDialog(
                 enabled = items.isNotEmpty(),
                 onClick = {
                     val groupName = if (items.size > 1) mealGroupTitle.trim().takeIf { it.isNotBlank() } else null
-                    onConfirmLog(items.toList(), mealSlot, asMensaTray, groupName)
+                    onConfirmLog(items.toList(), mealSlot, asMensaTray, groupName, logWhen.moment)
                 }
             ) {
                 Text("${s.logKcalPrefix} $totalKcal kcal")

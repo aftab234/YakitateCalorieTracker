@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.components
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,11 +50,12 @@ fun MealPresetsDialog(
     presets: List<MealPresetWithItems>,
     defaultSlot: MealSlot,
     onDismiss: () -> Unit,
-    onLogPreset: (MealPresetWithItems, MealSlot) -> Unit,
+    onLogPreset: (MealPresetWithItems, MealSlot, LogMoment) -> Unit,
     onDeletePreset: (MealPresetEntity) -> Unit
 ) {
     val s = LocalAppStrings.current
     var chosenSlot by remember { mutableStateOf(defaultSlot) }
+    val logWhen = rememberLogWhenState(chosenSlot)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -85,6 +87,7 @@ fun MealPresetsDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
 
                 if (presets.isEmpty()) {
                     Card(
@@ -136,7 +139,7 @@ fun MealPresetsDialog(
                                     horizontalArrangement = Arrangement.End
                                 ) {
                                     Button(onClick = {
-                                        onLogPreset(entry, chosenSlot)
+                                        onLogPreset(entry, chosenSlot, logWhen.moment)
                                         onDismiss()
                                     }) {
                                         Text(s.logPresetBtn)

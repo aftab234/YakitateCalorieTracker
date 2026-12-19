@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.components
 
+import com.aftab234.yakitate.domain.nutrition.LogMoment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -62,7 +63,7 @@ fun QuickLogFoodDialog(
     onDismiss: () -> Unit,
     onVerifyLabel: (() -> Unit)? = null,
     onUpdateDefaultServing: ((FoodItemEntity) -> Unit)? = null,
-    onConfirmLog: (FoodItemEntity, grams: Double, mealSlot: MealSlot) -> Unit
+    onConfirmLog: (FoodItemEntity, grams: Double, mealSlot: MealSlot, at: LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
     var activeFood by remember(food) { mutableStateOf(food) }
@@ -71,6 +72,7 @@ fun QuickLogFoodDialog(
     var gramsText by remember(food) { mutableStateOf(PortionFractionParser.formatGrams(defaultGrams)) }
     var portionsText by remember(food) { mutableStateOf("1") }
     var mealSlot by remember(food) { mutableStateOf(initialMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot, key = food)
     var showExtrapolateDialog by remember(food) { mutableStateOf(false) }
     var servingSavedNotice by remember(food) { mutableStateOf(false) }
 
@@ -274,6 +276,7 @@ fun QuickLogFoodDialog(
                         )
                     }
                 }
+                LogWhenRow(logWhen)
 
                 if (onVerifyLabel != null) {
                     Spacer(Modifier.height(2.dp))
@@ -295,7 +298,7 @@ fun QuickLogFoodDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirmLog(activeFood, grams.coerceAtLeast(1.0), mealSlot) }
+                onClick = { onConfirmLog(activeFood, grams.coerceAtLeast(1.0), mealSlot, logWhen.moment) }
             ) {
                 Text("${s.logKcalPrefix} ${(activeFood.kcalPer100g * ratio).roundToInt()} kcal")
             }
