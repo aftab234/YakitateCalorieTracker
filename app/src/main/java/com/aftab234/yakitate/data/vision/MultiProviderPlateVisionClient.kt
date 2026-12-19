@@ -8,6 +8,7 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.ocr.AiLabelReader
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.DishGuess
 import com.aftab234.yakitate.domain.wellness.DishInferenceEngine
@@ -156,6 +157,35 @@ class MultiProviderPlateVisionClient(
         }
         runWithFallback(configs) { model -> buildRequestJson(model, prompt, dataUri) }
             .map { it.copy(userNote = userNote.trim()) }
+    }
+
+    override suspend fun readNutritionLabelJpeg(
+        jpegBytes: ByteArray,
+        configs: List<ProviderConfig>
+    ): Result<AiLabelReading> = withContext(Dispatchers.IO) {
+        val ready = configs.filter { it.isReady() }.sortedBy { it.priority }
+        if (ready.isEmpty()) {
+            return@withContext Result.failure(
+                IllegalStateException("No BYOK Vision API provider is enabled and configured in Settings.")
+            )
+        }
+        val dataUri = "data:image/jpeg;base64,${base64Encoder(jpegBytes)}"
+        val prompt = AiLabelReader.prompt()
+        val notes = mutableListOf<String>()
+        for (config in ready) {
+            val endpoint = endpointOverride?.invoke(config) ?: config.type.resolveEndpoint(config.accountId)
+            val model = config.model.ifBlank { config.type.defaultModel }
+            runCatching { executeRawCall(endpoint, config, model, buildRequestJson(model, prompt, dataUri)) }
+                .onSuccess { (actualModel, content) ->
+                    val label = AiLabelReader.parse(content)
+                    if (label != null) {
+                        return@withContext Result.success(AiLabelReading(label, config.type, actualModel))
+                    }
+                    notes += "${config.type.displayName} ($actualModel): no nutrition values in the reply: \"${content.replace(Regex("\\s+"), " ").trim().take(120)}\""
+                }
+                .onFailure { notes += "${config.type.displayName} ($model): ${it.message ?: "error"}" }
+        }
+        Result.failure(IllegalStateException("No AI provider could read the label:\n" + notes.joinToString("\n")))
     }
 
     override suspend fun inferDishFromIngredients(
@@ -533,6 +563,25 @@ class MultiProviderPlateVisionClient(
         model: String,
         payload: String
     ): ProviderCallOutcome {
+        val (actualModel, content) = executeRawCall(endpoint, config, model, payload)
+        val items = runCatching { parseItemsJson(content) }.getOrElse { parseErr ->
+            error("Invalid JSON from $actualModel: ${parseErr.message} | Reply: \"${content.replace(Regex("\\s+"), " ").trim().take(120)}\"")
+        }
+        val rawPreview = content.replace(Regex("\\s+"), " ").trim().take(160)
+        return ProviderCallOutcome(
+            actualModel = actualModel,
+            items = items,
+            rawPreview = rawPreview
+        )
+    }
+
+    /** One chat-completions call: the model that answered and its reply text. */
+    private fun executeRawCall(
+        endpoint: String,
+        config: ProviderConfig,
+        model: String,
+        payload: String
+    ): Pair<String, String> {
         val reqBuilder = Request.Builder()
             .url(endpoint)
             .header("Authorization", "Bearer ${config.apiKey.trim()}")
@@ -560,16 +609,7 @@ class MultiProviderPlateVisionClient(
                 .ifBlank { msg?.reasoning?.trim().orEmpty() }
                 .takeIf { it.isNotBlank() }
                 ?: error("Empty model response (model=$actualModel)")
-
-            val items = runCatching { parseItemsJson(content) }.getOrElse { parseErr ->
-                error("Invalid JSON from $actualModel: ${parseErr.message} | Reply: \"${content.replace(Regex("\\s+"), " ").trim().take(120)}\"")
-            }
-            val rawPreview = content.replace(Regex("\\s+"), " ").trim().take(160)
-            return ProviderCallOutcome(
-                actualModel = actualModel,
-                items = items,
-                rawPreview = rawPreview
-            )
+            return actualModel to content
         }
     }
 

@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui
 
+import com.aftab234.yakitate.domain.ocr.AiLabelReader
 import com.aftab234.yakitate.domain.ocr.LostDecimalRepair
 import com.aftab234.yakitate.domain.nutrition.FoodLogBuilder
 import kotlin.math.roundToInt
@@ -87,7 +88,13 @@ enum class ScanMode(val label: String) {
 data class LabelVerificationContext(
     val parsed: ParsedNutritionLabel,
     val existingFood: FoodItemEntity? = null,
-    val prefilledBarcode: String? = null
+    val prefilledBarcode: String? = null,
+    /** The label photo, kept so an AI can read the same picture offline OCR read. */
+    val photoJpeg: ByteArray? = null,
+    /** What offline OCR read, kept for comparison once an AI has read the label. */
+    val ocrBaseline: ParsedNutritionLabel? = null,
+    /** Same for one scan, even when its values are replaced by an AI reading. */
+    val sessionId: Long = System.nanoTime()
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -135,6 +142,13 @@ class YakitateViewModel(
 
     private val _labelVerification = MutableStateFlow<LabelVerificationContext?>(null)
     val labelVerification: StateFlow<LabelVerificationContext?> = _labelVerification.asStateFlow()
+
+    private val _labelAiBusy = MutableStateFlow(false)
+    val labelAiBusy: StateFlow<Boolean> = _labelAiBusy.asStateFlow()
+    private val _labelAiError = MutableStateFlow<String?>(null)
+    val labelAiError: StateFlow<String?> = _labelAiError.asStateFlow()
+    private val _autoAiLabelReading = MutableStateFlow(repository.loadAutoAiLabelReading())
+    val autoAiLabelReading: StateFlow<Boolean> = _autoAiLabelReading.asStateFlow()
 
     private val _plateBusy = MutableStateFlow(false)
     val plateBusy: StateFlow<Boolean> = _plateBusy.asStateFlow()
@@ -234,6 +248,14 @@ class YakitateViewModel(
 
     private val _activeSkillId = MutableStateFlow(repository.loadActiveSkillId())
     val activeSkillId: StateFlow<String?> = _activeSkillId.asStateFlow()
+
+    private val _usageCountEnabled = MutableStateFlow(updateChecker.isUsageCountEnabled())
+    val usageCountEnabled: StateFlow<Boolean> = _usageCountEnabled.asStateFlow()
+
+    fun setUsageCountEnabled(enabled: Boolean) {
+        updateChecker.setUsageCountEnabled(enabled)
+        _usageCountEnabled.value = enabled
+    }
 
     private val _externalAiUrl = MutableStateFlow(repository.loadExternalAiUrl())
     val externalAiUrl: StateFlow<String> = _externalAiUrl.asStateFlow()
@@ -456,7 +478,11 @@ class YakitateViewModel(
         )
     }
 
-    fun processOcrBoxes(boxes: List<TextElementBox>, existingFoodToCompare: FoodItemEntity? = null) {
+    fun processOcrBoxes(
+        boxes: List<TextElementBox>,
+        existingFoodToCompare: FoodItemEntity? = null,
+        photoJpeg: ByteArray? = null
+    ) {
         val parsed = LostDecimalRepair.repair(
             NutritionLabelParser.parse(boxes),
             isItalian = _appLanguage.value.isItalianResolved()
@@ -465,15 +491,58 @@ class YakitateViewModel(
             ?: _pendingFoodForOcr.value
             ?: _labelVerification.value?.existingFood
         val barcode = _pendingBarcodeForOcr.value ?: existing?.barcode
+        _labelAiError.value = null
         _labelVerification.value = LabelVerificationContext(
             parsed = parsed,
             existingFood = existing,
-            prefilledBarcode = barcode
+            prefilledBarcode = barcode,
+            photoJpeg = photoJpeg
         )
+        if (photoJpeg != null && _autoAiLabelReading.value && hasReadyVisionProvider()) {
+            readLabelWithAi()
+        }
+    }
+
+    /**
+     * Reads the current label photo with the user's AI provider and puts its values in the verify
+     * sheet, listing where they differ from offline OCR. Uses one AI request.
+     */
+    fun readLabelWithAi() {
+        val ctx = _labelVerification.value ?: return
+        val jpeg = ctx.photoJpeg ?: return
+        if (_labelAiBusy.value) return
+        _labelAiBusy.value = true
+        _labelAiError.value = null
+        val isItalian = _appLanguage.value.isItalianResolved()
+        viewModelScope.launch {
+            val result = repository.readNutritionLabelJpeg(jpeg)
+            _labelAiBusy.value = false
+            val current = _labelVerification.value
+            if (current == null || current.sessionId != ctx.sessionId) return@launch
+            result.onSuccess { reading ->
+                val baseline = current.ocrBaseline ?: current.parsed
+                val ai = LostDecimalRepair.repair(reading.label, isItalian)
+                _labelVerification.value = current.copy(
+                    parsed = ai.copy(
+                        readBy = "${reading.providerUsed.displayName} · ${reading.modelUsed}",
+                        ocrDifferences = AiLabelReader.differences(baseline, ai, isItalian)
+                    ),
+                    ocrBaseline = baseline
+                )
+            }.onFailure { err ->
+                _labelAiError.value = err.message ?: if (isItalian) "Lettura AI non riuscita" else "AI reading failed"
+            }
+        }
+    }
+
+    fun setAutoAiLabelReading(enabled: Boolean) {
+        _autoAiLabelReading.value = enabled
+        repository.saveAutoAiLabelReading(enabled)
     }
 
     fun dismissLabelVerification() {
         pendingReverifyLog = null
+        _labelAiError.value = null
         _labelVerification.value = null
     }
 

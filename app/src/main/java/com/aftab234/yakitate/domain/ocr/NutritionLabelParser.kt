@@ -499,11 +499,11 @@ object NutritionLabelParser {
 
     private fun extractNumericTokens(row: RowCluster): List<NumberToken> {
         val tokens = mutableListOf<NumberToken>()
-        val sorted = row.elements.sortedBy { it.left }
+        val sorted = mergeSplitDecimals(row.elements.sortedBy { it.left })
 
         for (i in sorted.indices) {
             val el = sorted[i]
-            val trimmed = el.text.trim()
+            val trimmed = normalizeNumberText(el.text.trim())
             val prevLower = sorted.getOrNull(i - 1)?.text?.trim()?.lowercase().orEmpty()
             val nextLower = sorted.getOrNull(i + 1)?.text?.trim()?.lowercase().orEmpty()
 
@@ -578,6 +578,56 @@ object NutritionLabelParser {
 
         // Default European/English 2-column order: left value column is per 100g
         return tokens.minByOrNull { it.centerX }
+    }
+
+    private val letterZeroRegex = Regex("""(?<![\p{L}\d])[Oo](?=[.,]\d)""")
+    private val bareDecimalRegex = Regex("""(^|[^\p{L}\d.,])([.,]\d)""")
+    private val leadingZeroRegex = Regex("""(?<![\d.,])0(\d+)(?![\d.,])""")
+    private val endsInSeparatorRegex = Regex("""^[<≤~]?\d+[.,]$""")
+    private val bareIntegerRegex = Regex("""^[<≤~]?\d+$""")
+    private val startsWithSeparatorRegex = Regex("""^[.,]\d""")
+
+    /**
+     * Repairs the ways text recognition mangles a small decimal like "0,7" before it is read:
+     *  - the zero read as the letter O: "O,7g" → "0,7g";
+     *  - the zero missed: ",7g" → "0,7g";
+     *  - the comma missed: "07g" → "0,7g" (a label never prints a whole number with a leading zero).
+     */
+    internal fun normalizeNumberText(text: String): String {
+        var t = letterZeroRegex.replace(text, "0")
+        t = bareDecimalRegex.replace(t) { "${it.groupValues[1]}0${it.groupValues[2]}" }
+        t = leadingZeroRegex.replace(t) { "0,${it.groupValues[1]}" }
+        return t
+    }
+
+    /** Joins "0," + "7g" and "0" + ",7g": one number the recognizer split at the comma. */
+    private fun mergeSplitDecimals(sorted: List<TextElementBox>): List<TextElementBox> {
+        val out = mutableListOf<TextElementBox>()
+        var i = 0
+        while (i < sorted.size) {
+            val cur = sorted[i]
+            val next = sorted.getOrNull(i + 1)
+            val a = cur.text.trim()
+            val b = next?.text?.trim().orEmpty()
+            val splitAtComma = next != null && (
+                (endsInSeparatorRegex.matches(a) && b.firstOrNull()?.isDigit() == true) ||
+                    (bareIntegerRegex.matches(a) && startsWithSeparatorRegex.containsMatchIn(b))
+                )
+            if (splitAtComma && next!!.left - cur.right <= maxOf(cur.height, next.height)) {
+                out += TextElementBox(
+                    text = a + b,
+                    left = cur.left,
+                    top = minOf(cur.top, next.top),
+                    right = next.right,
+                    bottom = maxOf(cur.bottom, next.bottom)
+                )
+                i += 2
+            } else {
+                out += cur
+                i += 1
+            }
+        }
+        return out
     }
 
     private fun parseDecimal(raw: String): Double? =

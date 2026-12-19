@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
+import androidx.compose.material3.Switch
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.graphics.Color
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.ui.components.LogWhenRow
@@ -81,6 +84,12 @@ fun LabelVerifyDialog(
     referenceFoods: List<FoodItemEntity> = emptyList(),
     hasReadyAiProvider: Boolean = false,
     onAskAiExtrapolate: (suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>)? = null,
+    aiBusy: Boolean = false,
+    aiError: String? = null,
+    autoAi: Boolean = false,
+    onReadWithAi: () -> Unit = {},
+    onAutoAiChange: (Boolean) -> Unit = {},
+    onOpenAiSettings: () -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (FoodItemEntity, gramsToLog: Double?, mealSlot: MealSlot, at: LogMoment) -> Unit
 ) {
@@ -94,9 +103,9 @@ fun LabelVerifyDialog(
     val basisUnit = parsed.basisUnit.ifBlank { "g" }
     fun fmtScaled(per100: Double?): String = fmt(per100?.let { it * initialDisplayScale })
 
-    var name by remember(context) { mutableStateOf(existing?.name ?: "") }
-    var brand by remember(context) { mutableStateOf(existing?.brand ?: "") }
-    var barcode by remember(context) { mutableStateOf(context.prefilledBarcode ?: existing?.barcode.orEmpty()) }
+    var name by remember(context.sessionId) { mutableStateOf(existing?.name ?: "") }
+    var brand by remember(context.sessionId) { mutableStateOf(existing?.brand ?: "") }
+    var barcode by remember(context.sessionId) { mutableStateOf(context.prefilledBarcode ?: existing?.barcode.orEmpty()) }
     var basisStr by remember(context) { mutableStateOf(fmt(initialBasis)) }
     var kcalStr by remember(context) { mutableStateOf(fmtScaled(parsed.kcalPer100g ?: existing?.kcalPer100g)) }
     var proteinStr by remember(context) { mutableStateOf(fmtScaled(parsed.proteinPer100g ?: existing?.proteinPer100g)) }
@@ -133,8 +142,8 @@ fun LabelVerifyDialog(
         mutableStateOf(fmt(parsed.servingSizeGrams ?: existing?.servingSizeGrams ?: 100.0))
     }
     var logGramsEdited by remember(context) { mutableStateOf(false) }
-    var mealSlot by remember(context) { mutableStateOf(defaultMealSlot) }
-    val logWhen = rememberLogWhenState(mealSlot, key = context)
+    var mealSlot by remember(context.sessionId) { mutableStateOf(defaultMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot, key = context.sessionId)
 
     val basisGrams = basisStr.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
     val scaleTo100g = 100.0 / basisGrams
@@ -184,6 +193,18 @@ fun LabelVerifyDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (context.photoJpeg != null) {
+                    LabelAiCard(
+                        parsed = parsed,
+                        busy = aiBusy,
+                        error = aiError,
+                        hasReadyAiProvider = hasReadyAiProvider,
+                        autoAi = autoAi,
+                        onReadWithAi = onReadWithAi,
+                        onAutoAiChange = onAutoAiChange,
+                        onOpenAiSettings = onOpenAiSettings
+                    )
+                }
                 if (kotlin.math.abs(initialBasis - 100.0) > 0.01) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -727,4 +748,101 @@ private fun fmtMicro(v: Double): String = when {
     v % 1.0 == 0.0 -> v.toInt().toString()
     v >= 10.0 -> String.format("%.1f", v)
     else -> String.format("%.2f", v)
+}
+
+/** "Inaccurate? Read with AI": reads the same label photo with the user's AI and shows what changed. */
+@Composable
+private fun LabelAiCard(
+    parsed: ParsedNutritionLabel,
+    busy: Boolean,
+    error: String?,
+    hasReadyAiProvider: Boolean,
+    autoAi: Boolean,
+    onReadWithAi: () -> Unit,
+    onAutoAiChange: (Boolean) -> Unit,
+    onOpenAiSettings: () -> Unit
+) {
+    val isIt = LocalAppStrings.current.isItalian
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            when {
+                busy -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(
+                        if (isIt) "Lettura dell'etichetta con AI…" else "Reading the label with AI…",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                parsed.readBy != null -> {
+                    Text(
+                        (if (isIt) "✨ Letta con AI: " else "✨ Read with AI: ") + parsed.readBy,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (parsed.ocrDifferences.isEmpty()) {
+                        Text(
+                            if (isIt) "L'OCR offline aveva letto gli stessi valori." else "Offline OCR had read the same values.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        Text(
+                            if (isIt) "Diverso dall'OCR offline:" else "Different from offline OCR:",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        parsed.ocrDifferences.forEach { line ->
+                            Text("• $line", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Text(
+                        if (isIt) "Controlla comunque i valori con l'etichetta." else "Still check the values against the label.",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                else -> {
+                    Button(
+                        onClick = onReadWithAi,
+                        enabled = hasReadyAiProvider,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isIt) "Valori sbagliati? Leggi con AI" else "Inaccurate? Read with AI")
+                    }
+                    Text(
+                        if (isIt) {
+                            "Usa 1 richiesta AI con la tua chiave API (BYOK). Più affidabile dell'OCR offline con decimali piccoli come 0,7."
+                        } else {
+                            "Uses 1 AI request on your own API key (BYOK). More reliable than offline OCR with small decimals like 0,7."
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (!hasReadyAiProvider) {
+                        TextButton(onClick = onOpenAiSettings) {
+                            Text(if (isIt) "Aggiungi una chiave AI nelle Impostazioni" else "Add an AI key in Settings")
+                        }
+                    }
+                }
+            }
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            if (hasReadyAiProvider) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = autoAi, onCheckedChange = onAutoAiChange)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (isIt) "Leggi sempre le etichette con AI" else "Always read labels with AI",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.data.repository
 
+import com.aftab234.yakitate.data.vision.AiLabelReading
 import com.aftab234.yakitate.domain.nutrition.FoodLogBuilder
 import com.aftab234.yakitate.domain.nutrition.HalfwayCheck
 import com.aftab234.yakitate.domain.nutrition.LogCopier
@@ -396,6 +397,16 @@ class FoodRepository(
     }
 
     /** Half-way accuracy check: re-estimates [logs] from a photo of the half-eaten meal. */
+    suspend fun readNutritionLabelJpeg(jpegBytes: ByteArray): Result<AiLabelReading> =
+        plateVision.readNutritionLabelJpeg(jpegBytes, keyStore.loadProviderConfigs())
+
+    /** Read every scanned label with AI automatically (when a provider is ready). */
+    fun loadAutoAiLabelReading(): Boolean = companionPrefs?.getBoolean("auto_ai_label_reading_v1", false) ?: false
+
+    fun saveAutoAiLabelReading(enabled: Boolean) {
+        companionPrefs?.edit()?.putBoolean("auto_ai_label_reading_v1", enabled)?.apply()
+    }
+
     suspend fun analyzeHalfwayJpeg(
         jpegBytes: ByteArray,
         logs: List<FoodLogEntity>,

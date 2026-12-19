@@ -1,5 +1,7 @@
 package com.aftab234.yakitate.data.remote
 
+import java.time.LocalDate
+import java.time.ZoneOffset
 import android.content.Context
 import com.aftab234.yakitate.BuildConfig
 import kotlinx.coroutines.Dispatchers
@@ -47,8 +49,20 @@ class AppUpdateChecker(
         localVersion: String = BuildConfig.VERSION_NAME
     ): UpdateCheckResult = withContext(Dispatchers.IO) {
         try {
+            // UTC, like the server's daily buckets, so a phone counts once per day on the stats page
+            // whatever its time zone. Only this hidden flag uses UTC; nothing the user sees does.
+            val today = LocalDate.now(ZoneOffset.UTC)
+            val countFlags = if (isUsageCountEnabled()) {
+                UsageCount.flagsFor(
+                    today = today,
+                    lastDailyIso = prefs?.getString(KEY_LAST_DAILY_COUNT, null),
+                    lastMonth = prefs?.getString(KEY_LAST_MONTHLY_COUNT, null)
+                )
+            } else {
+                UsageCount.Flags.NONE
+            }
             val request = Request.Builder()
-                .url(versionUrl)
+                .url(UsageCount.urlWith(versionUrl, countFlags))
                 .header(
                     "User-Agent",
                     "YakitateCalorieTracker/$localVersion (https://anunfatediteration.me/yakitate_version.json)"
@@ -60,6 +74,12 @@ class AppUpdateChecker(
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext UpdateCheckResult.Failed("HTTP ${response.code}")
+                }
+                if (countFlags.any) {
+                    prefs?.edit()?.apply {
+                        if (countFlags.daily) putString(KEY_LAST_DAILY_COUNT, today.toString())
+                        if (countFlags.monthly) putString(KEY_LAST_MONTHLY_COUNT, UsageCount.monthOf(today))
+                    }?.apply()
                 }
                 val bodyStr = response.body?.string().orEmpty()
                 if (bodyStr.isBlank()) {
@@ -92,6 +112,13 @@ class AppUpdateChecker(
         }
     }
 
+    /** The ID-free daily/monthly count (on unless turned off; off without storage to remember it). */
+    fun isUsageCountEnabled(): Boolean = prefs?.getBoolean(KEY_USAGE_COUNT_ENABLED, true) ?: false
+
+    fun setUsageCountEnabled(enabled: Boolean) {
+        prefs?.edit()?.putBoolean(KEY_USAGE_COUNT_ENABLED, enabled)?.apply()
+    }
+
     fun getSkippedVersion(): String =
         prefs?.getString(KEY_SKIPPED_VERSION, "").orEmpty()
 
@@ -105,6 +132,9 @@ class AppUpdateChecker(
 
         private const val PREFS_NAME = "yakitate_update_prefs"
         private const val KEY_SKIPPED_VERSION = "skipped_update_version"
+        private const val KEY_USAGE_COUNT_ENABLED = "usage_count_enabled_v1"
+        private const val KEY_LAST_DAILY_COUNT = "usage_count_last_daily_v1"
+        private const val KEY_LAST_MONTHLY_COUNT = "usage_count_last_monthly_v1"
 
         fun cleanVersionLabel(versionStr: String): String =
             versionStr.trim().removePrefix("v").removePrefix("V").substringBefore("-")

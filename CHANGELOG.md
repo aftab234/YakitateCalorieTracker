@@ -4,6 +4,21 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.5` — AI Label Reading, Small Decimals in Label OCR & Anonymous Active-User Count
+- **✨ "Inaccurate? Read with AI" (`AiLabelReader`, `readNutritionLabelJpeg`):** After offline OCR fills the verify sheet from a label photo, one tap sends the same photo to your own AI provider (BYOK, 1 request) to read the nutrition table. The AI reads the per-100 g column, treats commas as decimals ("0,7" = 0.7), and fills the sheet. The sheet then lists where it differs from offline OCR (e.g. *Salt: offline OCR 7 g → AI 0.7 g*), or confirms they agree.
+  - **Always read labels with AI:** a switch on the same card reads every scanned label with AI automatically.
+  - The product name, brand, barcode, meal and time you entered are kept when the AI's values come in. The lost-comma and unit checks also run on the AI's values.
+  - Offline OCR stays the free default. Without an AI key, the card links to Settings.
+- **Anonymous active-user count (`UsageCount`):** the first update check of each UTC day adds `daily=1` to the request, and the first of each UTC month `monthly=1` (UTC so a phone counts once per day on the stats page whatever its time zone; every date the user sees stays local), so the developer can count how many people use the app. No ID, no device data, nothing from the diary. It can be turned off in **Settings → App version & updates**.
+- **"0,7" read as 7 (`NutritionLabelParser.normalizeNumberText`, `mergeSplitDecimals`):** Text recognition mangles small decimals in a few ways, and each one turned "0,7 g" into 7 g. The parser now repairs them before reading the number:
+  - the zero read as the letter O ("O,7g");
+  - the zero missed (",7g");
+  - the comma missed ("07g"), since labels never print whole numbers with a leading zero;
+  - the number split at the comma into two pieces ("0," + "7g", or "0" + ",7g") when the pieces touch. Values in two separate columns stay separate.
+- **Tests:** each of these cases, plus "<0,5g", "075g", and ordinary numbers like 10 g, 0 g and 100 g staying unchanged.
+
+---
+
 ## `v1.10.4` — Re-verify Labels from Edit Log, Lost Decimal Commas & Sodium Units
 - **Re-verify Label via OCR in Edit Log (`FoodLogBuilder`, `startLabelReverifyForLog`):** Entries for packaged foods (barcode, Open Food Facts or a verified label) now show **Re-verify label via OCR** in Edit Log. After you scan and save the label, that Diary entry is recalculated in place with the corrected values (same day, meal, time and amount unless you enter a new one) instead of a duplicate being logged.
 - **Half-way check only where it helps:** Edit Log shows **Half-way check (AI)** only for AI-estimated entries (Plate AI, Describe AI, Dish Guesser, AI imports), not for packaged foods.

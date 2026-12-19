@@ -333,6 +333,9 @@ fun YakitateNavHost(
                     val scannedFood by viewModel.scannedFoodForLog.collectAsState()
                     val missingBarcode by viewModel.missingBarcodePrompt.collectAsState()
                     val labelVerification by viewModel.labelVerification.collectAsState()
+                    val labelAiBusy by viewModel.labelAiBusy.collectAsState()
+                    val labelAiError by viewModel.labelAiError.collectAsState()
+                    val autoAiLabelReading by viewModel.autoAiLabelReading.collectAsState()
                     val plateBusy by viewModel.plateBusy.collectAsState()
                     val plateResult by viewModel.plateResult.collectAsState()
                     val plateError by viewModel.plateError.collectAsState()
@@ -368,7 +371,12 @@ fun YakitateNavHost(
                         onSwitchToOcrForMissingBarcode = viewModel::switchToOcrForMissingBarcode,
                         onOpenBlankLabelVerify = viewModel::openBlankLabelVerify,
                         onClearPendingOcr = viewModel::clearPendingOcrTarget,
-                        onProcessOcrBoxes = { boxes -> viewModel.processOcrBoxes(boxes) },
+                        onProcessOcrBoxes = { boxes, photo -> viewModel.processOcrBoxes(boxes, photoJpeg = photo) },
+                        labelAiBusy = labelAiBusy,
+                        labelAiError = labelAiError,
+                        autoAiLabelReading = autoAiLabelReading,
+                        onReadLabelWithAi = viewModel::readLabelWithAi,
+                        onAutoAiLabelReadingChange = viewModel::setAutoAiLabelReading,
                         onDismissLabelVerification = viewModel::dismissLabelVerification,
                         onSaveVerifiedLabel = viewModel::saveVerifiedLabelAndOptionallyLog,
                         onSaveFood = viewModel::saveFood,
@@ -432,6 +440,7 @@ fun YakitateNavHost(
                     val exportBusy by viewModel.exportBusy.collectAsState()
                     val restoreBusy by viewModel.restoreBusy.collectAsState()
                     val updateCheckBusy by viewModel.updateCheckBusy.collectAsState()
+                    val usageCountEnabled by viewModel.usageCountEnabled.collectAsState()
                     val updateStatusText by viewModel.updateStatusText.collectAsState()
                     val aiSkills by viewModel.aiSkills.collectAsState()
                     val activeSkillId by viewModel.activeSkillId.collectAsState()
@@ -456,6 +465,8 @@ fun YakitateNavHost(
                         exportBusy = exportBusy,
                         restoreBusy = restoreBusy,
                         updateCheckBusy = updateCheckBusy,
+                        usageCountEnabled = usageCountEnabled,
+                        onUsageCountChange = viewModel::setUsageCountEnabled,
                         updateStatusText = updateStatusText,
                         availableUpdate = availableUpdate,
                         appLanguage = appLanguage,

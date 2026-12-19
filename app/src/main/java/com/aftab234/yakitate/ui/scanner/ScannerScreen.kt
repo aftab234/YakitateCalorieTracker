@@ -1,5 +1,9 @@
 package com.aftab234.yakitate.ui.scanner
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import android.app.Activity
 import android.Manifest
@@ -147,7 +151,12 @@ fun ScannerScreen(
     onSwitchToOcrForMissingBarcode: (String) -> Unit,
     onOpenBlankLabelVerify: (String?) -> Unit,
     onClearPendingOcr: () -> Unit = {},
-    onProcessOcrBoxes: (List<TextElementBox>) -> Unit,
+    onProcessOcrBoxes: (List<TextElementBox>, ByteArray?) -> Unit,
+    labelAiBusy: Boolean = false,
+    labelAiError: String? = null,
+    autoAiLabelReading: Boolean = false,
+    onReadLabelWithAi: () -> Unit = {},
+    onAutoAiLabelReadingChange: (Boolean) -> Unit = {},
     onDismissLabelVerification: () -> Unit,
     onSaveVerifiedLabel: (FoodItemEntity, Double?, MealSlot, LogMoment) -> Unit,
     onSaveFood: (FoodItemEntity) -> Unit = {},
@@ -211,6 +220,19 @@ fun ScannerScreen(
     }
 
     val textRecognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    val labelScope = rememberCoroutineScope()
+
+    /** Hands offline OCR's text to the verify sheet with the photo, so an AI can read the same label. */
+    fun deliverLabelOcr(boxes: List<TextElementBox>, photo: Bitmap) {
+        labelScope.launch {
+            val jpeg = withContext(Dispatchers.Default) {
+                runCatching {
+                    MultiProviderPlateVisionClient.compressBitmapForVision(photo, maxEdgePx = 2000, quality = 90)
+                }.getOrNull()
+            }
+            onProcessOcrBoxes(boxes, jpeg)
+        }
+    }
     val barcodeScanner = remember {
         BarcodeScanning.getClient(
             BarcodeScannerOptions.Builder()
@@ -260,7 +282,7 @@ fun ScannerScreen(
                     onResult = { boxes ->
                         ocrBusy = false
                         if (boxes.isEmpty()) localOcrMessage = "No nutrition text detected."
-                        else onProcessOcrBoxes(boxes)
+                        else deliverLabelOcr(boxes, bitmap)
                     },
                     onError = { err ->
                         ocrBusy = false
@@ -629,7 +651,7 @@ fun ScannerScreen(
                                                 onResult = { boxes ->
                                                     ocrBusy = false
                                                     if (boxes.isEmpty()) localOcrMessage = "No text found. Try closer."
-                                                    else onProcessOcrBoxes(boxes)
+                                                    else deliverLabelOcr(boxes, bmp)
                                                 },
                                                 onError = { err ->
                                                     ocrBusy = false
@@ -831,6 +853,12 @@ fun ScannerScreen(
             referenceFoods = referenceFoods,
             hasReadyAiProvider = hasReadyVisionProvider,
             onAskAiExtrapolate = onAskAiExtrapolate,
+            aiBusy = labelAiBusy,
+            aiError = labelAiError,
+            autoAi = autoAiLabelReading,
+            onReadWithAi = onReadLabelWithAi,
+            onAutoAiChange = onAutoAiLabelReadingChange,
+            onOpenAiSettings = onOpenVisionSettings,
             onDismiss = onDismissLabelVerification,
             onSave = onSaveVerifiedLabel
         )

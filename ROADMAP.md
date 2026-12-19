@@ -4,6 +4,13 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.10.5`
+- **✨ Inaccurate? Read with AI:** read a label photo with your own AI provider (1 request), with what differs from offline OCR listed; optional "Always read labels with AI".
+- **Anonymous active-user count:** `daily=1` / `monthly=1` on the first update check of the day / month, no ID; can be turned off in Settings.
+- **Small decimals in label OCR:** "0,7" no longer becomes 7 when the zero is read as O, the zero or comma is missed, or the number is split at the comma.
+
+---
+
 ## ✅ Shipped in `v1.10.4`
 - **Re-verify Label via OCR in Edit Log:** for packaged foods, updating that Diary entry in place; Half-way check only for AI-estimated entries; Quick Log's OCR button moved up.
 - **Lost decimal commas:** label OCR values like "39" for "3,9" are fixed when impossible as read (sugars > carbs, sat. fat > fat, > 100 g per 100 g), with full-quality label photos.
@@ -140,7 +147,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.10.4`)
+## 🚀 Upcoming (Post-`v1.10.5`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

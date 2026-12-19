@@ -4,6 +4,7 @@ import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.wellness.DishGuess
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 
@@ -138,6 +139,13 @@ data class SkillAssistantReply(
     val modelUsed: String
 )
 
+/** A nutrition label read by a vision AI. */
+data class AiLabelReading(
+    val label: ParsedNutritionLabel,
+    val providerUsed: VisionProviderType,
+    val modelUsed: String
+)
+
 interface PlateVisionAnalyzer {
     suspend fun analyzePlateJpeg(
         jpegBytes: ByteArray,
@@ -163,6 +171,12 @@ interface PlateVisionAnalyzer {
         userNote: String,
         configs: List<ProviderConfig>
     ): Result<PlateVisionResult> = Result.failure(UnsupportedOperationException("Half-way check is not available"))
+
+    /** Reads the nutrition table in [jpegBytes] with a vision AI, per 100 g. */
+    suspend fun readNutritionLabelJpeg(
+        jpegBytes: ByteArray,
+        configs: List<ProviderConfig>
+    ): Result<AiLabelReading> = Result.failure(UnsupportedOperationException("AI label reading is not available"))
 
     suspend fun extrapolateMissingWithAi(
         foodName: String,

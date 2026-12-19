@@ -30,5 +30,9 @@ data class ParsedNutritionLabel(
     val detectedBasisGrams: Double = 100.0,
     val basisUnit: String = "g",
     /** Values corrected because the decimal comma was likely lost by text recognition. */
-    val decimalFixes: List<String> = emptyList()
+    val decimalFixes: List<String> = emptyList(),
+    /** Set when an AI read the label (provider · model) instead of offline OCR. */
+    val readBy: String? = null,
+    /** Where the AI's reading differs from what offline OCR read. */
+    val ocrDifferences: List<String> = emptyList()
 )

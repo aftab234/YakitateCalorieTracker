@@ -113,6 +113,8 @@ fun SettingsScreen(
     exportBusy: Boolean,
     restoreBusy: Boolean = false,
     updateCheckBusy: Boolean,
+    usageCountEnabled: Boolean = true,
+    onUsageCountChange: (Boolean) -> Unit = {},
     updateStatusText: String,
     availableUpdate: AppUpdateInfo?,
     appLanguage: AppLanguage,
@@ -1057,6 +1059,25 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                if (s.isItalian) "Conteggio anonimo degli utenti attivi" else "Anonymous active-user count",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                if (s.isItalian) {
+                                    "Una volta al giorno il controllo aggiornamenti aggiunge daily=1 (una volta al mese monthly=1), così so quante persone usano l'app. Nessun ID e nient'altro: nessun dato del telefono o del diario."
+                                } else {
+                                    "Once a day the update check adds daily=1 (once a month monthly=1), so the developer can count how many people use the app. No ID and nothing else: nothing about your phone or your diary."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(checked = usageCountEnabled, onCheckedChange = onUsageCountChange)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             enabled = !updateCheckBusy,

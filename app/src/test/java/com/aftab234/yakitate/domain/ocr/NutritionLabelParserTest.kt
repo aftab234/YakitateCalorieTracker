@@ -297,4 +297,43 @@ class NutritionLabelParserTest {
         assertEquals(3.9, parsed.fatPer100g ?: -1.0, 0.01)
         assertEquals(3.9, parsed.sugarsPer100g ?: -1.0, 0.01)
     }
+
+    private fun saltFrom(vararg saltRow: Pair<String, Float>): Double? {
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Valori" to 10f, "per" to 220f, "100g" to 260f))
+            addAll(rowBoxes(45f, "Grassi" to 10f, "12,0g" to 250f))
+            addAll(rowBoxes(80f, *saltRow))
+        }
+        return NutritionLabelParser.parse(boxes).saltPer100g
+    }
+
+    @Test
+    fun smallDecimalsSurviveCommonRecognitionMistakes() {
+        assertEquals("intact", 0.7, saltFrom("Sale" to 10f, "0,7g" to 250f)!!, 0.001)
+        assertEquals("zero read as O", 0.7, saltFrom("Sale" to 10f, "O,7g" to 250f)!!, 0.001)
+        assertEquals("zero read as o", 0.7, saltFrom("Sale" to 10f, "o,7" to 250f, "g" to 295f)!!, 0.001)
+        assertEquals("zero missed", 0.7, saltFrom("Sale" to 10f, ",7g" to 250f)!!, 0.001)
+        assertEquals("comma missed", 0.7, saltFrom("Sale" to 10f, "07g" to 250f)!!, 0.001)
+        assertEquals("split after comma", 0.7, saltFrom("Sale" to 10f, "0," to 250f, "7g" to 275f)!!, 0.001)
+        assertEquals("split before comma", 0.7, saltFrom("Sale" to 10f, "0" to 250f, ",7g" to 275f)!!, 0.001)
+        assertEquals("less than", 0.5, saltFrom("Sale" to 10f, "<0,5g" to 250f)!!, 0.001)
+        assertEquals("two digits", 0.75, saltFrom("Sale" to 10f, "075g" to 250f)!!, 0.001)
+    }
+
+    @Test
+    fun ordinaryNumbersAreNotTouched() {
+        assertEquals("07,5", NutritionLabelParser.normalizeNumberText("07,5"))
+        assertEquals("10g", NutritionLabelParser.normalizeNumberText("10g"))
+        assertEquals("0g", NutritionLabelParser.normalizeNumberText("0g"))
+        assertEquals("100g", NutritionLabelParser.normalizeNumberText("100g"))
+        assertEquals("Omega-3", NutritionLabelParser.normalizeNumberText("Omega-3"))
+        assertEquals("4,5g", NutritionLabelParser.normalizeNumberText("4,5g"))
+        assertEquals(10.0, saltFrom("Sale" to 10f, "10g" to 250f)!!, 0.001)
+        // Two columns far apart are two values, not one split number.
+        val boxes = buildList {
+            addAll(rowBoxes(10f, "Valori" to 10f, "100g" to 250f, "porzione" to 460f))
+            addAll(rowBoxes(45f, "Fibre" to 10f, "0" to 250f, "7g" to 460f))
+        }
+        assertEquals(0.0, NutritionLabelParser.parse(boxes).fiberPer100g ?: -1.0, 0.001)
+    }
 }
