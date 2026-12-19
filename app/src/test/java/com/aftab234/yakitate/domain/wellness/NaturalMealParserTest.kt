@@ -66,4 +66,25 @@ class NaturalMealParserTest {
         assertEquals(120.0, clauses[0].estimatedGrams, 0.01)
         assertEquals(75.0, clauses[1].estimatedGrams, 0.01)
     }
+
+    @Test
+    fun decimalCommaStaysInsideOneFood() {
+        val clauses = NaturalMealParser.parseSentence("82,5 g uova, 1,5 cappuccino", sampleCatalog)
+        assertEquals(2, clauses.size)
+        assertEquals(82.5, clauses[0].explicitGrams!!, 0.001)
+        assertEquals(1.5, clauses[1].quantity, 0.001)
+    }
+
+    @Test
+    fun listCommasStillSplitFoods() {
+        val clauses = NaturalMealParser.parseSentence("uova,cappuccino, 2 besan chilla", sampleCatalog)
+        assertEquals(3, clauses.size)
+        assertEquals(2.0, clauses[2].quantity, 0.001)
+    }
+
+    @Test
+    fun trailingDecimalGramsAfterTheName() {
+        val clause = NaturalMealParser.parseSentence("uova 120,5 g", sampleCatalog).single()
+        assertEquals(120.5, clause.explicitGrams!!, 0.001)
+    }
 }

@@ -139,7 +139,7 @@ fun LogWorkoutDialog(
         },
         confirmButton = {
             Button(
-                enabled = typeText.isNotBlank() && (durationStr.toDoubleOrNull() ?: 0.0) > 0.0,
+                enabled = typeText.isNotBlank() && (durationStr.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0,
                 onClick = {
                     onConfirm(
                         typeText.trim(),

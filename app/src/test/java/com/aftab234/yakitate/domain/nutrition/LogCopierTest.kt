@@ -73,4 +73,21 @@ class LogCopierTest {
     fun nothingToCopy() {
         assertTrue(LogCopier.copiesOf(emptyList(), "2026-12-19", "LUNCH", 0L).isEmpty())
     }
+
+    @Test
+    fun wholeMealKeepsItsGroupsAndLooseEntries() {
+        val meal = listOf(
+            log(1, "Rice", groupId = "grp_a", groupTitle = "Poke bowl"),
+            log(2, "Salmon", groupId = "grp_a", groupTitle = "Poke bowl"),
+            log(3, "Espresso", origin = "COFFEE:espresso"),
+            log(4, "Bread", groupId = "grp_b", groupTitle = "Mensa")
+        )
+        var n = 0
+        val copies = LogCopier.copiesOfMeal(meal, "2026-12-20", "DINNER", 42L, newGroupId = { "grp_new${++n}" })
+        assertEquals(4, copies.size)
+        assertEquals(listOf("grp_new1", "grp_new1", null, "grp_new2"), copies.map { it.mealGroupId })
+        assertEquals(listOf("Poke bowl", "Poke bowl", null, "Mensa"), copies.map { it.mealGroupTitle })
+        assertTrue(copies.all { it.dateIso == "2026-12-20" && it.mealSlot == "DINNER" && it.loggedAtEpochMs == 42L && it.id == 0L })
+        assertEquals("COFFEE:espresso", copies[2].entryOrigin)
+    }
 }

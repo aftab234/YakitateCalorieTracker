@@ -1,11 +1,16 @@
 package com.aftab234.yakitate.ui.diary
 
+import com.aftab234.yakitate.domain.nutrition.HalfwayCheck
+import com.aftab234.yakitate.ui.components.HalfwayCheckedLabel
+import com.aftab234.yakitate.ui.components.HalfwayCheckChip
+import com.aftab234.yakitate.ui.components.HalfwayCheckDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.MoreVert
 import com.aftab234.yakitate.ui.components.formatLogDateLabel
 import com.aftab234.yakitate.ui.i18n.LocalUse24HourClock
 import com.aftab234.yakitate.ui.i18n.formatClockTime
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.filled.SwapVert
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.ui.components.LogWhenRow
 import com.aftab234.yakitate.ui.components.rememberLogWhenState
@@ -277,17 +282,21 @@ fun DiaryScreen(
     onSaveFoodsAsPreset: (String, MealSlot, List<FoodItemEntity>) -> Unit = { _, _, _ -> },
     onLogMealPreset: (MealPresetWithItems, MealSlot, LogMoment?) -> Unit = { _, _, _ -> },
     onDeleteMealPreset: (MealPresetEntity) -> Unit = {},
-    onCopyYesterdayMeal: (MealSlot) -> Unit = {},
     onLogPlannedMeal: (PlannedMeal) -> Unit = {},
     onUpdateLog: (FoodLogEntity) -> Unit,
     onDeleteLog: (FoodLogEntity) -> Unit,
     onDeleteLogGroup: (List<FoodLogEntity>) -> Unit = {},
     onMoveLogsToMealSlot: (List<FoodLogEntity>, MealSlot) -> Unit = { _, _ -> },
-    onCopyLogsTo: (List<FoodLogEntity>, String?, MealSlot, LogMoment) -> Unit = { _, _, _, _ -> }
+    onCopyLogsTo: (List<FoodLogEntity>, String?, MealSlot, LogMoment, Boolean) -> Unit = { _, _, _, _, _ -> },
+    onHalfwayAnalyze: suspend (ByteArray, List<FoodLogEntity>, String) -> Result<PlateVisionResult> = { _, _, _ ->
+        Result.failure(IllegalStateException("Half-way check unavailable"))
+    },
+    onApplyHalfwayCheck: (List<FoodLogEntity>, List<FoodLogEntity>) -> Unit = { _, _ -> }
 ) {
     val s = LocalAppStrings.current
     val appLocale = LocalAppLocale.current
     val use24HourClock = LocalUse24HourClock.current
+    val todayIso = LocalDate.now().toString()
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     var showCalendarDialog by remember { mutableStateOf(false) }
@@ -307,7 +316,8 @@ fun DiaryScreen(
     var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
-    var copyRequest by remember { mutableStateOf<Pair<List<FoodLogEntity>, String?>?>(null) }
+    var copyRequest by remember { mutableStateOf<CopyRequest?>(null) }
+    var halfwayRequest by remember { mutableStateOf<Pair<List<FoodLogEntity>, String>?>(null) }
     val expandedMealGroups = remember { mutableStateMapOf<String, Boolean>() }
     val coffeeSummary = remember(logs) { CoffeeCaffeineCatalog.summarizeTodayCoffeeLogs(logs) }
 
@@ -1105,16 +1115,18 @@ fun DiaryScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                         }
-                        IconButton(
-                            onClick = { onCopyYesterdayMeal(slot) },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.ContentCopy,
-                                contentDescription = "Copy yesterday ${slotTitle}",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        if (slotLogs.isNotEmpty()) {
+                            IconButton(
+                                onClick = { copyRequest = CopyRequest(slotLogs, wholeMealOf = slot) },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.ContentCopy,
+                                    contentDescription = if (s.isItalian) "Copia $slotTitle in…" else "Copy $slotTitle to…",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                         if (slotLogs.isNotEmpty()) {
                             IconButton(
@@ -1219,6 +1231,11 @@ fun DiaryScreen(
                                             fat = log.fat,
                                             fiber = log.fiber.takeIf { it > 0.0 }
                                         )
+                                        if (HalfwayCheck.shouldSuggest(listOf(log), todayIso)) {
+                                            HalfwayCheckChip(onClick = { halfwayRequest = listOf(log) to log.name })
+                                        } else if (HalfwayCheck.wasApplied(listOf(log))) {
+                                            HalfwayCheckedLabel()
+                                        }
                                     }
                                     Column(
                                         horizontalAlignment = Alignment.End,
@@ -1235,7 +1252,7 @@ fun DiaryScreen(
                                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             IconButton(
-                                                onClick = { copyRequest = listOf(log) to null },
+                                                onClick = { copyRequest = CopyRequest(listOf(log)) },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
                                                 Icon(
@@ -1311,6 +1328,11 @@ fun DiaryScreen(
                                                 fat = groupF,
                                                 fiber = groupFib.takeIf { it > 0.0 }
                                             )
+                                            if (HalfwayCheck.shouldSuggest(entry.logs, todayIso)) {
+                                                HalfwayCheckChip(onClick = { halfwayRequest = entry.logs to entry.title })
+                                            } else if (HalfwayCheck.wasApplied(entry.logs)) {
+                                                HalfwayCheckedLabel()
+                                            }
                                         }
                                         Column(
                                             horizontalAlignment = Alignment.End,
@@ -1337,7 +1359,7 @@ fun DiaryScreen(
                                                     )
                                                 }
                                                 IconButton(
-                                                    onClick = { copyRequest = entry.logs to entry.title },
+                                                    onClick = { copyRequest = CopyRequest(entry.logs, entry.title) },
                                                     modifier = Modifier.size(32.dp)
                                                 ) {
                                                     Icon(
@@ -1354,8 +1376,8 @@ fun DiaryScreen(
                                                         modifier = Modifier.size(32.dp)
                                                     ) {
                                                         Icon(
-                                                            Icons.Default.SwapVert,
-                                                            contentDescription = if (s.isItalian) "Sposta gruppo in un altro pasto" else "Move group to another meal",
+                                                            Icons.Default.MoreVert,
+                                                            contentDescription = if (s.isItalian) "Altre azioni per il gruppo" else "More actions for this group",
                                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                             modifier = Modifier.size(20.dp)
                                                         )
@@ -1364,6 +1386,16 @@ fun DiaryScreen(
                                                         expanded = showMoveMenu,
                                                         onDismissRequest = { showMoveMenu = false }
                                                     ) {
+                                                        DropdownMenuItem(
+                                                            text = {
+                                                                Text(if (s.isItalian) "🔍 Controllo a metà pasto (AI)…" else "🔍 Half-way check (AI)…")
+                                                            },
+                                                            onClick = {
+                                                                showMoveMenu = false
+                                                                halfwayRequest = entry.logs to entry.title
+                                                            }
+                                                        )
+                                                        HorizontalDivider()
                                                         MealSlot.entries.filter { it != slot }.forEach { target ->
                                                             DropdownMenuItem(
                                                                 text = {
@@ -1736,17 +1768,34 @@ fun DiaryScreen(
             onSave = { updated ->
                 onUpdateLog(updated)
                 editingLog = null
+            },
+            onHalfwayCheck = {
+                halfwayRequest = listOf(log) to log.name
+                editingLog = null
             }
         )
     }
 
-    copyRequest?.let { (logsToCopy, title) ->
+    halfwayRequest?.let { (halfwayLogs, halfwayTitle) ->
+        HalfwayCheckDialog(
+            logs = halfwayLogs,
+            title = halfwayTitle,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onAnalyze = { jpeg, note -> onHalfwayAnalyze(jpeg, halfwayLogs, note) },
+            onApply = { updated, extras ->
+                onApplyHalfwayCheck(updated, extras)
+                halfwayRequest = null
+            },
+            onDismiss = { halfwayRequest = null }
+        )
+    }
+
+    copyRequest?.let { request ->
         CopyLogsDialog(
-            logs = logsToCopy,
-            groupTitle = title,
+            request = request,
             onDismiss = { copyRequest = null },
             onCopy = { slot, at ->
-                onCopyLogsTo(logsToCopy, title, slot, at)
+                onCopyLogsTo(request.logs, request.groupTitle, slot, at, request.wholeMealOf != null)
                 copyRequest = null
             }
         )
@@ -1757,14 +1806,22 @@ fun DiaryScreen(
  * "Copy to…" for one entry or a whole AI meal group: pre-filled with Today, the original meal and
  * that meal's default time, each one tap to change.
  */
+/** What a copy button copies: one entry, an AI meal group, or a whole meal ([wholeMealOf]). */
+private data class CopyRequest(
+    val logs: List<FoodLogEntity>,
+    val groupTitle: String? = null,
+    val wholeMealOf: MealSlot? = null
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CopyLogsDialog(
-    logs: List<FoodLogEntity>,
-    groupTitle: String?,
+    request: CopyRequest,
     onDismiss: () -> Unit,
     onCopy: (MealSlot, LogMoment) -> Unit
 ) {
+    val logs = request.logs
+    val groupTitle = request.groupTitle
     if (logs.isEmpty()) return
     val s = LocalAppStrings.current
     val locale = LocalAppLocale.current
@@ -1772,11 +1829,11 @@ private fun CopyLogsDialog(
         mutableStateOf(MealSlot.entries.firstOrNull { it.name == logs.first().mealSlot } ?: MealSlot.SNACK)
     }
     val logWhen = rememberLogWhenState(slot, key = logs, initialDate = LocalDate.now())
-    val what = if (logs.size == 1) {
-        logs.first().name
-    } else {
-        val count = if (s.isItalian) "${logs.size} alimenti" else "${logs.size} items"
-        groupTitle?.let { "$it ($count)" } ?: count
+    val count = if (s.isItalian) "${logs.size} alimenti" else "${logs.size} items"
+    val what = when {
+        request.wholeMealOf != null -> "${request.wholeMealOf.localizedLabel(s)} ($count)"
+        logs.size == 1 -> logs.first().name
+        else -> groupTitle?.let { "$it ($count)" } ?: count
     }
     val dayLabel = formatLogDateLabel(logWhen.date, s.isItalian, locale)
     val slotLabel = slot.localizedLabel(s)
@@ -2540,7 +2597,8 @@ private fun EditLogDialog(
     hasReadyAiProvider: Boolean,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onDismiss: () -> Unit,
-    onSave: (FoodLogEntity) -> Unit
+    onSave: (FoodLogEntity) -> Unit,
+    onHalfwayCheck: () -> Unit = {}
 ) {
     val s = LocalAppStrings.current
     var activeLog by remember(log) { mutableStateOf(log) }
@@ -2658,6 +2716,9 @@ private fun EditLogDialog(
                     }
                 }
                 LogWhenRow(logWhen)
+                OutlinedButton(onClick = onHalfwayCheck, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (s.isItalian) "🔍 Controllo a metà pasto (AI)" else "🔍 Half-way check (AI)")
+                }
                 Text(
                     "P ${String.format("%.1f", activeLog.protein)}g • C ${String.format("%.1f", activeLog.carbs)}g • F ${String.format("%.1f", activeLog.fat)}g • ${s.fiber} ${String.format("%.1f", activeLog.fiber)}g",
                     style = MaterialTheme.typography.labelSmall,

@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.data.repository
 
+import com.aftab234.yakitate.domain.nutrition.HalfwayCheck
 import com.aftab234.yakitate.domain.nutrition.LogCopier
 import com.aftab234.yakitate.ui.i18n.TimeFormatPref
 import android.content.Context
@@ -284,15 +285,20 @@ class FoodRepository(
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
-    /** "Copy to…": copies one entry or a whole meal group to any day, meal and time. */
+    /** "Copy to…": copies one entry, a meal group or a whole meal to any day, meal and time. */
     suspend fun copyLogsTo(
         logs: List<FoodLogEntity>,
         dateIso: String,
         mealSlot: String,
         loggedAtEpochMs: Long,
-        groupTitle: String?
+        groupTitle: String?,
+        wholeMeal: Boolean = false
     ): Int {
-        val copies = LogCopier.copiesOf(logs, dateIso, mealSlot, loggedAtEpochMs, groupTitle)
+        val copies = if (wholeMeal) {
+            LogCopier.copiesOfMeal(logs, dateIso, mealSlot, loggedAtEpochMs)
+        } else {
+            LogCopier.copiesOf(logs, dateIso, mealSlot, loggedAtEpochMs, groupTitle)
+        }
         if (copies.isEmpty()) return 0
         dao.insertLogs(copies)
         if (loadHcWriteEnabled()) {
@@ -419,6 +425,29 @@ class FoodRepository(
     ): Result<PlateVisionResult> {
         val configs = keyStore.loadProviderConfigs()
         return plateVision.analyzePlateJpeg(jpegBytes, configs, userNote, dualCrossCheck)
+    }
+
+    /** Half-way accuracy check: re-estimates [logs] from a photo of the half-eaten meal. */
+    suspend fun analyzeHalfwayJpeg(
+        jpegBytes: ByteArray,
+        logs: List<FoodLogEntity>,
+        userNote: String
+    ): Result<PlateVisionResult> {
+        val configs = keyStore.loadProviderConfigs()
+        return plateVision.analyzeHalfwayJpeg(
+            jpegBytes = jpegBytes,
+            firstEstimate = HalfwayCheck.firstEstimateItems(logs),
+            singleDish = logs.size == 1,
+            userNote = userNote,
+            configs = configs
+        )
+    }
+
+    /** Saves a half-way check: corrected entries, plus hidden items it found added to the meal. */
+    suspend fun applyHalfwayCheck(updated: List<FoodLogEntity>, extras: List<FoodLogEntity>) {
+        updated.forEach { dao.updateLog(it) }
+        if (extras.isNotEmpty()) dao.insertLogs(extras)
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     suspend fun inferDishFromIngredientsWithAi(ingredientsText: String): Result<List<DishGuess>> {
@@ -884,34 +913,6 @@ class FoodRepository(
         return logs.size
     }
 
-    suspend fun copyMealSlotFromDate(
-        sourceDateIso: String,
-        targetDateIso: String,
-        mealSlot: String,
-        loggedAtEpochMs: Long = System.currentTimeMillis()
-    ): Int {
-        val prevLogs = dao.getLogsForDateSnapshot(sourceDateIso).filter { it.mealSlot == mealSlot }
-        if (prevLogs.isEmpty()) return 0
-        val now = loggedAtEpochMs
-        // Copied meal groups get a fresh id so the copy and the original stay independent.
-        val remappedGroupIds = prevLogs
-            .mapNotNull { it.mealGroupId?.takeIf(String::isNotBlank) }
-            .distinct()
-            .associateWith { "grp_${java.util.UUID.randomUUID().toString().take(8)}" }
-        val copied = prevLogs.map {
-            it.copy(
-                id = 0,
-                dateIso = targetDateIso,
-                loggedAtEpochMs = now,
-                entryOrigin = "COPIED_PREV_DAY",
-                mealGroupId = it.mealGroupId?.let { gid -> remappedGroupIds[gid] }
-            )
-        }
-        dao.insertLogs(copied)
-        YakitateWidgetProvider.requestRefresh(appCtx)
-        return copied.size
-    }
-
     fun observeLogsInRange(startDateIso: String, endDateIso: String): Flow<List<FoodLogEntity>> =
         dao.observeLogsInRange(startDateIso, endDateIso)
 
@@ -1047,7 +1048,7 @@ class FoodRepository(
     }
 
     private fun logDedupKey(log: FoodLogEntity): String =
-        "${log.dateIso}|${log.mealSlot}|${log.name.trim().lowercase()}|${log.loggedAtEpochMs}|${log.entryOrigin}"
+        "${log.dateIso}|${log.mealSlot}|${log.name.trim().lowercase()}|${log.loggedAtEpochMs}|${HalfwayCheck.unmarkedOrigin(log.entryOrigin)}"
 
     // Natural Sentence / Voice Log & Recipe URL Importer
     suspend fun parseNaturalMealSentence(sentence: String): List<ParsedMealClause> {

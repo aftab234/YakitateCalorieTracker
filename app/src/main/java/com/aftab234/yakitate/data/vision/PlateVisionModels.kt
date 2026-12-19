@@ -151,6 +151,19 @@ interface PlateVisionAnalyzer {
         configs: List<ProviderConfig>
     ): Result<PlateVisionResult>
 
+    /**
+     * Half-way accuracy check: [jpegBytes] shows the meal about half eaten, so its inside is visible.
+     * Re-estimates the whole original portion of [firstEstimate]. With [singleDish] it answers with
+     * one item; otherwise the same items plus any hidden ingredients the first estimate missed.
+     */
+    suspend fun analyzeHalfwayJpeg(
+        jpegBytes: ByteArray,
+        firstEstimate: List<PlateEstimateItem>,
+        singleDish: Boolean,
+        userNote: String,
+        configs: List<ProviderConfig>
+    ): Result<PlateVisionResult> = Result.failure(UnsupportedOperationException("Half-way check is not available"))
+
     suspend fun extrapolateMissingWithAi(
         foodName: String,
         current: MajorNutrientsPer100g,

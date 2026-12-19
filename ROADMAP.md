@@ -4,6 +4,13 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.10.3`
+- **🔍 Half-Way Accuracy Check:** Re-photograph a half-eaten dish so the AI sees inside, then average with (or replace) the first estimate, for single entries and grouped AI meals, with hidden ingredients and a 1-AI-request warning. A highlighted chip on today's AI-estimated Diary cards makes it hard to miss.
+- **Decimal Commas:** "82,5 g" and "1,5 pizze" stay one food in Quick Add, voice notes and Plate AI notes.
+- **📋 Copy Whole Meals:** Meal-header copy opens Copy to… for the whole meal.
+
+---
+
 ## ✅ Shipped in `v1.10.2`
 - **📋 Copy to Any Day, Meal & Time:** Pre-filled Copy to… dialog for single entries and whole AI meal groups (Today by default; tomorrow for meal prep, any day, any meal).
 
@@ -125,7 +132,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.10.2`)
+## 🚀 Upcoming (Post-`v1.10.3`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

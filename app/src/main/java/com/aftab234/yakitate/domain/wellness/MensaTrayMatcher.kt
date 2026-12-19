@@ -132,7 +132,7 @@ object MensaTrayMatcher {
         mensaFoods: List<FoodItemEntity>
     ): MensaTrayGuess {
         val rawParts = text
-            .split(Regex("""[,;\n+]+|\s+(?:and|e|&|plus)\s+""", RegexOption.IGNORE_CASE))
+            .split(Regex("""(?:[;\n+]|${NaturalMealParser.LIST_COMMA})+|\s+(?:and|e|&|plus)\s+""", RegexOption.IGNORE_CASE))
             .flatMap { clause -> splitHalfHalfSubClauses(clause) }
             .map { it.trim() }
             .filter { it.length >= 2 }

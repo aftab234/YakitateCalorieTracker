@@ -13,6 +13,12 @@ data class ParsedMealClause(
 
 object NaturalMealParser {
 
+    /**
+     * A comma that separates foods in a list. A comma between two digits is a decimal comma
+     * ("82,5 g", "1,5 pizze") and never splits.
+     */
+    const val LIST_COMMA = """(?:,(?!\d)|(?<!\d),)"""
+
     private val numberWords = mapOf(
         "half" to 0.5,
         "mezza" to 0.5,
@@ -42,7 +48,7 @@ object NaturalMealParser {
         RegexOption.IGNORE_CASE
     )
     private val leadingNumRegex = Regex("""^(\d+(?:[.,]\d+)?)\s*(?:x\s*)?(.+)$""", RegexOption.IGNORE_CASE)
-    private val splitClauseRegex = Regex("""(?:\s*[,+;\n]\s*|\s+(?:and|with|plus|e|con)\s+)""", RegexOption.IGNORE_CASE)
+    private val splitClauseRegex = Regex("""(?:\s*(?:[+;\n]|$LIST_COMMA)\s*|\s+(?:and|with|plus|e|con)\s+)""", RegexOption.IGNORE_CASE)
     private val stripPrepWords = setOf("of", "di", "da", "al", "alla", "all", "del", "della", "the", "my", "fresh", "warm")
 
     fun parseSentence(input: String, catalog: List<FoodItemEntity>): List<ParsedMealClause> {

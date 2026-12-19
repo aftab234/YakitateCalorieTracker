@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui
 
+import kotlin.math.roundToInt
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import com.aftab234.yakitate.ui.i18n.TimeFormatPref
 import com.aftab234.yakitate.domain.nutrition.LogMoment
@@ -341,6 +342,16 @@ class YakitateViewModel(
         }
     }
 
+    /** After an AI estimate logged for today: points at the half-way check on its Diary card. */
+    private fun halfwayTip(moment: LogMoment): String {
+        if (moment.date != LocalDate.now()) return ""
+        return if (_appLanguage.value.isItalianResolved()) {
+            " • A metà pasto tocca 🔍 sulla card"
+        } else {
+            " • Halfway through, tap 🔍 on its card"
+        }
+    }
+
     fun setDate(date: LocalDate) {
         _selectedDate.value = date
     }
@@ -508,6 +519,19 @@ class YakitateViewModel(
         }
     }
 
+    suspend fun analyzeHalfwayCheck(jpegBytes: ByteArray, logs: List<FoodLogEntity>, userNote: String): Result<PlateVisionResult> =
+        repository.analyzeHalfwayJpeg(jpegBytes, logs, userNote)
+
+    fun applyHalfwayCheck(updated: List<FoodLogEntity>, extras: List<FoodLogEntity>) {
+        if (updated.isEmpty() && extras.isEmpty()) return
+        viewModelScope.launch {
+            repository.applyHalfwayCheck(updated, extras)
+            val isIt = _appLanguage.value.isItalianResolved()
+            val kcal = (updated.sumOf { it.kcal } + extras.sumOf { it.kcal }).roundToInt()
+            _statusBanner.value = if (isIt) "Controllo a metà applicato: ora $kcal kcal" else "Half-way check applied: now $kcal kcal"
+        }
+    }
+
     suspend fun inferDishFromIngredientsWithAi(ingredientsText: String): Result<List<DishGuess>> =
         repository.inferDishFromIngredientsWithAi(ingredientsText)
 
@@ -547,7 +571,7 @@ class YakitateViewModel(
                     )
                 )
             }
-            _statusBanner.value = "Logged ${guess.dishName} (${g.toInt()} g) to ${slot.label}${loggedDaySuffix(moment)}"
+            _statusBanner.value = "Logged ${guess.dishName} (${g.toInt()} g) to ${slot.label}${loggedDaySuffix(moment)}${halfwayTip(moment)}"
             checkMealCelebrationsIfToday(moment.date)
         }
     }
@@ -606,7 +630,8 @@ class YakitateViewModel(
             }
             _plateResult.value = null
             _lastPlateJpeg.value = null
-            _statusBanner.value = "Logged ${loggedItems.size} plate item(s) to ${mealSlot.label}${loggedDaySuffix(moment)}"
+            _statusBanner.value = "Logged ${loggedItems.size} plate item(s) to ${mealSlot.label}${loggedDaySuffix(moment)}" +
+                if (asMensaTray) "" else halfwayTip(moment)
             if (loggedItems.isNotEmpty()) {
                 checkMealCelebrationsIfToday(moment.date)
             }
@@ -679,7 +704,8 @@ class YakitateViewModel(
                 )
             }
             _describeMealResult.value = null
-            _statusBanner.value = "Logged ${loggedItems.size} AI-estimated item(s) to ${mealSlot.label}${loggedDaySuffix(moment)}"
+            _statusBanner.value = "Logged ${loggedItems.size} AI-estimated item(s) to ${mealSlot.label}${loggedDaySuffix(moment)}" +
+                if (asMensaTray) "" else halfwayTip(moment)
             if (loggedItems.isNotEmpty()) {
                 checkMealCelebrationsIfToday(moment.date)
             }
@@ -1077,38 +1103,22 @@ class YakitateViewModel(
         }
     }
 
-    fun copyYesterdayMeal(slot: MealSlot, at: LogMoment? = null) {
-        viewModelScope.launch {
-            val moment = momentFor(at, slot)
-            val targetDate = moment.date
-            val sourceDate = targetDate.minusDays(1)
-            val count = repository.copyMealSlotFromDate(
-                sourceDateIso = sourceDate.toString(),
-                targetDateIso = targetDate.toString(),
-                mealSlot = slot.name,
-                loggedAtEpochMs = moment.epochMs()
-            )
-            _statusBanner.value = if (count > 0) {
-                "Copied $count item(s) from ${sourceDate} (${slot.label})"
-            } else {
-                "Nothing logged for ${slot.label} on $sourceDate"
-            }
-            if (count > 0) {
-                checkMealCelebrationsIfToday(moment.date)
-            }
-        }
-    }
-
-    fun copyLogsTo(logs: List<FoodLogEntity>, groupTitle: String?, slot: MealSlot, at: LogMoment) {
+    fun copyLogsTo(
+        logs: List<FoodLogEntity>,
+        groupTitle: String?,
+        slot: MealSlot,
+        at: LogMoment,
+        wholeMeal: Boolean = false
+    ) {
         if (logs.isEmpty()) return
         viewModelScope.launch {
-            repository.copyLogsTo(logs, at.dateIso, slot.name, at.epochMs(), groupTitle)
+            repository.copyLogsTo(logs, at.dateIso, slot.name, at.epochMs(), groupTitle, wholeMeal)
             val isIt = _appLanguage.value.isItalianResolved()
             val strings = if (isIt) com.aftab234.yakitate.ui.i18n.ItalianStrings else com.aftab234.yakitate.ui.i18n.EnglishStrings
-            val what = if (logs.size == 1) {
-                logs.first().name
-            } else {
-                groupTitle ?: if (isIt) "${logs.size} alimenti" else "${logs.size} items"
+            val what = when {
+                logs.size == 1 -> logs.first().name
+                wholeMeal || groupTitle == null -> if (isIt) "${logs.size} alimenti" else "${logs.size} items"
+                else -> groupTitle
             }
             val day = com.aftab234.yakitate.ui.components.formatLogDateLabel(
                 at.date, isIt, if (isIt) java.util.Locale.ITALIAN else java.util.Locale.ENGLISH
@@ -1330,7 +1340,8 @@ class YakitateViewModel(
                     )
                 )
             }
-            _statusBanner.value = "Logged ${dishes.size} dish(es) to ${mealSlot.label}${loggedDaySuffix(moment)}"
+            _statusBanner.value = "Logged ${dishes.size} dish(es) to ${mealSlot.label}${loggedDaySuffix(moment)}" +
+                if (asMensaTray) "" else halfwayTip(moment)
             checkMealCelebrationsIfToday(moment.date)
         }
     }

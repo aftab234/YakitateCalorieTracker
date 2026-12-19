@@ -15,6 +15,7 @@ import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.MensaTrayMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -118,6 +119,43 @@ class MultiProviderPlateVisionClient(
             }
         )
         return@withContext Result.success(enriched)
+    }
+
+    override suspend fun analyzeHalfwayJpeg(
+        jpegBytes: ByteArray,
+        firstEstimate: List<PlateEstimateItem>,
+        singleDish: Boolean,
+        userNote: String,
+        configs: List<ProviderConfig>
+    ): Result<PlateVisionResult> = withContext(Dispatchers.IO) {
+        if (firstEstimate.isEmpty()) {
+            return@withContext Result.failure(IllegalArgumentException("Nothing to check."))
+        }
+        val dataUri = "data:image/jpeg;base64,${base64Encoder(jpegBytes)}"
+        val cleanNote = userNote.trim().replace("\"", "'")
+        val prompt = buildString {
+            appendLine("This photo shows a meal that is now about HALF EATEN, so its inside is visible: fillings, layers, sauces, oil or butter, and how dense it is.")
+            appendLine("Before eating, it was estimated from a photo of the full plate as:")
+            firstEstimate.forEachIndexed { i, item ->
+                appendLine(
+                    "${i + 1}. ${item.name}: ${item.estimatedGrams.roundToInt()} g, ${item.totalKcal.roundToInt()} kcal " +
+                        "(${item.kcalPer100g.roundToInt()} kcal per 100 g)"
+                )
+            }
+            appendLine("Re-estimate the WHOLE ORIGINAL portion as it was before eating, not just what is left on the plate. Correct the grams and the nutrition per 100 g using what the inside now shows.")
+            if (singleDish) {
+                appendLine("Return exactly ONE item: the whole dish, including any filling, sauce or oil inside it.")
+            } else {
+                appendLine("Return the same items first, in the same order and with the same names. Then add any hidden ingredients the first estimate missed (for example oil, butter, cheese or a filling), each as an extra item.")
+            }
+            if (cleanNote.isNotEmpty()) {
+                appendLine("The user describes what they see inside: \"$cleanNote\".")
+            }
+            appendLine("Return ONLY valid JSON matching this exact schema without any prose:")
+            append("""{"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}""")
+        }
+        runWithFallback(configs) { model -> buildRequestJson(model, prompt, dataUri) }
+            .map { it.copy(userNote = userNote.trim()) }
     }
 
     override suspend fun inferDishFromIngredients(

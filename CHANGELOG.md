@@ -4,6 +4,17 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.3` — Half-Way Accuracy Check, Decimal Commas & Copy Whole Meals
+- **🔍 Half-Way Accuracy Check (`HalfwayCheck`, `analyzeHalfwayJpeg`):** First impressions aren't always right — a lasagna can hide more ricotta than its top shows. Halfway through eating, open **Edit Log → Half-way check (AI)** for a single entry, or the **⋮** menu on a grouped AI meal. Photograph the half-eaten dish (camera or gallery), optionally note what you see inside, and the AI re-estimates the **whole original portion** from the visible inside: fillings, layers, sauce, oil.
+  - Shows the first estimate, the half-way estimate (with the % difference) and the result per item, and lets you pick **Average of both** (default) or **Half-way only**.
+  - For grouped meals it can also find hidden ingredients the first estimate missed (e.g. ghee, butter, a filling) and add them to the group.
+  - Warns up front that it uses **1 more AI request** on your own API key.
+  - **Hard to miss:** every AI-estimated entry or meal group logged today carries a highlighted **🔍 Halfway through? Look inside** chip right on its Diary card, and the confirmation after logging an AI meal points to it. Once applied, the card shows **✓ Half-way checked** instead (copies can be checked again).
+- **Decimal Commas:** Quick Add, voice notes and Plate AI's word cross-check split foods at every comma, so "82,5 g pasta" became "82" and "5 g pasta" and "1,5 pizze" became two foods. A comma between two digits is now always a decimal comma; list commas still separate foods. The workout duration field also accepts "1,5".
+- **Copy Whole Meals:** The copy button in each meal header (Breakfast, Lunch, …) now opens the same **Copy to…** dialog for everything in that meal, instead of copying the previous day's meal into the day shown. AI meal groups stay grouped and separate entries stay separate. It only shows when the meal has entries.
+
+---
+
 ## `v1.10.2` — Copy to Any Day, Meal & Time
 - **"Copy to…" Dialog (`LogCopier`):** The copy button on a Diary entry or a grouped AI meal now opens a small dialog instead of copying straight to Today. It is pre-filled with **Today**, the original meal and that meal's default time, with meal chips and the same 📅 date · 🕒 time row as logging — so you can copy to tomorrow (meal prep), another day, or another meal. The button spells out the result, e.g. **Copy to Today · Lunch**.
 - **Fixes:** copies no longer get the time you tapped the button (that wrong time also went to Health Connect); a copied coffee keeps counting toward the day's caffeine; copying a whole AI meal group now also writes to Health Connect, like copying a single entry; a stray tap can no longer silently duplicate an entry.

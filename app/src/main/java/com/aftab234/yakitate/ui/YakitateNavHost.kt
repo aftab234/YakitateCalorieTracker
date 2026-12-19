@@ -310,13 +310,14 @@ fun YakitateNavHost(
                         onSaveFoodsAsPreset = viewModel::saveFoodsAsPreset,
                         onLogMealPreset = viewModel::logMealPreset,
                         onDeleteMealPreset = viewModel::deleteMealPreset,
-                        onCopyYesterdayMeal = viewModel::copyYesterdayMeal,
                         onLogPlannedMeal = { planned -> viewModel.logPlannedMeal(planned) },
                         onUpdateLog = viewModel::updateLog,
                         onDeleteLog = viewModel::deleteLog,
                         onDeleteLogGroup = viewModel::deleteLogGroup,
                         onMoveLogsToMealSlot = viewModel::moveLogsToMealSlot,
-                        onCopyLogsTo = viewModel::copyLogsTo
+                        onCopyLogsTo = viewModel::copyLogsTo,
+                        onHalfwayAnalyze = viewModel::analyzeHalfwayCheck,
+                        onApplyHalfwayCheck = viewModel::applyHalfwayCheck
                     )
                 }
 
