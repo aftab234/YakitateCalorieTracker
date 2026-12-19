@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui
 
+import com.aftab234.yakitate.ui.i18n.localizedLabel
 import com.aftab234.yakitate.ui.i18n.TimeFormatPref
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.domain.nutrition.LogTimeDefaults
@@ -1098,22 +1099,23 @@ class YakitateViewModel(
         }
     }
 
-    fun copyFoodLogItemToToday(log: FoodLogEntity) {
-        viewModelScope.launch {
-            val todayIso = LocalDate.now().toString()
-            repository.copyFoodLogToDate(log, targetDateIso = todayIso)
-            val slot = MealSlot.entries.firstOrNull { it.name.equals(log.mealSlot, ignoreCase = true) } ?: MealSlot.SNACK
-            _statusBanner.value = "Copied ${log.name} to Today (${slot.label})"
-            checkMealCelebrationsIfToday()
-        }
-    }
-
-    fun copyLogGroupToToday(logs: List<FoodLogEntity>, groupTitle: String?) {
+    fun copyLogsTo(logs: List<FoodLogEntity>, groupTitle: String?, slot: MealSlot, at: LogMoment) {
         if (logs.isEmpty()) return
         viewModelScope.launch {
-            repository.copyLogGroupToToday(logs, groupTitle)
-            _statusBanner.value = "Copied ${groupTitle ?: "${logs.size} items"} to Today"
-            checkMealCelebrationsIfToday()
+            repository.copyLogsTo(logs, at.dateIso, slot.name, at.epochMs(), groupTitle)
+            val isIt = _appLanguage.value.isItalianResolved()
+            val strings = if (isIt) com.aftab234.yakitate.ui.i18n.ItalianStrings else com.aftab234.yakitate.ui.i18n.EnglishStrings
+            val what = if (logs.size == 1) {
+                logs.first().name
+            } else {
+                groupTitle ?: if (isIt) "${logs.size} alimenti" else "${logs.size} items"
+            }
+            val day = com.aftab234.yakitate.ui.components.formatLogDateLabel(
+                at.date, isIt, if (isIt) java.util.Locale.ITALIAN else java.util.Locale.ENGLISH
+            )
+            val slotName = slot.localizedLabel(strings)
+            _statusBanner.value = if (isIt) "Copiato $what: $day · $slotName" else "Copied $what to $day · $slotName"
+            checkMealCelebrationsIfToday(at.date)
         }
     }
 

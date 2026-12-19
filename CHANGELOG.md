@@ -4,6 +4,12 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.2` — Copy to Any Day, Meal & Time
+- **"Copy to…" Dialog (`LogCopier`):** The copy button on a Diary entry or a grouped AI meal now opens a small dialog instead of copying straight to Today. It is pre-filled with **Today**, the original meal and that meal's default time, with meal chips and the same 📅 date · 🕒 time row as logging — so you can copy to tomorrow (meal prep), another day, or another meal. The button spells out the result, e.g. **Copy to Today · Lunch**.
+- **Fixes:** copies no longer get the time you tapped the button (that wrong time also went to Health Connect); a copied coffee keeps counting toward the day's caffeine; copying a whole AI meal group now also writes to Health Connect, like copying a single entry; a stray tap can no longer silently duplicate an entry.
+
+---
+
 ## `v1.10.1` — Date & Time on Every Log, Move to Another Meal & 24h / AM-PM Time Format
 - **"When" Row in Every Logging Dialog (`LogWhenRow`, `LogMoment`, `LogTimeDefaults`):** Quick Log (barcode & pantry), Verify Label, Plate AI, Describe AI, Dish Guesser, Mensa Tray, Quick Add, Copy Previous Food, Recipes, Presets, Coffee Counter and AI meal imports now show a pre-filled **📅 date · 🕒 time** row, each one tap from a picker — no extra confirmation step.
   - Defaults to the day the Diary is showing. For today it uses the current time, unless the meal is already over (breakfast after 11:00, lunch after 15:30), in which case it uses that meal's typical time. For other days it uses the meal's typical time: breakfast 08:00, lunch 13:00, snack 16:30, dinner 20:00. Until you pick a time yourself, it follows the meal slot.

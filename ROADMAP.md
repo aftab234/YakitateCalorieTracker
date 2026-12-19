@@ -4,6 +4,11 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.10.2`
+- **📋 Copy to Any Day, Meal & Time:** Pre-filled Copy to… dialog for single entries and whole AI meal groups (Today by default; tomorrow for meal prep, any day, any meal).
+
+---
+
 ## ✅ Shipped in `v1.10.1`
 - **📅 Date & Time on Every Log:** A pre-filled, one-tap date & time row in every logging dialog (amber when not today) with meal-appropriate default times for backfilled meals, plus date moving in Edit Log and correct Health Connect times.
 - **🔀 Move to Another Meal:** Meal picker in Edit Log and a Move to… menu for whole grouped AI meals.
@@ -120,7 +125,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.10.1`)
+## 🚀 Upcoming (Post-`v1.10.2`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.

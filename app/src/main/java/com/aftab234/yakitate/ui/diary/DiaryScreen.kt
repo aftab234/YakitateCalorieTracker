@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.diary
 
+import com.aftab234.yakitate.ui.components.formatLogDateLabel
 import com.aftab234.yakitate.ui.i18n.LocalUse24HourClock
 import com.aftab234.yakitate.ui.i18n.formatClockTime
 import androidx.compose.material3.DropdownMenu
@@ -277,13 +278,12 @@ fun DiaryScreen(
     onLogMealPreset: (MealPresetWithItems, MealSlot, LogMoment?) -> Unit = { _, _, _ -> },
     onDeleteMealPreset: (MealPresetEntity) -> Unit = {},
     onCopyYesterdayMeal: (MealSlot) -> Unit = {},
-    onCopyLogItemToToday: (FoodLogEntity) -> Unit = {},
     onLogPlannedMeal: (PlannedMeal) -> Unit = {},
     onUpdateLog: (FoodLogEntity) -> Unit,
     onDeleteLog: (FoodLogEntity) -> Unit,
     onDeleteLogGroup: (List<FoodLogEntity>) -> Unit = {},
     onMoveLogsToMealSlot: (List<FoodLogEntity>, MealSlot) -> Unit = { _, _ -> },
-    onCopyLogGroupToToday: (List<FoodLogEntity>, String?) -> Unit = { _, _ -> }
+    onCopyLogsTo: (List<FoodLogEntity>, String?, MealSlot, LogMoment) -> Unit = { _, _, _, _ -> }
 ) {
     val s = LocalAppStrings.current
     val appLocale = LocalAppLocale.current
@@ -307,6 +307,7 @@ fun DiaryScreen(
     var presetToSaveSlot by remember { mutableStateOf<Pair<MealSlot, List<FoodLogEntity>>?>(null) }
     var describeAiPrefill by remember { mutableStateOf("") }
     var editingLog by remember { mutableStateOf<FoodLogEntity?>(null) }
+    var copyRequest by remember { mutableStateOf<Pair<List<FoodLogEntity>, String?>?>(null) }
     val expandedMealGroups = remember { mutableStateMapOf<String, Boolean>() }
     val coffeeSummary = remember(logs) { CoffeeCaffeineCatalog.summarizeTodayCoffeeLogs(logs) }
 
@@ -1234,12 +1235,12 @@ fun DiaryScreen(
                                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             IconButton(
-                                                onClick = { onCopyLogItemToToday(log) },
+                                                onClick = { copyRequest = listOf(log) to null },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
                                                 Icon(
                                                     Icons.Default.ContentCopy,
-                                                    contentDescription = if (s.isItalian) "Copia a Oggi" else "Copy to Today",
+                                                    contentDescription = if (s.isItalian) "Copia in…" else "Copy to…",
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(18.dp)
                                                 )
@@ -1336,12 +1337,12 @@ fun DiaryScreen(
                                                     )
                                                 }
                                                 IconButton(
-                                                    onClick = { onCopyLogGroupToToday(entry.logs, entry.title) },
+                                                    onClick = { copyRequest = entry.logs to entry.title },
                                                     modifier = Modifier.size(32.dp)
                                                 ) {
                                                     Icon(
                                                         Icons.Default.ContentCopy,
-                                                        contentDescription = if (s.isItalian) "Copia gruppo a Oggi" else "Copy group to Today",
+                                                        contentDescription = if (s.isItalian) "Copia gruppo in…" else "Copy group to…",
                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.size(18.dp)
                                                     )
@@ -1738,6 +1739,83 @@ fun DiaryScreen(
             }
         )
     }
+
+    copyRequest?.let { (logsToCopy, title) ->
+        CopyLogsDialog(
+            logs = logsToCopy,
+            groupTitle = title,
+            onDismiss = { copyRequest = null },
+            onCopy = { slot, at ->
+                onCopyLogsTo(logsToCopy, title, slot, at)
+                copyRequest = null
+            }
+        )
+    }
+}
+
+/**
+ * "Copy to…" for one entry or a whole AI meal group: pre-filled with Today, the original meal and
+ * that meal's default time, each one tap to change.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CopyLogsDialog(
+    logs: List<FoodLogEntity>,
+    groupTitle: String?,
+    onDismiss: () -> Unit,
+    onCopy: (MealSlot, LogMoment) -> Unit
+) {
+    if (logs.isEmpty()) return
+    val s = LocalAppStrings.current
+    val locale = LocalAppLocale.current
+    var slot by remember(logs) {
+        mutableStateOf(MealSlot.entries.firstOrNull { it.name == logs.first().mealSlot } ?: MealSlot.SNACK)
+    }
+    val logWhen = rememberLogWhenState(slot, key = logs, initialDate = LocalDate.now())
+    val what = if (logs.size == 1) {
+        logs.first().name
+    } else {
+        val count = if (s.isItalian) "${logs.size} alimenti" else "${logs.size} items"
+        groupTitle?.let { "$it ($count)" } ?: count
+    }
+    val dayLabel = formatLogDateLabel(logWhen.date, s.isItalian, locale)
+    val slotLabel = slot.localizedLabel(s)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (s.isItalian) "Copia in…" else "Copy to…") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "$what • ${logs.sumOf { it.kcal }.roundToInt()} kcal",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    if (s.isItalian) "Pasto" else "Meal",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MealSlot.entries.forEach { option ->
+                        FilterChip(
+                            selected = slot == option,
+                            onClick = { slot = option },
+                            label = { Text(option.localizedLabel(s)) }
+                        )
+                    }
+                }
+                LogWhenRow(logWhen)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onCopy(slot, logWhen.moment) }) {
+                Text(if (s.isItalian) "Copia: $dayLabel · $slotLabel" else "Copy to $dayLabel · $slotLabel")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(if (s.isItalian) "Annulla" else "Cancel") }
+        }
+    )
 }
 
 @Composable

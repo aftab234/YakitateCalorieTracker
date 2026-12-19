@@ -311,13 +311,12 @@ fun YakitateNavHost(
                         onLogMealPreset = viewModel::logMealPreset,
                         onDeleteMealPreset = viewModel::deleteMealPreset,
                         onCopyYesterdayMeal = viewModel::copyYesterdayMeal,
-                        onCopyLogItemToToday = viewModel::copyFoodLogItemToToday,
                         onLogPlannedMeal = { planned -> viewModel.logPlannedMeal(planned) },
                         onUpdateLog = viewModel::updateLog,
                         onDeleteLog = viewModel::deleteLog,
                         onDeleteLogGroup = viewModel::deleteLogGroup,
                         onMoveLogsToMealSlot = viewModel::moveLogsToMealSlot,
-                        onCopyLogGroupToToday = viewModel::copyLogGroupToToday
+                        onCopyLogsTo = viewModel::copyLogsTo
                     )
                 }
 

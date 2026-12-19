@@ -91,11 +91,12 @@ class LogWhenState internal constructor(initialDate: LocalDate, initialSlot: Mea
 
 /**
  * Remembers the When state for one dialog; pass the dialog's current meal slot, and a [key] that
- * changes when the dialog is reused for a different item so the row starts fresh.
+ * changes when the dialog is reused for a different item so the row starts fresh. It starts on the
+ * Diary's day unless [initialDate] is given.
  */
 @Composable
-fun rememberLogWhenState(slot: MealSlot, key: Any? = null): LogWhenState {
-    val baseDate = LocalLogDate.current
+fun rememberLogWhenState(slot: MealSlot, key: Any? = null, initialDate: LocalDate? = null): LogWhenState {
+    val baseDate = initialDate ?: LocalLogDate.current
     val state = remember(key) { LogWhenState(baseDate, slot) }
     LaunchedEffect(slot) { state.onSlotChanged(slot) }
     return state

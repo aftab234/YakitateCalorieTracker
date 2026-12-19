@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.data.repository
 
+import com.aftab234.yakitate.domain.nutrition.LogCopier
 import com.aftab234.yakitate.ui.i18n.TimeFormatPref
 import android.content.Context
 import android.net.Uri
@@ -283,6 +284,24 @@ class FoodRepository(
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
+    /** "Copy to…": copies one entry or a whole meal group to any day, meal and time. */
+    suspend fun copyLogsTo(
+        logs: List<FoodLogEntity>,
+        dateIso: String,
+        mealSlot: String,
+        loggedAtEpochMs: Long,
+        groupTitle: String?
+    ): Int {
+        val copies = LogCopier.copiesOf(logs, dateIso, mealSlot, loggedAtEpochMs, groupTitle)
+        if (copies.isEmpty()) return 0
+        dao.insertLogs(copies)
+        if (loadHcWriteEnabled()) {
+            copies.forEach { healthConnect?.writeNutritionLog(it) }
+        }
+        YakitateWidgetProvider.requestRefresh(appCtx)
+        return copies.size
+    }
+
     /** Moves entries logged under the wrong meal (one item or a whole AI meal group) to [mealSlot]. */
     suspend fun moveLogsToMealSlot(logs: List<FoodLogEntity>, mealSlot: String) {
         val changed = logs.filter { it.mealSlot != mealSlot }
@@ -299,28 +318,6 @@ class FoodRepository(
     suspend fun deleteLogGroup(logs: List<FoodLogEntity>) {
         if (logs.isEmpty()) return
         dao.deleteLogs(logs)
-        YakitateWidgetProvider.requestRefresh(appCtx)
-    }
-
-    suspend fun copyLogGroupToToday(logs: List<FoodLogEntity>, groupTitle: String?) {
-        if (logs.isEmpty()) return
-        val now = System.currentTimeMillis()
-        val today = LocalDate.now().toString()
-        val newGroupId = if (logs.size > 1) {
-            "grp_${java.util.UUID.randomUUID().toString().take(8)}"
-        } else {
-            null
-        }
-        val cloned = logs.map { log ->
-            log.copy(
-                id = 0,
-                dateIso = today,
-                loggedAtEpochMs = now,
-                mealGroupId = newGroupId,
-                mealGroupTitle = if (newGroupId != null) (groupTitle ?: log.mealGroupTitle) else null
-            )
-        }
-        dao.insertLogs(cloned)
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
@@ -913,24 +910,6 @@ class FoodRepository(
         dao.insertLogs(copied)
         YakitateWidgetProvider.requestRefresh(appCtx)
         return copied.size
-    }
-
-    suspend fun copyFoodLogToDate(
-        source: FoodLogEntity,
-        targetDateIso: String,
-        targetMealSlot: String = source.mealSlot
-    ) {
-        insertDirectLog(
-            source.copy(
-                id = 0,
-                dateIso = targetDateIso,
-                mealSlot = targetMealSlot,
-                loggedAtEpochMs = System.currentTimeMillis(),
-                entryOrigin = "HISTORY_COPY",
-                mealGroupId = null,
-                mealGroupTitle = null
-            )
-        )
     }
 
     fun observeLogsInRange(startDateIso: String, endDateIso: String): Flow<List<FoodLogEntity>> =
