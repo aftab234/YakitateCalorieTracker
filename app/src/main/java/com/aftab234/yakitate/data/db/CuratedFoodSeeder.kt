@@ -45,6 +45,17 @@ class CuratedFoodSeeder(
     private val json = Json { ignoreUnknownKeys = true }
     private val prefs = context.getSharedPreferences("yakitate_seed_prefs", Context.MODE_PRIVATE)
 
+    /** A built-in food the user renamed: never re-add it under its old name. */
+    fun rememberRenamedFood(oldName: String) = remember(PREF_RENAMED_FOODS, oldName)
+
+    /** A recipe the user renamed: a built-in recipe of that name is never re-added. */
+    fun rememberRenamedRecipe(oldName: String) = remember(PREF_RENAMED_RECIPES, oldName)
+
+    private fun remember(key: String, name: String) {
+        val names = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
+        if (names.add(name)) prefs.edit().putStringSet(key, names).apply()
+    }
+
     suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
         seedCuratedFoods()
         seedCuratedRecipes()
@@ -90,9 +101,10 @@ class CuratedFoodSeeder(
         val raw = context.assets.open("curated_foods.json").bufferedReader().use { it.readText() }
         val items = json.decodeFromString<List<CuratedFoodDto>>(raw)
         val existingNames = dao.getCuratedFoodNames().toHashSet()
+        val renamedAway = prefs.getStringSet(PREF_RENAMED_FOODS, emptySet()).orEmpty()
         val now = System.currentTimeMillis()
         val missing = items
-            .filter { it.name !in existingNames }
+            .filter { it.name !in existingNames && it.name !in renamedAway }
             .map { dto ->
                 FoodItemEntity(
                     barcode = null,
@@ -125,10 +137,11 @@ class CuratedFoodSeeder(
         val raw = context.assets.open("curated_recipes.json").bufferedReader().use { it.readText() }
         val recipes = json.decodeFromString<List<CuratedRecipeDto>>(raw)
         val existingNames = dao.getAllRecipeNames().toHashSet()
+        val renamedRecipes = prefs.getStringSet(PREF_RENAMED_RECIPES, emptySet()).orEmpty()
         val now = System.currentTimeMillis()
 
         recipes.forEachIndexed { idx, dto ->
-            if (dto.name in existingNames) return@forEachIndexed
+            if (dto.name in existingNames || dto.name in renamedRecipes) return@forEachIndexed
             val totalGrams = dto.ingredients.sumOf { it.grams }
             val entity = RecipeEntity(
                 name = dto.name,
@@ -157,6 +170,8 @@ class CuratedFoodSeeder(
 
     companion object {
         private const val PREF_RECIPES_VERSION = "curated_recipes_seed_version"
+        private const val PREF_RENAMED_FOODS = "renamed_curated_foods_v1"
+        private const val PREF_RENAMED_RECIPES = "renamed_curated_recipes_v1"
         private const val CURRENT_RECIPES_VERSION = 6
     }
 }

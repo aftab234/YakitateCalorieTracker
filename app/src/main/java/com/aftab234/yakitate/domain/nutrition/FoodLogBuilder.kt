@@ -32,7 +32,7 @@ object FoodLogBuilder {
             dateIso = dateIso,
             mealSlot = mealSlot,
             foodItemId = food.id.takeIf { it > 0L },
-            name = if (food.brand.isNotBlank()) "${food.name} (${food.brand})" else food.name,
+            name = EntryRenamer.loggedFoodName(food.name, food.brand),
             grams = grams,
             kcal = food.kcalPer100g * ratio,
             protein = food.proteinPer100g * ratio,

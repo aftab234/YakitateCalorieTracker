@@ -14,8 +14,8 @@ android {
         applicationId = "com.aftab234.yakitate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "1.10.5"
+        versionCode = 24
+        versionName = "1.10.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

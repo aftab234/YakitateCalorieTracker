@@ -4,6 +4,13 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.10.6`
+- **✏️ Rename foods, recipes and diary entries:** a pencil in Kitchen & Pantry, a Name field in Edit Log, and a checkbox to rename every logged entry too.
+- **Sturdier AI replies:** malformed JSON is repaired and complete items are kept; a provider's temporary 503 is retried once.
+- **Plain-words AI errors:** one line per provider, with the technical text behind Show details.
+
+---
+
 ## ✅ Shipped in `v1.10.5`
 - **✨ Inaccurate? Read with AI:** read a label photo with your own AI provider (1 request), with what differs from offline OCR listed; optional "Always read labels with AI".
 - **Anonymous active-user count:** `daily=1` / `monthly=1` on the first update check of the day / month, no ID; can be turned off in Settings.

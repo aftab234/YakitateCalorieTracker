@@ -4,6 +4,18 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.6` — Rename Foods, Recipes & Diary Entries, Sturdier AI Replies
+- **✏️ Rename anything (`EntryRenamer`):**
+  - **Kitchen & Pantry:** a pencil on every food and recipe renames it. If it's already in your diary, a checkbox also renames those entries ("Yogurt (Müller)" keeps its brand; "Dal (1.5 srv)" keeps its servings).
+  - **Diary:** Edit Log has a **Name** field. If other entries share the old name, a checkbox renames all of them at once.
+  - A renamed built-in food or recipe stays renamed: the app no longer re-adds it under its old name at the next start.
+- **AI replies that were rejected now work (`LenientJson`):** some models (Llama 4 Scout in the half-way check, for one) send JSON with a bracket missing or misplaced, a trailing comma, or cut off mid-reply. The reply is repaired, and every complete food item is kept even if the rest is broken. AI label reading gets the same repair.
+- **Temporary provider errors are retried:** a 502/503/504 (e.g. OpenRouter's "content safety screening is temporarily unavailable") is retried once after 1.5 s before moving to the next provider.
+- **Plain-words AI errors (`AiErrorSummary`):** instead of the raw technical dump, each provider gets one line ("its answer couldn't be read", "temporarily unavailable", "API key rejected, check it in Settings"…), with the full text behind **Show details**. Applies to the half-way check, plate photos, describing a meal and AI label reading.
+- **Tests:** broken AI replies (missing, extra and misplaced brackets, trailing commas, cut-off replies), the 503 retry, the error summary, and the rename rules.
+
+---
+
 ## `v1.10.5` — AI Label Reading, Small Decimals in Label OCR & Anonymous Active-User Count
 - **✨ "Inaccurate? Read with AI" (`AiLabelReader`, `readNutritionLabelJpeg`):** After offline OCR fills the verify sheet from a label photo, one tap sends the same photo to your own AI provider (BYOK, 1 request) to read the nutrition table. The AI reads the per-100 g column, treats commas as decimals ("0,7" = 0.7), and fills the sheet. The sheet then lists where it differs from offline OCR (e.g. *Salt: offline OCR 7 g → AI 0.7 g*), or confirms they agree.
   - **Always read labels with AI:** a switch on the same card reads every scanned label with AI automatically.

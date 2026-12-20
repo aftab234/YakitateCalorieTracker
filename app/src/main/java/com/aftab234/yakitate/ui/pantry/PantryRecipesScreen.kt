@@ -1,5 +1,7 @@
 package com.aftab234.yakitate.ui.pantry
 
+import com.aftab234.yakitate.ui.components.RenameEntryDialog
+import androidx.compose.material.icons.filled.Edit
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.ui.components.LogWhenRow
 import com.aftab234.yakitate.ui.components.rememberLogWhenState
@@ -235,7 +237,11 @@ fun PantryRecipesScreen(
     onDeleteRecipe: (RecipeEntity) -> Unit,
     onLogRecipe: (RecipeWithIngredients, Double, MealSlot, LogMoment) -> Unit,
     onImportRecipeUrl: suspend (String) -> Result<ImportedRecipeDraft>,
-    onParsePastedRecipe: suspend (String, Double, String) -> ImportedRecipeDraft
+    onParsePastedRecipe: suspend (String, Double, String) -> ImportedRecipeDraft,
+    onRenameFood: (FoodItemEntity, String, Boolean) -> Unit = { _, _, _ -> },
+    onRenameRecipe: (RecipeEntity, String, Boolean) -> Unit = { _, _, _ -> },
+    countFoodDiaryEntries: suspend (FoodItemEntity) -> Int = { 0 },
+    countRecipeDiaryEntries: suspend (RecipeEntity) -> Int = { 0 }
 ) {
     val s = LocalAppStrings.current
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -249,6 +255,8 @@ fun PantryRecipesScreen(
     var showCreateRecipeDialog by remember { mutableStateOf(false) }
     var showMensaTrayDialog by remember { mutableStateOf(false) }
     var selectedRecipeForLog by remember { mutableStateOf<RecipeWithIngredients?>(null) }
+    var renamingFood by remember { mutableStateOf<FoodItemEntity?>(null) }
+    var renamingRecipe by remember { mutableStateOf<RecipeEntity?>(null) }
 
     val displayedFoods = remember(foods, foodCuisineFilter, canteenCourseFilter, bakerySubFilter) {
         when (foodCuisineFilter) {
@@ -527,6 +535,13 @@ fun PantryRecipesScreen(
                                             fiber = food.fiberPer100g.takeIf { it > 0.0 }
                                         )
                                     }
+                                    IconButton(onClick = { renamingFood = food }) {
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = if (s.isItalian) "Rinomina" else "Rename",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                     Surface(
                                         shape = RoundedCornerShape(999.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant
@@ -665,6 +680,13 @@ fun PantryRecipesScreen(
                                                     fiber = (recipeWith.totalFiber / srv).takeIf { it > 0.0 }
                                                 )
                                             }
+                                            IconButton(onClick = { renamingRecipe = r }) {
+                                                Icon(
+                                                    Icons.Default.Edit,
+                                                    contentDescription = if (s.isItalian) "Rinomina ricetta" else "Rename recipe",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                             IconButton(onClick = { onDeleteRecipe(r) }) {
                                                 Icon(Icons.Default.DeleteOutline, contentDescription = "Delete recipe")
                                             }
@@ -692,6 +714,30 @@ fun PantryRecipesScreen(
                 }
             }
         }
+    }
+
+    renamingFood?.let { food ->
+        RenameEntryDialog(
+            currentName = food.name,
+            countDiaryEntries = { countFoodDiaryEntries(food) },
+            onDismiss = { renamingFood = null },
+            onRename = { newName, alsoInDiary ->
+                renamingFood = null
+                onRenameFood(food, newName, alsoInDiary)
+            }
+        )
+    }
+
+    renamingRecipe?.let { recipe ->
+        RenameEntryDialog(
+            currentName = recipe.name,
+            countDiaryEntries = { countRecipeDiaryEntries(recipe) },
+            onDismiss = { renamingRecipe = null },
+            onRename = { newName, alsoInDiary ->
+                renamingRecipe = null
+                onRenameRecipe(recipe, newName, alsoInDiary)
+            }
+        )
     }
 
     selectedFoodForLog?.let { food ->

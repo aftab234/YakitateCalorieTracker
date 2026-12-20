@@ -312,6 +312,8 @@ fun YakitateNavHost(
                         onDeleteMealPreset = viewModel::deleteMealPreset,
                         onLogPlannedMeal = { planned -> viewModel.logPlannedMeal(planned) },
                         onUpdateLog = viewModel::updateLog,
+                        countLogsNamed = viewModel::countLogsNamed,
+                        onUpdateLogAndRenameOthers = viewModel::updateLogAndRenameOthers,
                         onDeleteLog = viewModel::deleteLog,
                         onDeleteLogGroup = viewModel::deleteLogGroup,
                         onMoveLogsToMealSlot = viewModel::moveLogsToMealSlot,
@@ -424,7 +426,11 @@ fun YakitateNavHost(
                         onDeleteRecipe = viewModel::deleteRecipe,
                         onLogRecipe = viewModel::logRecipeServings,
                         onImportRecipeUrl = viewModel::importRecipeUrl,
-                        onParsePastedRecipe = viewModel::parsePastedRecipe
+                        onParsePastedRecipe = viewModel::parsePastedRecipe,
+                        onRenameFood = viewModel::renameFood,
+                        onRenameRecipe = viewModel::renameRecipe,
+                        countFoodDiaryEntries = viewModel::countDiaryEntriesOfFood,
+                        countRecipeDiaryEntries = viewModel::countDiaryEntriesOfRecipe
                     )
                 }
 

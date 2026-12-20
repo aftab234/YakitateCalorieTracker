@@ -1,6 +1,7 @@
 package com.aftab234.yakitate.data.repository
 
 import com.aftab234.yakitate.data.vision.AiLabelReading
+import com.aftab234.yakitate.domain.nutrition.EntryRenamer
 import com.aftab234.yakitate.domain.nutrition.FoodLogBuilder
 import com.aftab234.yakitate.domain.nutrition.HalfwayCheck
 import com.aftab234.yakitate.domain.nutrition.LogCopier
@@ -252,6 +253,58 @@ class FoodRepository(
     suspend fun updateLog(log: FoodLogEntity) {
         dao.updateLog(log)
         YakitateWidgetProvider.requestRefresh(appCtx)
+    }
+
+    /** Diary entries logged from [food] under its current name. */
+    suspend fun countDiaryEntriesOfFood(food: FoodItemEntity): Int =
+        if (food.id <= 0L) 0 else dao.countLogsOfFood(food.id, EntryRenamer.loggedFoodName(food.name, food.brand))
+
+    /** Renames a Kitchen & Pantry food; with [alsoInDiary], its logged entries too. Returns entries renamed. */
+    suspend fun renameFood(food: FoodItemEntity, newName: String, alsoInDiary: Boolean): Int {
+        val clean = EntryRenamer.clean(newName)
+        if (clean.isEmpty() || clean == food.name) return 0
+        if (food.source == "CURATED") seeder.rememberRenamedFood(food.name)
+        saveFoodToPantry(food.copy(name = clean))
+        if (!alsoInDiary || food.id <= 0L) return 0
+        val renamed = dao.renameLogsOfFood(
+            food.id,
+            EntryRenamer.loggedFoodName(food.name, food.brand),
+            EntryRenamer.loggedFoodName(clean, food.brand)
+        )
+        if (renamed > 0) YakitateWidgetProvider.requestRefresh(appCtx)
+        return renamed
+    }
+
+    /** Diary entries logged from [recipe] ("Recipe (1.0 srv)"). */
+    suspend fun countDiaryEntriesOfRecipe(recipe: RecipeEntity): Int =
+        dao.getRecipeLogs().count { EntryRenamer.renamedRecipeLog(it.name, recipe.name, recipe.name) != null }
+
+    /** Renames a recipe; with [alsoInDiary], its logged entries too, keeping their servings. Returns entries renamed. */
+    suspend fun renameRecipe(recipe: RecipeEntity, newName: String, alsoInDiary: Boolean): Int {
+        val clean = EntryRenamer.clean(newName)
+        if (clean.isEmpty() || clean == recipe.name) return 0
+        seeder.rememberRenamedRecipe(recipe.name)
+        dao.renameRecipeById(recipe.id, clean, System.currentTimeMillis())
+        if (!alsoInDiary) return 0
+        val updated = dao.getRecipeLogs().mapNotNull { log ->
+            EntryRenamer.renamedRecipeLog(log.name, recipe.name, clean)?.let { log.copy(name = it) }
+        }
+        if (updated.isNotEmpty()) {
+            dao.updateLogs(updated)
+            YakitateWidgetProvider.requestRefresh(appCtx)
+        }
+        return updated.size
+    }
+
+    suspend fun countLogsNamed(name: String): Int = dao.countLogsNamed(name)
+
+    /** Renames every diary entry called [oldName]. Returns how many. */
+    suspend fun renameLogsNamed(oldName: String, newName: String): Int {
+        val clean = EntryRenamer.clean(newName)
+        if (clean.isEmpty() || clean == oldName) return 0
+        val renamed = dao.renameLogsNamed(oldName, clean)
+        if (renamed > 0) YakitateWidgetProvider.requestRefresh(appCtx)
+        return renamed
     }
 
     /** "Copy to…": copies one entry, a meal group or a whole meal to any day, meal and time. */

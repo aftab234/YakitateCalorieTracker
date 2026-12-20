@@ -1,5 +1,8 @@
 package com.aftab234.yakitate.ui.diary
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.aftab234.yakitate.ui.components.DiaryRenameCheckbox
+import com.aftab234.yakitate.domain.nutrition.EntryRenamer
 import com.aftab234.yakitate.ui.components.AiErrorText
 import com.aftab234.yakitate.domain.nutrition.HalfwayCheck
 import com.aftab234.yakitate.ui.components.HalfwayCheckedLabel
@@ -285,6 +288,8 @@ fun DiaryScreen(
     onDeleteMealPreset: (MealPresetEntity) -> Unit = {},
     onLogPlannedMeal: (PlannedMeal) -> Unit = {},
     onUpdateLog: (FoodLogEntity) -> Unit,
+    countLogsNamed: suspend (String) -> Int = { 0 },
+    onUpdateLogAndRenameOthers: (updated: FoodLogEntity, oldName: String) -> Unit = { updated, _ -> onUpdateLog(updated) },
     onDeleteLog: (FoodLogEntity) -> Unit,
     onDeleteLogGroup: (List<FoodLogEntity>) -> Unit = {},
     onMoveLogsToMealSlot: (List<FoodLogEntity>, MealSlot) -> Unit = { _, _ -> },
@@ -1767,8 +1772,13 @@ fun DiaryScreen(
             hasReadyAiProvider = hasReadyVisionProvider,
             onAskAiExtrapolate = onAskAiExtrapolate,
             onDismiss = { editingLog = null },
-            onSave = { updated ->
-                onUpdateLog(updated)
+            countLogsNamed = countLogsNamed,
+            onSave = { updated, renameOthers ->
+                if (renameOthers && updated.name != log.name) {
+                    onUpdateLogAndRenameOthers(updated, log.name)
+                } else {
+                    onUpdateLog(updated)
+                }
                 editingLog = null
             },
             onHalfwayCheck = if (HalfwayCheck.isAiEstimate(log)) {
@@ -2609,12 +2619,20 @@ private fun EditLogDialog(
     hasReadyAiProvider: Boolean,
     onAskAiExtrapolate: suspend (String, MajorNutrientsPer100g, Set<MajorNutrientKey>) -> Result<ExtrapolationProposal>,
     onDismiss: () -> Unit,
-    onSave: (FoodLogEntity) -> Unit,
+    countLogsNamed: suspend (String) -> Int,
+    onSave: (FoodLogEntity, renameOthers: Boolean) -> Unit,
     onHalfwayCheck: (() -> Unit)? = null,
     onReverifyLabel: (() -> Unit)? = null
 ) {
     val s = LocalAppStrings.current
     var activeLog by remember(log) { mutableStateOf(log) }
+    var nameText by remember(log) { mutableStateOf(log.name) }
+    var renameOthers by remember(log) { mutableStateOf(false) }
+    var sameNameCount by remember(log) { mutableIntStateOf(0) }
+    LaunchedEffect(log) { sameNameCount = runCatching { countLogsNamed(log.name) }.getOrDefault(0) }
+    val cleanName = EntryRenamer.clean(nameText)
+    val nameChanged = cleanName.isNotEmpty() && cleanName != log.name
+    val otherSameName = (sameNameCount - 1).coerceAtLeast(0)
     val baseServingG = activeLog.grams.coerceAtLeast(1.0)
     var portionsText by remember(log) { mutableStateOf("1") }
     var gramsText by remember(log) { mutableStateOf(PortionFractionParser.formatGrams(log.grams)) }
@@ -2648,6 +2666,26 @@ private fun EditLogDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                OutlinedTextField(
+                    value = nameText,
+                    onValueChange = { nameText = it },
+                    label = { Text(if (s.isItalian) "Nome" else "Name") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (nameChanged && otherSameName > 0) {
+                    DiaryRenameCheckbox(
+                        checked = renameOthers,
+                        onCheckedChange = { renameOthers = it },
+                        label = when {
+                            s.isItalian && otherSameName == 1 -> "Rinomina anche l'altra voce chiamata “${log.name}”"
+                            s.isItalian -> "Rinomina anche le altre $otherSameName voci chiamate “${log.name}”"
+                            otherSameName == 1 -> "Also rename the other entry named “${log.name}”"
+                            else -> "Also rename all $otherSameName other entries named “${log.name}”"
+                        }
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -2766,6 +2804,7 @@ private fun EditLogDialog(
                 val moment = logWhen.moment
                 onSave(
                     activeLog.copy(
+                        name = if (nameChanged) cleanName else activeLog.name,
                         grams = newG,
                         kcal = newKcal,
                         protein = activeLog.protein * factor,
@@ -2780,7 +2819,8 @@ private fun EditLogDialog(
                         dateIso = moment.dateIso,
                         mealSlot = mealSlotChoice.name,
                         loggedAtEpochMs = moment.epochMs()
-                    )
+                    ),
+                    nameChanged && renameOthers && otherSameName > 0
                 )
             }) {
                 Text(s.save)

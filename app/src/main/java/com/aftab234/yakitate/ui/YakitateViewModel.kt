@@ -2,6 +2,7 @@ package com.aftab234.yakitate.ui
 
 import com.aftab234.yakitate.domain.ocr.AiLabelReader
 import com.aftab234.yakitate.domain.ocr.LostDecimalRepair
+import com.aftab234.yakitate.domain.nutrition.EntryRenamer
 import com.aftab234.yakitate.domain.nutrition.FoodLogBuilder
 import kotlin.math.roundToInt
 import com.aftab234.yakitate.ui.i18n.localizedLabel
@@ -859,6 +860,50 @@ class YakitateViewModel(
     fun updateLog(log: FoodLogEntity) {
         viewModelScope.launch {
             repository.updateLog(log)
+        }
+    }
+
+    suspend fun countLogsNamed(name: String): Int = repository.countLogsNamed(name)
+
+    suspend fun countDiaryEntriesOfFood(food: FoodItemEntity): Int = repository.countDiaryEntriesOfFood(food)
+
+    suspend fun countDiaryEntriesOfRecipe(recipe: RecipeEntity): Int = repository.countDiaryEntriesOfRecipe(recipe)
+
+    /** Edit Log with "Also rename the other entries": saves [updated], then renames every entry still called [oldName]. */
+    fun updateLogAndRenameOthers(updated: FoodLogEntity, oldName: String) {
+        viewModelScope.launch {
+            repository.updateLog(updated)
+            val others = repository.renameLogsNamed(oldName, updated.name)
+            val total = others + 1
+            _statusBanner.value = if (_appLanguage.value.isItalianResolved()) {
+                "$total voci rinominate in ${updated.name}"
+            } else {
+                "Renamed $total entries to ${updated.name}"
+            }
+        }
+    }
+
+    fun renameFood(food: FoodItemEntity, newName: String, alsoInDiary: Boolean) {
+        viewModelScope.launch {
+            val n = repository.renameFood(food, newName, alsoInDiary)
+            _statusBanner.value = renamedBanner(EntryRenamer.clean(newName), n)
+        }
+    }
+
+    fun renameRecipe(recipe: RecipeEntity, newName: String, alsoInDiary: Boolean) {
+        viewModelScope.launch {
+            val n = repository.renameRecipe(recipe, newName, alsoInDiary)
+            _statusBanner.value = renamedBanner(EntryRenamer.clean(newName), n)
+        }
+    }
+
+    private fun renamedBanner(newName: String, diaryEntries: Int): String {
+        val it = _appLanguage.value.isItalianResolved()
+        return when {
+            diaryEntries == 0 && it -> "Rinominato in $newName"
+            diaryEntries == 0 -> "Renamed to $newName"
+            it -> "Rinominato in $newName (anche $diaryEntries ${if (diaryEntries == 1) "voce" else "voci"} del diario)"
+            else -> "Renamed to $newName (and $diaryEntries diary ${if (diaryEntries == 1) "entry" else "entries"})"
         }
     }
 

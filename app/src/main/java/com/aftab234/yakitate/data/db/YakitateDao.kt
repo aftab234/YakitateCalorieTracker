@@ -107,6 +107,27 @@ interface YakitateDao {
     @Update
     suspend fun updateLog(log: FoodLogEntity)
 
+    @Update
+    suspend fun updateLogs(logs: List<FoodLogEntity>)
+
+    @Query("SELECT COUNT(*) FROM food_logs WHERE name = :name")
+    suspend fun countLogsNamed(name: String): Int
+
+    @Query("UPDATE food_logs SET name = :newName WHERE name = :oldName")
+    suspend fun renameLogsNamed(oldName: String, newName: String): Int
+
+    @Query("SELECT COUNT(*) FROM food_logs WHERE foodItemId = :foodId AND name = :loggedName")
+    suspend fun countLogsOfFood(foodId: Long, loggedName: String): Int
+
+    @Query("UPDATE food_logs SET name = :newName WHERE foodItemId = :foodId AND name = :oldName")
+    suspend fun renameLogsOfFood(foodId: Long, oldName: String, newName: String): Int
+
+    @Query("SELECT * FROM food_logs WHERE entryOrigin = 'RECIPE'")
+    suspend fun getRecipeLogs(): List<FoodLogEntity>
+
+    @Query("UPDATE recipes SET name = :newName, updatedAtEpochMs = :now WHERE id = :id")
+    suspend fun renameRecipeById(id: Long, newName: String, now: Long)
+
     @Delete
     suspend fun deleteLog(log: FoodLogEntity)
 
