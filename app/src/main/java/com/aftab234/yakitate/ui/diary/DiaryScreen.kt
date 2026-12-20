@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.diary
 
+import com.aftab234.yakitate.ui.components.AiErrorText
 import com.aftab234.yakitate.domain.nutrition.HalfwayCheck
 import com.aftab234.yakitate.ui.components.HalfwayCheckedLabel
 import com.aftab234.yakitate.ui.components.HalfwayCheckChip
@@ -1742,7 +1743,7 @@ fun DiaryScreen(
             title = { Text(s.aiMealEstimateErrorTitle) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text(err, style = MaterialTheme.typography.bodySmall)
+                    AiErrorText(err)
                 }
             },
             confirmButton = {

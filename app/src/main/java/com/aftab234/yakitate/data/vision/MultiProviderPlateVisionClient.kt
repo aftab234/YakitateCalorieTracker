@@ -27,6 +27,7 @@ import kotlinx.serialization.json.contentOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
@@ -66,7 +67,9 @@ class MultiProviderPlateVisionClient(
     private val endpointOverride: ((ProviderConfig) -> String)? = null,
     private val base64Encoder: (ByteArray) -> String = { bytes ->
         Base64.encodeToString(bytes, Base64.NO_WRAP)
-    }
+    },
+    /** Wait before the one retry of a provider's temporary 502/503/504. */
+    private val transientRetryDelayMs: Long = 1500L
 ) : PlateVisionAnalyzer {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -183,7 +186,7 @@ class MultiProviderPlateVisionClient(
                     }
                     notes += "${config.type.displayName} ($actualModel): no nutrition values in the reply: \"${content.replace(Regex("\\s+"), " ").trim().take(120)}\""
                 }
-                .onFailure { notes += "${config.type.displayName} ($model): ${it.message ?: "error"}" }
+                .onFailure { notes += "${config.type.displayName} ($model): ${oneLine(it.message)}" }
         }
         Result.failure(IllegalStateException("No AI provider could read the label:\n" + notes.joinToString("\n")))
     }
@@ -438,7 +441,7 @@ class MultiProviderPlateVisionClient(
                     )
                 )
             }.onFailure { err ->
-                errors.add("${config.type.displayName} ($model): ${err.message ?: "error"}")
+                errors.add("${config.type.displayName} ($model): ${oneLine(err.message)}")
             }
         }
         Result.failure(
@@ -463,7 +466,7 @@ class MultiProviderPlateVisionClient(
             reqBuilder.header("X-Title", "Yakitate Calorie Tracker")
         }
 
-        httpClient.newCall(reqBuilder.build()).execute().use { response ->
+        executeWithTransientRetry(reqBuilder.build()) { response ->
             val bodyStr = response.body?.string().orEmpty()
             if (response.code == 429) error("HTTP 429 rate-limited")
             if (!response.isSuccessful) error("HTTP ${response.code}: ${bodyStr.take(180)}")
@@ -546,7 +549,7 @@ class MultiProviderPlateVisionClient(
                     )
                 }
             }.onFailure { err ->
-                fallbackNotes.add("${config.type.displayName} ($model): ${err.message ?: "error"}")
+                fallbackNotes.add("${config.type.displayName} ($model): ${oneLine(err.message)}")
             }
         }
 
@@ -593,7 +596,7 @@ class MultiProviderPlateVisionClient(
             reqBuilder.header("X-Title", "Yakitate Calorie Tracker")
         }
 
-        httpClient.newCall(reqBuilder.build()).execute().use { response ->
+        executeWithTransientRetry(reqBuilder.build()) { response ->
             val bodyStr = response.body?.string().orEmpty()
             if (response.code == 429) {
                 error("HTTP 429 rate-limited")
@@ -613,6 +616,21 @@ class MultiProviderPlateVisionClient(
         }
     }
 
+    /**
+     * Runs [request]; a 502/503/504 (a provider's temporary failure, e.g. OpenRouter's "content safety
+     * screening is temporarily unavailable") is retried once after a short wait.
+     */
+    private inline fun <T> executeWithTransientRetry(request: Request, handle: (Response) -> T): T {
+        httpClient.newCall(request).execute().use { first ->
+            if (first.code !in 502..504) return handle(first)
+        }
+        if (transientRetryDelayMs > 0) Thread.sleep(transientRetryDelayMs)
+        return httpClient.newCall(request).execute().use(handle)
+    }
+
+    private fun oneLine(message: String?): String =
+        message?.replace(Regex("\\s+"), " ")?.trim()?.ifBlank { null } ?: "error"
+
     private fun extractMessageText(content: JsonElement?): String {
         return when (content) {
             null -> ""
@@ -630,8 +648,17 @@ class MultiProviderPlateVisionClient(
 
     internal fun parseItemsJson(rawContent: String): List<PlateEstimateItem> {
         val cleaned = extractJsonPayload(rawContent)
-        val root = json.parseToJsonElement(cleaned)
-        val rawObjects = extractObjectList(root)
+        val rawObjects = try {
+            extractObjectList(json.parseToJsonElement(cleaned))
+        } catch (strict: Exception) {
+            // Models sometimes misplace a bracket or stop mid-reply: repair the brackets, and also
+            // collect every complete item on its own; keep whichever recovers more items.
+            val repaired = runCatching { extractObjectList(json.parseToJsonElement(LenientJson.repair(cleaned))) }
+                .getOrDefault(emptyList())
+            val salvaged = LenientJson.objects(rawContent) { extractObjectList(it).isNotEmpty() }
+                .flatMap { extractObjectList(it) }
+            (if (salvaged.size > repaired.size) salvaged else repaired).ifEmpty { throw strict }
+        }
 
         return rawObjects.mapNotNull { obj ->
             val fields = obj.entries.associate { it.key.lowercase() to it.value }

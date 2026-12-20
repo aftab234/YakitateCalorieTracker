@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.ui.components.AiErrorText
 import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import androidx.compose.material3.Switch
 import androidx.compose.material3.CircularProgressIndicator
@@ -831,7 +832,7 @@ private fun LabelAiCard(
                 }
             }
             error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                AiErrorText(it)
             }
             if (hasReadyAiProvider) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

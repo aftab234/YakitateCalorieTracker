@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.ui.components.AiErrorText
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -922,7 +923,7 @@ fun ScannerScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Text(err, style = MaterialTheme.typography.bodySmall)
+                    AiErrorText(err)
                 }
             },
             confirmButton = {

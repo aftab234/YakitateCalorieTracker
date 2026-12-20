@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.domain.ocr
 
+import com.aftab234.yakitate.data.vision.LenientJson
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -32,7 +33,11 @@ object AiLabelReader {
 
     /** The label per 100 g from the AI's [content], or null if it read no nutrition values. */
     fun parse(content: String): ParsedNutritionLabel? {
-        val root = runCatching { json.parseToJsonElement(extractObject(content)) }.getOrNull() as? JsonObject ?: return null
+        val payload = extractObject(content)
+        val root = (
+            runCatching { json.parseToJsonElement(payload) }.getOrNull()
+                ?: runCatching { json.parseToJsonElement(LenientJson.repair(payload)) }.getOrNull()
+            ) as? JsonObject ?: return null
         val fields = root.entries.associate { it.key.lowercase() to it.value }
         fun num(vararg keys: String): Double? = keys.firstNotNullOfOrNull { numberOf(fields[it]) }
 

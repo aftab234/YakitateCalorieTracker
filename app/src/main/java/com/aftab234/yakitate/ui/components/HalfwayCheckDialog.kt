@@ -224,7 +224,7 @@ fun HalfwayCheckDialog(
                         }
                     }
                     error?.let { msg ->
-                        Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        AiErrorText(msg)
                     }
                 } else {
                     val firstKcal = logs.sumOf { it.kcal }
