@@ -502,7 +502,7 @@ class MultiProviderPlateVisionClient(
             {
               "model": $escapedModel,
               "temperature": 0.25,
-              "max_tokens": 1100,
+              "max_tokens": 2400,
               "messages": [
                 {"role": "system", "content": $escapedSys},
                 {"role": "user", "content": $userContentJson}

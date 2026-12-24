@@ -248,6 +248,13 @@ fun StructuredParseSummaryCard(
     isItalian: Boolean
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (parsed.leftOut.isNotEmpty()) {
+            Text(
+                (if (isItalian) "Non contati come piatti: " else "Not counted as dishes: ") + parsed.leftOut.joinToString(", "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (parsed.reportedTotal != null) {
             val bg = if (parsed.hasMismatch) {
                 Color(0xFFD97706).copy(alpha = 0.14f)

@@ -4,6 +4,14 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.11.2` — Only the Dishes from an AI's Reply
+- **🍽️ Paste or share the whole reply:** notes around the dishes, such as "Daily check: 531 kcal so far", are no longer logged as food. Dishes in a code block are used on their own, and nothing after the total counts. The preview names every line it left out, so you can see nothing is missing.
+- **Menu advice isn't food:** table rows and rough ranges like "550-650 kcal" are no longer offered for logging.
+- **Longer AI Skills answers:** answers are cut off much later, which helps when several plugins are on or the AI compares a whole menu.
+- **Tests:** notes before and after the dishes, menu advice, and dishes that must never be dropped.
+
+---
+
 ## `v1.11.1` — Paste Meals from Another AI, Clearly Explained
 - **📋 "Paste meals from another AI (SKILL.md)" (Settings):** the card says what it's for again. Add Yakitate's format to your `SKILL.md` in Gemini, ChatGPT or Claude, ask that AI about your meal, then share its reply to Yakitate or tap **Paste AI Meal** on the Diary. No API key needed.
 - **Import SKILL.md is back on that card,** next to Copy Format. v1.11.0 had moved it to the Plugins card, where it also stays.

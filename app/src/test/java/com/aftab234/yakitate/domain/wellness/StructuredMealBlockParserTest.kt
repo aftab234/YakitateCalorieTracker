@@ -102,4 +102,49 @@ class StructuredMealBlockParserTest {
             assertFalse(parsed.hasMismatch)
         }
     }
+
+    private val frittata = "Frittata di cipolle 110 g: 190 kcal, 11 g protein, 6 g carbs, 13 g fat, 1 g fiber"
+    private val broccoli = "Broccoli saltati 110 g: 65 kcal, 4 g protein, 5 g carbs, 4 g fat, 3.5 g fiber"
+    private val trayTotal = "Total: 255 kcal, 15 g protein, 11 g carbs, 17 g fat, 4.5 g fiber"
+    private val notes = "- Full bread roll counted: a half roll would save 75 kcal.\n- Daily check: 255 kcal and 15 g protein so far."
+
+    private fun names(reply: String) = StructuredMealBlockParser.parse(reply).items.map { it.name }
+
+    @Test
+    fun notesAroundTheDishesAreLeftOutAndNamed() {
+        val dishes = listOf("Frittata di cipolle", "Broccoli saltati")
+        val fence = "`".repeat(3)
+        val replies = mapOf(
+            "notes after a code block" to "Your tray:\n${fence}text\n$frittata\n$broccoli\n$trayTotal\n$fence\n## Assumptions\n$notes",
+            "notes after a plain block" to "$frittata\n$broccoli\n$trayTotal\n$notes",
+            "notes before a plain block" to "$notes\n$frittata\n$broccoli\n$trayTotal"
+        )
+        replies.forEach { (label, reply) ->
+            val parsed = StructuredMealBlockParser.parse(reply)
+            assertEquals(label, dishes, parsed.items.map { it.name })
+            assertEquals(label, listOf("Full bread roll counted", "Daily check"), parsed.leftOut)
+            assertFalse(label, parsed.hasMismatch)
+        }
+    }
+
+    @Test
+    fun menuAdviceIsNotLoggedAsFood() {
+        val reply = "No spaghetti option today.\n| Main | Trota al forno | Frittata: about 190 kcal |\nRough tray estimate: 550-650 kcal, 30-35 g protein"
+        assertEquals(emptyList<String>(), names(reply))
+    }
+
+    @Test
+    fun realDishesAreNeverDropped() {
+        // Counted by the total, so it's a dish even without a weight.
+        assertEquals(listOf("Pasta", "Olio"), names("Pasta 100 g: 350 kcal, 12 g protein, 70 g carbs, 2 g fat\nOlio: 90 kcal\nTotal: 440 kcal"))
+        // No total to compare with: keep everything, as before.
+        assertEquals(listOf("Pasta", "Caffè"), names("Pasta 100 g: 350 kcal, 12 g protein, 70 g carbs, 2 g fat\nCaffè: 5 kcal"))
+        assertEquals(listOf("Mela"), names("Mela: 78 kcal"))
+        // The total written first.
+        assertEquals(listOf("Frittata di cipolle", "Broccoli saltati"), names("$trayTotal\n$frittata\n$broccoli"))
+        // Headings between courses.
+        assertEquals(listOf("Frittata di cipolle", "Broccoli saltati"), names("Secondo\n$frittata\n\nContorno\n$broccoli\n\n$trayTotal"))
+        // A weighed dish given as a range is still a dish.
+        assertEquals(listOf("Pizza"), names("Pizza 300 g: 700-800 kcal, 30 g protein, 90 g carbs, 25 g fat"))
+    }
 }

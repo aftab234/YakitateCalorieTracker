@@ -4,6 +4,11 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.11.2`
+- **🍽️ Only the dishes from an AI's reply:** notes and menu advice are no longer logged as food, and the preview names what it left out. AI Skills answers can be longer.
+
+---
+
 ## ✅ Shipped in `v1.11.1`
 - **📋 Paste meals from another AI:** clearer steps and Import SKILL.md back on that Settings card; "1,240 kcal" in a pasted reply is read as 1240.
 
