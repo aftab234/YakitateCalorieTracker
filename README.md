@@ -306,3 +306,10 @@ APK outputs:
 - All food logs, custom pantry items, recipes, and cached barcodes stay **100% locally on-device** in Room SQLite (`yakitate.db`).
 - No ads, accounts, or user-data servers. The only background request is the release check against `https://anunfatediteration.me/yakitate_version.json`. Its first check of each UTC day adds `daily=1` (and of each UTC month `monthly=1`) so active users can be counted: no ID, no device data, nothing from your diary. Turn it off in **Settings → App version & updates**.
 - Optional Plate AI BYOK keys are encrypted on-device with **AndroidKeyStore (`AES-256-GCM`)** and never stored in GitHub.
+
+---
+
+## ⚕️ Health Disclaimer (EU)
+- Yakitate is a general food-logging and wellness app. It is **not intended to diagnose, prevent, monitor, predict, treat or alleviate any disease, injury or disability**, and is not offered as a medical device under [Regulation (EU) 2017/745 (MDR)](https://eur-lex.europa.eu/eli/reg/2017/745/oj). It has no CE marking and has not been assessed by any health authority.
+- Nutrition values, calorie targets, label scans and AI estimates can be wrong. **Don't use them to work out a dose of insulin or any other medicine**, or to decide whether a food is safe for an allergy or coeliac disease: check the packaging or ask whoever made the food.
+- Nothing in the app, its AI answers or imported `SKILL.md` files is medical advice. If you have a health condition, take medicines, are pregnant, or have or have had an eating disorder, talk to a doctor, dietitian or pharmacist before changing how you eat.
