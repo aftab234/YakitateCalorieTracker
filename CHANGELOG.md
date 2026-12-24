@@ -4,6 +4,15 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.10.7` — No Google Cloud Backup of Your Diary
+- **Your data no longer goes into Android's Google cloud backup (`data_extraction_rules.xml`, `backup_rules.xml`):** Android's automatic backup was left on with nothing excluded. If Google backup was on for the phone, your diary, weight, imported AI skills and settings could be copied to a private backup in your own Google account, which the README's "100% locally on-device" didn't mention. Every storage area is now excluded.
+  - **New phone:** moving directly from the old phone still copies your data on Android 12 or later (AI API keys are locked to the old phone, so enter them again). Otherwise use **Settings → Export Full Backup (.json)** and **Restore Full Backup**. That file covers meals, water, weight, workouts, goals, pantry foods and recipes, but not meal presets, fasting history, AI skills or API keys.
+  - A backup made by an older version may stay in your Google account until you delete it there.
+- **README:** a health disclaimer (EU).
+- **Tests:** both rule files exclude every storage area, phone-to-phone transfer stays available, and the manifest uses both files.
+
+---
+
 ## `v1.10.6` — Rename Foods, Recipes & Diary Entries, Sturdier AI Replies
 - **✏️ Rename anything (`EntryRenamer`):**
   - **Kitchen & Pantry:** a pencil on every food and recipe renames it. If it's already in your diary, a checkbox also renames those entries ("Yogurt (Müller)" keeps its brand; "Dal (1.5 srv)" keeps its servings).

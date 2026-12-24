@@ -4,6 +4,11 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.10.7`
+- **No Google cloud backup of your diary:** Android's automatic backup no longer copies app data to your Google account; moving directly to a new phone (Android 12+) still works.
+
+---
+
 ## ✅ Shipped in `v1.10.6`
 - **✏️ Rename foods, recipes and diary entries:** a pencil in Kitchen & Pantry, a Name field in Edit Log, and a checkbox to rename every logged entry too.
 - **Sturdier AI replies:** malformed JSON is repaired and complete items are kept; a provider's temporary 503 is retried once.
