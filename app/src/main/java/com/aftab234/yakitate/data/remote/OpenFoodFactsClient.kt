@@ -1,7 +1,9 @@
 package com.aftab234.yakitate.data.remote
 
 import com.aftab234.yakitate.data.db.FoodItemEntity
+import com.aftab234.yakitate.domain.nutrition.FoodFlags
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.NutrientUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,7 +30,11 @@ private data class OffProductDto(
     @SerialName("serving_size") val servingSize: String? = null,
     @SerialName("product_quantity") val productQuantity: Double? = null,
     val quantity: String? = null,
-    val nutriments: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()
+    val nutriments: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
+    @SerialName("allergens_tags") val allergensTags: List<String>? = null,
+    @SerialName("traces_tags") val tracesTags: List<String>? = null,
+    @SerialName("labels_tags") val labelsTags: List<String>? = null,
+    @SerialName("ingredients_tags") val ingredientsTags: List<String>? = null
 )
 
 /**
@@ -62,7 +68,8 @@ class OpenFoodFactsClient(
             if (cleanCode.isEmpty()) return@runCatching null
 
             val url = "$baseUrl/api/v2/product/$cleanCode.json" +
-                "?fields=product_name,product_name_it,brands,nutriments,nutrition_data_per,serving_quantity,serving_size,product_quantity,quantity"
+                "?fields=product_name,product_name_it,brands,nutriments,nutrition_data_per,serving_quantity,serving_size,product_quantity,quantity," +
+                "allergens_tags,traces_tags,labels_tags,ingredients_tags"
 
             val request = Request.Builder()
                 .url(url)
@@ -176,8 +183,10 @@ class OpenFoodFactsClient(
                 val carbs = per100g("carbohydrates") ?: 0.0
                 val fat = per100g("fat") ?: 0.0
                 val fiber = per100g("fiber") ?: 0.0
-                val sugars = per100g("sugars") ?: 0.0
-                val satFat = per100g("saturated-fat") ?: 0.0
+                val sugarsRead = per100g("sugars")
+                val satFatRead = per100g("saturated-fat")
+                val sugars = sugarsRead ?: 0.0
+                val satFat = satFatRead ?: 0.0
                 val sodiumMgRaw = per100g("sodium")?.let { it * 1000.0 }
                 val saltRaw = per100g("salt")
                 val salt = saltRaw ?: sodiumMgRaw?.let { NutrientCatalog.sodiumMgToSaltGrams(it) } ?: 0.0
@@ -205,7 +214,18 @@ class OpenFoodFactsClient(
                     saturatedFatPer100g = satFat,
                     saltPer100g = salt,
                     sodiumMgPer100g = sodiumMg,
-                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(extraNutrients),
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
+                        NutrientKnowledge.withKnownZeros(
+                            extraNutrients,
+                            NutrientKnowledge.readAsZero(sugarsRead, satFatRead, sodiumMg.takeIf { sodiumMgRaw != null || saltRaw != null })
+                        )
+                    ),
+                    tags = FoodFlags.fromOpenFoodFacts(
+                        allergens = product.allergensTags.orEmpty(),
+                        traces = product.tracesTags.orEmpty(),
+                        labels = product.labelsTags.orEmpty(),
+                        ingredients = product.ingredientsTags.orEmpty()
+                    ),
                     servingSizeGrams = servingG,
                     servingLabel = servingLabel,
                     source = "OFF_LIVE",

@@ -14,6 +14,15 @@ data class SourceCount(
     val total: Int
 )
 
+data class CuratedNutrients(
+    val name: String,
+    val sugars: Double,
+    val saturatedFat: Double,
+    val sodiumMg: Double,
+    val saltG: Double,
+    val knownZerosJson: String
+)
+
 @Dao
 interface YakitateDao {
     @Query("SELECT * FROM food_items WHERE barcode = :barcode LIMIT 1")
@@ -21,6 +30,9 @@ interface YakitateDao {
 
     @Query("SELECT * FROM food_items WHERE id = :id LIMIT 1")
     suspend fun findFoodById(id: Long): FoodItemEntity?
+
+    @Query("SELECT * FROM food_items WHERE name = :name LIMIT 1")
+    suspend fun findFoodByName(name: String): FoodItemEntity?
 
     @Query(
         """
@@ -52,6 +64,24 @@ interface YakitateDao {
     @Query("UPDATE food_items SET name = :newName, servingLabel = :newServingLabel WHERE name = :oldName AND source = 'CURATED'")
     suspend fun renameCuratedFood(oldName: String, newName: String, newServingLabel: String)
 
+    /** Only a built-in food nobody has given sugars, saturated fat, salt or other nutrients yet. */
+    @Query(
+        """
+        UPDATE food_items SET sugarsPer100g = :sugars, saturatedFatPer100g = :saturatedFat,
+            sodiumMgPer100g = :sodiumMg, saltPer100g = :saltG, extraNutrientsJson = :knownZerosJson
+        WHERE name = :name AND source = 'CURATED' AND sugarsPer100g = 0 AND saturatedFatPer100g = 0
+            AND sodiumMgPer100g = 0 AND saltPer100g = 0 AND extraNutrientsJson = '{}'
+        """
+    )
+    suspend fun fillCuratedNutrients(
+        name: String, sugars: Double, saturatedFat: Double, sodiumMg: Double, saltG: Double, knownZerosJson: String
+    )
+
+    @Transaction
+    suspend fun fillCuratedNutrients(foods: List<CuratedNutrients>) {
+        foods.forEach { fillCuratedNutrients(it.name, it.sugars, it.saturatedFat, it.sodiumMg, it.saltG, it.knownZerosJson) }
+    }
+
     @Query("UPDATE recipe_ingredients SET ingredientName = :newName WHERE ingredientName = :oldName")
     suspend fun renameRecipeIngredient(oldName: String, newName: String)
 
@@ -60,6 +90,12 @@ interface YakitateDao {
 
     @Query("SELECT COUNT(*) FROM food_items")
     suspend fun countAllFoods(): Int
+
+    @Query("UPDATE food_items SET tags = :tags, updatedAtEpochMs = :now WHERE id = :foodId")
+    suspend fun setFoodTags(foodId: Long, tags: String, now: Long)
+
+    @Query("UPDATE food_items SET tags = :tags WHERE name = :name AND tags = ''")
+    suspend fun fillMissingFoodTags(name: String, tags: String)
 
     @Query("SELECT name FROM food_items WHERE source = 'CURATED'")
     suspend fun getCuratedFoodNames(): List<String>
@@ -200,7 +236,7 @@ interface YakitateDao {
     @Query("SELECT * FROM food_logs ORDER BY dateIso DESC, loggedAtEpochMs DESC")
     suspend fun getAllLogs(): List<FoodLogEntity>
 
-    @Query("SELECT * FROM food_items WHERE isVerifiedPantry = 1 OR source != 'CURATED' ORDER BY name ASC")
+    @Query("SELECT * FROM food_items WHERE isVerifiedPantry = 1 OR source != 'CURATED' OR tags != '' ORDER BY name ASC")
     suspend fun getAllUserFoods(): List<FoodItemEntity>
 
     @Query("SELECT * FROM food_items ORDER BY isVerifiedPantry DESC, name ASC")

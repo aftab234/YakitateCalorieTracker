@@ -65,12 +65,14 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.ocr.AtwaterValidator
 import com.aftab234.yakitate.domain.ocr.NutritionDiff
 import com.aftab234.yakitate.domain.ocr.NutritionField
 import com.aftab234.yakitate.ui.LabelVerificationContext
 import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
+import com.aftab234.yakitate.ui.components.FoodWarningChips
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.theme.AmberBorder
 import com.aftab234.yakitate.ui.theme.AmberText
@@ -113,12 +115,13 @@ fun LabelVerifyDialog(
     var carbsStr by remember(context) { mutableStateOf(fmtScaled(parsed.carbsPer100g ?: existing?.carbsPer100g)) }
     var fatStr by remember(context) { mutableStateOf(fmtScaled(parsed.fatPer100g ?: existing?.fatPer100g)) }
     var fiberStr by remember(context) { mutableStateOf(fmtScaled(parsed.fiberPer100g ?: existing?.fiberPer100g ?: 0.0)) }
-    var sugarsStr by remember(context) { mutableStateOf(fmtScaled(parsed.sugarsPer100g ?: existing?.sugarsPer100g ?: 0.0)) }
-    var satFatStr by remember(context) { mutableStateOf(fmtScaled(parsed.saturatedFatPer100g ?: existing?.saturatedFatPer100g ?: 0.0)) }
-    val initialSalt = parsed.saltPer100g ?: existing?.saltPer100g ?: 0.0
+    var sugarsStr by remember(context) { mutableStateOf(fmtScaled(parsed.sugarsPer100g ?: existing?.let { NutrientKnowledge.amountPer100g(it, NutrientKnowledge.SUGARS) })) }
+    var satFatStr by remember(context) { mutableStateOf(fmtScaled(parsed.saturatedFatPer100g ?: existing?.let { NutrientKnowledge.amountPer100g(it, NutrientKnowledge.SATURATED_FAT) })) }
+    // Blank means "not on the label", which is different from a printed 0.
     val initialSodiumMg = parsed.sodiumMgPer100g
-        ?: existing?.sodiumMgPer100g?.takeIf { it > 0.0 }
-        ?: NutrientCatalog.saltGramsToSodiumMg(initialSalt)
+        ?: parsed.saltPer100g?.let { NutrientCatalog.saltGramsToSodiumMg(it) }
+        ?: existing?.let { NutrientKnowledge.amountPer100g(it, NutrientKnowledge.SODIUM) }
+    val initialSalt = parsed.saltPer100g ?: initialSodiumMg?.let { NutrientCatalog.sodiumMgToSaltGrams(it) }
     var sodiumMgStr by remember(context) { mutableStateOf(fmtScaled(initialSodiumMg)) }
     var saltStr by remember(context) { mutableStateOf(fmtScaled(initialSalt)) }
 
@@ -126,6 +129,7 @@ fun LabelVerifyDialog(
         buildMap {
             if (existing != null) putAll(NutrientCatalog.decodeNutrientMap(existing.extraNutrientsJson))
             putAll(parsed.extraNutrientsPer100g)
+            keys.removeAll(NutrientCatalog.dedicatedColumnKeys)
         }
     }
     val extraFieldValues = remember(context) {
@@ -160,6 +164,12 @@ fun LabelVerifyDialog(
     val salt = saltStr.replace(',', '.').toDoubleOrNull() ?: 0.0
     val sodiumMg = sodiumMgStr.replace(',', '.').toDoubleOrNull()
         ?: NutrientCatalog.saltGramsToSodiumMg(salt)
+
+    val knownZeroKeys = NutrientKnowledge.readAsZero(
+        sugars = sugarsStr.replace(',', '.').toDoubleOrNull(),
+        saturatedFat = satFatStr.replace(',', '.').toDoubleOrNull(),
+        sodiumMg = sodiumMgStr.replace(',', '.').toDoubleOrNull() ?: saltStr.replace(',', '.').toDoubleOrNull()
+    )
 
     val kcal100 = kcal * scaleTo100g
     val protein100 = protein * scaleTo100g
@@ -350,6 +360,7 @@ fun LabelVerifyDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                FoodWarningChips("$name $brand", context.existingFood?.tags.orEmpty())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = brand,
@@ -672,7 +683,7 @@ fun LabelVerifyDialog(
                     saturatedFatPer100g = satFat100,
                     saltPer100g = salt100,
                     sodiumMgPer100g = sodiumMg100,
-                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(parsedExtras),
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(NutrientKnowledge.withKnownZeros(parsedExtras, knownZeroKeys)),
                     servingSizeGrams = servingG,
                     servingLabel = "${servingG.roundToInt()} $basisUnit",
                     isVerifiedPantry = true,

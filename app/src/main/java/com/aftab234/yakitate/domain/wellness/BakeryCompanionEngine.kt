@@ -107,6 +107,8 @@ data class PeriodInsights(
 
 object BakeryCompanionEngine {
 
+    const val DEFAULT_SODIUM_LIMIT_MG = 2300.0
+
     fun computeStreaks(
         loggedDatesIso: List<String>,
         today: LocalDate = LocalDate.now()
@@ -236,7 +238,9 @@ object BakeryCompanionEngine {
         waterMl: Int,
         goal: DailyGoalEntity,
         streak: StreakStats,
-        isItalian: Boolean = false
+        isItalian: Boolean = false,
+        sodiumLimitMg: Double = DEFAULT_SODIUM_LIMIT_MG,
+        hideNumbers: Boolean = false
     ): CompanionStatus {
         if (totalKcal <= 0.0) {
             val streakPart = if (streak.currentStreak > 0) " • 🔥 ${streak.currentStreak}d" else ""
@@ -265,6 +269,23 @@ object BakeryCompanionEngine {
             }
         }
 
+        // No score or target here: a score is a number about how much was eaten, too.
+        if (hideNumbers) {
+            val thirsty = waterMl < goal.waterTargetMl * 0.4
+            return CompanionStatus(
+                balanceScore = 0,
+                moodTitle = when {
+                    thirsty -> if (isItalian) "Resta Idratato" else "Stay Hydrated"
+                    else -> if (isItalian) "Tutto registrato" else "All logged"
+                },
+                message = when {
+                    thirsty -> if (isItalian) "Pasti registrati! Un bicchiere d'acqua ci sta." else "Your meals are logged! A glass of water would go well."
+                    else -> if (isItalian) "Continua così: registra i pasti quando ti è comodo." else "Keep going: log your meals whenever it suits you."
+                },
+                badgeLabel = if (streak.currentStreak > 0) "🔥 ${streak.currentStreak}d" else if (isItalian) "Registrato" else "Logged"
+            )
+        }
+
         val kcalRatio = if (goal.kcalTarget > 0) totalKcal / goal.kcalTarget else 1.0
         val proteinPct = (totalProtein / goal.proteinTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
         val fiberPct = (totalFiber / goal.fiberTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
@@ -272,8 +293,8 @@ object BakeryCompanionEngine {
         val calorieAccuracy = (1.0 - abs(1.0 - kcalRatio).coerceIn(0.0, 1.0))
 
         val sodiumPenalty = when {
-            totalSodiumMg > 2600.0 -> 15.0
-            totalSodiumMg > 2300.0 -> 8.0
+            totalSodiumMg > sodiumLimitMg + 300.0 -> 15.0
+            totalSodiumMg > sodiumLimitMg -> 8.0
             else -> 0.0
         }
 
@@ -294,7 +315,7 @@ object BakeryCompanionEngine {
                 }
                 kcalRatio > 1.15 -> "Porzione Abbondante" to "Calorie un po' sopra il target: uno spuntino leggero o una passeggiata aiutano."
                 proteinPct < 0.55 -> "Servono più Proteine" to "Aggiungi yogurt greco, uova, pollo, paneer o trota/legumi in Mensa (${goal.proteinTarget}g target)."
-                totalSodiumMg > 2300.0 -> "Attenzione al Sodio" to "Sodio oltre ${totalSodiumMg.roundToInt()} mg oggi: bevi più acqua (${waterMl} ml finora)."
+                totalSodiumMg > sodiumLimitMg -> "Attenzione al Sodio" to "Sodio oltre ${totalSodiumMg.roundToInt()} mg oggi: bevi più acqua (${waterMl} ml finora)."
                 waterPct < 0.4 -> "Resta Idratato" to "Macro stabili! Tocca +250 ml per tenere il passo con l'acqua."
                 else -> "Lievitazione Perfetta" to "Bilancio equilibrato finora — continua a registrare pasti e acqua."
             }
@@ -307,7 +328,7 @@ object BakeryCompanionEngine {
                 }
                 kcalRatio > 1.15 -> "Hearty Portion" to "Calories ran a bit above target—a lighter snack or evening walk helps balance."
                 proteinPct < 0.55 -> "Protein Boost Helpful" to "Add Greek yogurt, eggs, chicken, paneer, or Mensa trota/legumi to hit ${goal.proteinTarget}g."
-                totalSodiumMg > 2300.0 -> "Watch Sodium" to "Sodium passed ${totalSodiumMg.roundToInt()} mg today—pair meals with extra water (${waterMl} ml so far)."
+                totalSodiumMg > sodiumLimitMg -> "Watch Sodium" to "Sodium passed ${totalSodiumMg.roundToInt()} mg today—pair meals with extra water (${waterMl} ml so far)."
                 waterPct < 0.4 -> "Stay Hydrated" to "Macros look steady! Tap +250 ml water to keep hydration on pace."
                 else -> "Rising Smoothly" to "Balanced intake so far—keep logging meals & water to finish strong."
             }

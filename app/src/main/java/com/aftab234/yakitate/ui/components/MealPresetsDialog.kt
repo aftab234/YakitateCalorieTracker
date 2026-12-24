@@ -120,7 +120,8 @@ fun MealPresetsDialog(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(entry.preset.name, fontWeight = FontWeight.Bold)
                                         Text(
-                                            "${entry.items.size} items • ${entry.totalKcal.roundToInt()} kcal • P ${entry.totalProtein.roundToInt()}g · C ${entry.totalCarbs.roundToInt()}g · F ${entry.totalFat.roundToInt()}g",
+                                            (if (s.isItalian) "${entry.items.size} elementi" else "${entry.items.size} items") +
+                                                hideable(" • ${entry.totalKcal.roundToInt()} kcal • P ${entry.totalProtein.roundToInt()}g · C ${entry.totalCarbs.roundToInt()}g · F ${entry.totalFat.roundToInt()}g"),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

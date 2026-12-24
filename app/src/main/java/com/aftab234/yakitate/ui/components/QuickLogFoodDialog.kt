@@ -46,6 +46,7 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.PortionFractionParser
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
@@ -66,15 +67,18 @@ fun QuickLogFoodDialog(
     onConfirmLog: (FoodItemEntity, grams: Double, mealSlot: MealSlot, at: LogMoment) -> Unit
 ) {
     val s = LocalAppStrings.current
-    var activeFood by remember(food) { mutableStateOf(food) }
+    val wellness = LocalWellness.current
+    val setFoodTags = LocalWellnessActions.current.setFoodTags
+    // Keyed by id: correcting what a food contains updates the stored food, which must not reset a typed portion.
+    var activeFood by remember(food.id, food.name) { mutableStateOf(food) }
     val defaultGrams = activeFood.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
-    var grams by remember(food) { mutableDoubleStateOf(defaultGrams) }
-    var gramsText by remember(food) { mutableStateOf(PortionFractionParser.formatGrams(defaultGrams)) }
-    var portionsText by remember(food) { mutableStateOf("1") }
-    var mealSlot by remember(food) { mutableStateOf(initialMealSlot) }
-    val logWhen = rememberLogWhenState(mealSlot, key = food)
-    var showExtrapolateDialog by remember(food) { mutableStateOf(false) }
-    var servingSavedNotice by remember(food) { mutableStateOf(false) }
+    var grams by remember(food.id, food.name) { mutableDoubleStateOf(defaultGrams) }
+    var gramsText by remember(food.id, food.name) { mutableStateOf(PortionFractionParser.formatGrams(defaultGrams)) }
+    var portionsText by remember(food.id, food.name) { mutableStateOf("1") }
+    var mealSlot by remember(food.id, food.name) { mutableStateOf(initialMealSlot) }
+    val logWhen = rememberLogWhenState(mealSlot, key = food.id to food.name)
+    var showExtrapolateDialog by remember(food.id, food.name) { mutableStateOf(false) }
+    var servingSavedNotice by remember(food.id, food.name) { mutableStateOf(false) }
 
     val ratio = grams / 100.0
     val effectiveSodium100 = if (activeFood.sodiumMgPer100g > 0.0) {
@@ -113,7 +117,7 @@ fun QuickLogFoodDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
+                if (!wellness.hideNumbers) Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
@@ -133,14 +137,26 @@ fun QuickLogFoodDialog(
                             MacroPill("C", "${String.format("%.1f", activeFood.carbsPer100g * ratio)}g")
                             MacroPill("F", "${String.format("%.1f", activeFood.fatPer100g * ratio)}g")
                         }
-                        if (activeFood.fiberPer100g > 0.0 || effectiveSodium100 > 0.0) {
+                        if (activeFood.fiberPer100g > 0.0) {
                             Text(
-                                "${s.fiber}: ${String.format("%.1f", activeFood.fiberPer100g * ratio)}g • ${s.sodiumLabel}: ${(effectiveSodium100 * ratio).roundToInt()} mg",
+                                "${s.fiber}: ${String.format("%.1f", activeFood.fiberPer100g * ratio)}g",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        SideNutrientsLine { key -> NutrientKnowledge.amountPer100g(activeFood, key)?.times(ratio) }
+                        if (activeFood.source == "CURATED") {
+                            Text(
+                                if (s.isItalian) "Valori stimati per un prodotto tipico" else "Estimated values for a typical product",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
+                }
+                FoodContainsSection(activeFood) { tags ->
+                    activeFood = activeFood.copy(tags = tags)
+                    setFoodTags(activeFood, tags)
                 }
 
                 if (missingMajor.isNotEmpty()) {
@@ -299,7 +315,7 @@ fun QuickLogFoodDialog(
             Button(
                 onClick = { onConfirmLog(activeFood, grams.coerceAtLeast(1.0), mealSlot, logWhen.moment) }
             ) {
-                Text("${s.logKcalPrefix} ${(activeFood.kcalPer100g * ratio).roundToInt()} kcal")
+                Text(s.logKcalPrefix + hideable(" ${(activeFood.kcalPer100g * ratio).roundToInt()} kcal"))
             }
         },
         dismissButton = {

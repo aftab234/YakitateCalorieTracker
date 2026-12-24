@@ -12,6 +12,9 @@ import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.db.WaterLogEntity
 import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.db.WorkoutLogEntity
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
+import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
+import com.aftab234.yakitate.domain.wellness.WellnessSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -86,7 +89,8 @@ private data class BackupPantryFoodDto(
     val servingSizeGrams: Double,
     val servingLabel: String,
     val source: String,
-    val isVerifiedPantry: Boolean
+    val isVerifiedPantry: Boolean,
+    val tags: String = ""
 )
 
 @Serializable
@@ -133,7 +137,11 @@ private data class YakitateFullBackupDto(
     val weightEntries: List<BackupWeightDto>,
     val pantryFoods: List<BackupPantryFoodDto>,
     val recipes: List<BackupRecipeDto>,
-    val workouts: List<BackupWorkoutDto> = emptyList()
+    val workouts: List<BackupWorkoutDto> = emptyList(),
+    /** Limits, foods to avoid and reminders; missing in backups made before v1.11.0. */
+    val wellness: WellnessSettings? = null,
+    /** Only when the user chose to include them. */
+    val plugins: List<AiSkillPlugin> = emptyList()
 )
 
 data class ParsedBackupData(
@@ -143,7 +151,9 @@ data class ParsedBackupData(
     val weightEntries: List<WeightEntryEntity>,
     val pantryFoods: List<FoodItemEntity>,
     val recipes: List<Pair<RecipeEntity, List<RecipeIngredientEntity>>>,
-    val workouts: List<WorkoutLogEntity>
+    val workouts: List<WorkoutLogEntity>,
+    val wellness: WellnessSettings? = null,
+    val plugins: List<AiSkillPlugin> = emptyList()
 )
 
 object YakitateExporter {
@@ -168,10 +178,10 @@ object YakitateExporter {
                 fmt(log.carbs),
                 fmt(log.fat),
                 fmt(log.fiber),
-                fmt(log.sugars),
-                fmt(log.saturatedFat),
-                fmt(log.salt),
-                fmt(log.sodiumMg),
+                known(log, NutrientKnowledge.SUGARS),
+                known(log, NutrientKnowledge.SATURATED_FAT),
+                known(log, NutrientKnowledge.SALT),
+                known(log, NutrientKnowledge.SODIUM),
                 log.entryOrigin
             )
             sb.appendLine(fields.joinToString(",") { escapeCsv(it) })
@@ -187,6 +197,8 @@ object YakitateExporter {
         userFoods: List<FoodItemEntity>,
         recipes: List<RecipeWithIngredients>,
         workouts: List<WorkoutLogEntity> = emptyList(),
+        wellness: WellnessSettings? = null,
+        plugins: List<AiSkillPlugin> = emptyList(),
         exportedAtEpochMs: Long = System.currentTimeMillis()
     ): String {
         val dto = YakitateFullBackupDto(
@@ -248,7 +260,8 @@ object YakitateExporter {
                     servingSizeGrams = it.servingSizeGrams,
                     servingLabel = it.servingLabel,
                     source = it.source,
-                    isVerifiedPantry = it.isVerifiedPantry
+                    isVerifiedPantry = it.isVerifiedPantry,
+                    tags = it.tags
                 )
             },
             recipes = recipes.map { rw ->
@@ -282,7 +295,9 @@ object YakitateExporter {
                     source = it.source,
                     externalKey = it.externalKey
                 )
-            }
+            },
+            wellness = wellness,
+            plugins = plugins
         )
         return prettyJson.encodeToString(dto)
     }
@@ -347,7 +362,8 @@ object YakitateExporter {
                 servingSizeGrams = it.servingSizeGrams,
                 servingLabel = it.servingLabel,
                 source = it.source,
-                isVerifiedPantry = it.isVerifiedPantry
+                isVerifiedPantry = it.isVerifiedPantry,
+                tags = it.tags
             )
         }
         val recipes = dto.recipes.map { r ->
@@ -392,7 +408,9 @@ object YakitateExporter {
             weightEntries = weights,
             pantryFoods = foods,
             recipes = recipes,
-            workouts = workouts
+            workouts = workouts,
+            wellness = dto.wellness,
+            plugins = dto.plugins
         )
     }
 
@@ -407,6 +425,9 @@ object YakitateExporter {
         context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
             ?: error("Unable to read selected backup file")
     }
+
+    /** Blank rather than 0 when the amount isn't known. */
+    private fun known(log: FoodLogEntity, key: String): String = NutrientKnowledge.amountOf(log, key)?.let { fmt(it) }.orEmpty()
 
     private fun fmt(v: Double): String = String.format(Locale.US, "%.2f", v)
 

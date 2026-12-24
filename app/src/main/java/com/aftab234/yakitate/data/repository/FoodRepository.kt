@@ -50,9 +50,11 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutritionTargetCalculator
 import com.aftab234.yakitate.domain.nutrition.TargetCalculatorInput
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
+import com.aftab234.yakitate.domain.wellness.CustomReminder
 import com.aftab234.yakitate.domain.wellness.DailyActivitySnapshot
 import com.aftab234.yakitate.domain.wellness.DishGuess
 import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
@@ -60,13 +62,18 @@ import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.domain.wellness.NaturalMealParser
 import com.aftab234.yakitate.domain.wellness.NutritionTrendsAnalyzer
 import com.aftab234.yakitate.domain.wellness.ParsedMealClause
+import com.aftab234.yakitate.domain.wellness.PluginCatalog
+import com.aftab234.yakitate.domain.wellness.SkillStack
 import com.aftab234.yakitate.domain.wellness.StreakStats
+import com.aftab234.yakitate.domain.wellness.WellnessSettings
 import com.aftab234.yakitate.ui.i18n.AppLanguage
 import com.aftab234.yakitate.ui.widget.YakitateWidgetProvider
 import com.aftab234.yakitate.work.ReminderSettings
 import com.aftab234.yakitate.work.YakitateReminderScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
@@ -85,7 +92,8 @@ data class BackupRestoreSummary(
     val restoredWaterDays: Int,
     val restoredFoods: Int,
     val restoredRecipes: Int,
-    val restoredWorkouts: Int
+    val restoredWorkouts: Int,
+    val restoredPlugins: Int = 0
 )
 
 data class HealthConnectSyncSummary(
@@ -242,6 +250,19 @@ class FoodRepository(
         YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
+    /** [key] in a whole recipe, from the foods its ingredients came from; null if any of them doesn't say. */
+    suspend fun recipeAmount(recipe: RecipeWithIngredients, key: String): Double? = NutrientKnowledge.sumIfAllKnown(
+        recipe.ingredients.map { ing ->
+            val food = ing.foodItemId?.let { dao.findFoodById(it) } ?: dao.findFoodByName(ing.ingredientName)
+            food?.let { NutrientKnowledge.amountPer100g(it, key) }?.times(ing.grams / 100.0)
+        }
+    )
+
+    suspend fun setFoodTags(food: FoodItemEntity, tags: String) {
+        // Only the tags: the food on screen may carry portion or estimate changes the user hasn't saved.
+        dao.setFoodTags(food.id, tags, System.currentTimeMillis())
+    }
+
     suspend fun insertDirectLog(log: FoodLogEntity) {
         dao.insertLog(log)
         if (loadHcWriteEnabled()) {
@@ -383,7 +404,11 @@ class FoodRepository(
             val height = profile.heightCm
             val currWt = profile.currentWeightKg
             val goalWt = profile.targetWeightKg ?: currentGoal.targetWeightKg
-            val sex = if (profile.gender == "FEMALE") BiologicalSex.FEMALE else BiologicalSex.MALE
+            val sex = when (profile.gender) {
+                "FEMALE" -> BiologicalSex.FEMALE
+                "MALE" -> BiologicalSex.MALE
+                else -> BiologicalSex.UNSPECIFIED
+            }
             val activity = when (profile.activityLevel) {
                 "LIGHT", "LIGHTLY_ACTIVE" -> ActivityLevel.LIGHT
                 "MODERATE", "MODERATELY_ACTIVE" -> ActivityLevel.MODERATE
@@ -538,11 +563,44 @@ class FoodRepository(
         companionPrefs?.edit()?.putString("ai_skills_json_v1", encoded)?.apply()
     }
 
-    fun loadActiveSkillId(): String? =
-        companionPrefs?.getString("active_ai_skill_id_v1", null)
+    /** Every plugin that is switched on. Versions before 1.11.0 saved a single one under the older key. */
+    fun loadActiveSkillIds(skills: List<AiSkillPlugin>): Set<String> = SkillStack.activeIds(
+        skills = skills,
+        savedIds = companionPrefs?.getStringSet("active_ai_skill_ids_v2", null),
+        legacyActiveId = companionPrefs?.getString("active_ai_skill_id_v1", null)
+    )
 
-    fun saveActiveSkillId(id: String?) {
-        companionPrefs?.edit()?.putString("active_ai_skill_id_v1", id)?.apply()
+    fun saveActiveSkillIds(ids: Set<String>) {
+        companionPrefs?.edit()?.putStringSet("active_ai_skill_ids_v2", ids.toSet())?.apply()
+    }
+
+    fun loadWellnessSettings(): WellnessSettings = WellnessSettings.load(companionPrefs)
+
+    fun saveWellnessSettings(settings: WellnessSettings) {
+        companionPrefs?.edit()?.putString(WellnessSettings.PREF_KEY, settings.encode())?.apply()
+        YakitateWidgetProvider.requestRefresh(appCtx)
+    }
+
+    /** Schedules exactly [reminders] (the user's own and the switched-on plugins'), replacing whatever was scheduled. */
+    fun scheduleCustomReminders(reminders: List<CustomReminder>) {
+        appCtx?.let { YakitateReminderScheduler.applyCustomReminders(it, reminders) }
+    }
+
+    /** The plugin list: the ones bundled with the app, plus newer ones downloaded earlier. */
+    suspend fun loadPluginCatalog(): List<AiSkillPlugin> = withContext(Dispatchers.IO) {
+        val assets = appCtx?.assets ?: return@withContext emptyList()
+        val bundled = runCatching {
+            assets.list(PluginCatalog.ASSET_DIR).orEmpty().filter { it.endsWith(".md") }.sorted().mapNotNull { file ->
+                PluginCatalog.parse(assets.open("${PluginCatalog.ASSET_DIR}/$file").bufferedReader().use { it.readText() })
+            }
+        }.getOrDefault(emptyList())
+        val downloaded = companionPrefs?.getString("published_plugins_v1", null)
+            ?.let { raw -> runCatching { PluginCatalog.parsePublished(raw) }.getOrNull() }.orEmpty()
+        PluginCatalog.merge(bundled, downloaded)
+    }
+
+    fun savePublishedPlugins(raw: String) {
+        companionPrefs?.edit()?.putString("published_plugins_v1", raw)?.apply()
     }
 
     fun loadExternalAiUrl(): String =
@@ -989,7 +1047,7 @@ class FoodRepository(
         return logs.size
     }
 
-    suspend fun exportFullBackupJson(context: Context, uri: Uri): Int {
+    suspend fun exportFullBackupJson(context: Context, uri: Uri, includePlugins: Boolean): Int {
         val goal = dao.getDailyGoalSnapshot() ?: DailyGoalEntity()
         val logs = dao.getAllLogs()
         val water = dao.getAllWaterLogs()
@@ -1004,7 +1062,9 @@ class FoodRepository(
             weightEntries = weights,
             userFoods = userFoods,
             recipes = recipes,
-            workouts = workouts
+            workouts = workouts,
+            wellness = loadWellnessSettings(),
+            plugins = if (includePlugins) loadAiSkills() else emptyList()
         )
         YakitateExporter.writeTextToUri(context, uri, jsonStr)
         return logs.size
@@ -1053,6 +1113,8 @@ class FoodRepository(
         if (newFoods.isNotEmpty()) {
             dao.insertFoodsIgnore(newFoods)
         }
+        // What the user said a food contains, for foods this phone already has (the built-in ones, mostly).
+        parsed.pantryFoods.filter { it.tags.isNotBlank() }.forEach { dao.fillMissingFoodTags(it.name.trim(), it.tags) }
 
         val existingRecipeNames = dao.getAllRecipeNames().map { it.trim().lowercase() }.toHashSet()
         var restoredRecipes = 0
@@ -1067,6 +1129,18 @@ class FoodRepository(
             dao.upsertWorkouts(parsed.workouts)
         }
 
+        // Restored limits and reminders add to what's here; nothing already set on this phone is replaced.
+        parsed.wellness?.let { saveWellnessSettings(loadWellnessSettings().mergedWith(it)) }
+        val haveSkills = loadAiSkills()
+        val haveNames = haveSkills.map { it.name.trim().lowercase() }.toSet()
+        val newSkills = parsed.plugins.filter { it.name.trim().lowercase() !in haveNames }
+        if (newSkills.isNotEmpty()) {
+            val activeBefore = loadActiveSkillIds(haveSkills)
+            saveAiSkills(haveSkills + newSkills)
+            // Restored plugins start switched off, so a backup can't change the limits on its own.
+            saveActiveSkillIds(activeBefore)
+        }
+
         YakitateWidgetProvider.requestRefresh(appCtx)
         return BackupRestoreSummary(
             restoredLogs = newLogs.size,
@@ -1075,7 +1149,8 @@ class FoodRepository(
             restoredWaterDays = restoredWater,
             restoredFoods = newFoods.size,
             restoredRecipes = restoredRecipes,
-            restoredWorkouts = parsed.workouts.size
+            restoredWorkouts = parsed.workouts.size,
+            restoredPlugins = newSkills.size
         )
     }
 

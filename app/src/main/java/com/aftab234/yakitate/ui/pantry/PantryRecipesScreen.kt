@@ -78,6 +78,9 @@ import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.MacroChipRow
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
 import com.aftab234.yakitate.ui.components.QuickLogFoodDialog
+import com.aftab234.yakitate.ui.components.FoodWarningChips
+import com.aftab234.yakitate.ui.components.LocalWellness
+import com.aftab234.yakitate.ui.components.hideable
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import kotlinx.coroutines.launch
@@ -244,6 +247,7 @@ fun PantryRecipesScreen(
     countRecipeDiaryEntries: suspend (RecipeEntity) -> Int = { 0 }
 ) {
     val s = LocalAppStrings.current
+    val hideNumbers = LocalWellness.current.hideNumbers
     var selectedTab by remember { mutableIntStateOf(0) }
     var foodCuisineFilter by remember { mutableStateOf(FoodCuisineFilter.ALL) }
     var canteenCourseFilter by remember { mutableStateOf(CanteenCourseFilter.ALL) }
@@ -521,9 +525,9 @@ fun PantryRecipesScreen(
                                         }
                                         val labelParts = buildList {
                                             if (food.brand.isNotBlank()) add(food.brand)
-                                            add("${food.kcalPer100g.roundToInt()} kcal / 100g")
+                                            if (!hideNumbers) add("${food.kcalPer100g.roundToInt()} kcal / 100g")
                                         }
-                                        Text(
+                                        if (labelParts.isNotEmpty()) Text(
                                             labelParts.joinToString(" • "),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -534,6 +538,7 @@ fun PantryRecipesScreen(
                                             fat = food.fatPer100g,
                                             fiber = food.fiberPer100g.takeIf { it > 0.0 }
                                         )
+                                        FoodWarningChips(food.name, food.tags)
                                     }
                                     IconButton(onClick = { renamingFood = food }) {
                                         Icon(
@@ -665,9 +670,9 @@ fun PantryRecipesScreen(
                                                 }
                                                 Text(
                                                     if (s.isItalian) {
-                                                        "${recipeWith.ingredients.size} ingredienti • ${r.servings} porz. • ${(recipeWith.totalKcal / srv).roundToInt()} kcal / porz."
+                                                        "${recipeWith.ingredients.size} ingredienti • ${r.servings} porz.${hideable(" • ${(recipeWith.totalKcal / srv).roundToInt()} kcal / porz.")}"
                                                     } else {
-                                                        "${recipeWith.ingredients.size} ingredients • ${r.servings} serving(s) • ${(recipeWith.totalKcal / srv).roundToInt()} kcal / serving"
+                                                        "${recipeWith.ingredients.size} ingredients • ${r.servings} serving(s)${hideable(" • ${(recipeWith.totalKcal / srv).roundToInt()} kcal / serving")}"
                                                     },
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.primary,
@@ -1165,7 +1170,7 @@ private fun CreateRecipeDialog(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("+ ${food.name} (${food.kcalPer100g.roundToInt()} kcal/100g)")
+                        Text("+ ${food.name}${hideable(" (${food.kcalPer100g.roundToInt()} kcal/100g)")}")
                     }
                 }
             }
@@ -1272,7 +1277,7 @@ private fun LogRecipeDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Card(
+                if (!LocalWellness.current.hideNumbers) Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1303,12 +1308,11 @@ private fun LogRecipeDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            "• ${ing.ingredientName} (${ing.grams.roundToInt()} g)",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text("$ingKcal kcal", style = MaterialTheme.typography.bodySmall)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("• ${ing.ingredientName} (${ing.grams.roundToInt()} g)", style = MaterialTheme.typography.bodySmall)
+                            FoodWarningChips(ing.ingredientName)
+                        }
+                        Text(hideable("$ingKcal kcal"), style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
@@ -1344,7 +1348,7 @@ private fun LogRecipeDialog(
         },
         confirmButton = {
             Button(onClick = { onConfirm(srvVal, mealSlot, logWhen.moment) }) {
-                Text("${s.logKcalPrefix} $kcal kcal")
+                Text(s.logKcalPrefix + hideable(" $kcal kcal"))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(s.cancel) } }

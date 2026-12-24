@@ -146,4 +146,18 @@ class BakeryCompanionEngineTest {
         val dec14Cell = stats.last7Days.first { it.dateIso == "2026-12-14" }
         assertEquals(DayFlameState.LOGGED, dec14Cell.state)
     }
+
+    @Test
+    fun hiddenNumbersMeanNoAmountsScoresOrVerdictsOnEating() {
+        listOf(300.0, 2000.0, 4000.0).forEach { kcal ->
+            listOf(true, false).forEach { italian ->
+                val status = BakeryCompanionEngine.evaluateDailyCompanion(
+                    totalKcal = kcal, totalProtein = 20.0, totalFiber = 5.0, totalSodiumMg = 3000.0, waterMl = 1500,
+                    goal = DailyGoalEntity(), streak = StreakStats(0, 0, 0), isItalian = italian, hideNumbers = true
+                )
+                val text = status.moodTitle + status.message + status.badgeLabel
+                assertTrue(text, text.none { it.isDigit() })
+            }
+        }
+    }
 }

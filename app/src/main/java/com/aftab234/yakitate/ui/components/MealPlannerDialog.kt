@@ -177,8 +177,8 @@ fun MealPlannerDialog(
                         onClick = { mode = PlannerMode.REMAINING_TODAY },
                         label = {
                             Text(
-                                if (s.isItalian) "Oggi (${remainingKcal.coerceAtLeast(0.0).roundToInt()} kcal)"
-                                else "Today Left (${remainingKcal.coerceAtLeast(0.0).roundToInt()} kcal)"
+                                if (s.isItalian) "Oggi" + hideable(" (${remainingKcal.coerceAtLeast(0.0).roundToInt()} kcal)")
+                                else "Rest of today" + hideable(" (${remainingKcal.coerceAtLeast(0.0).roundToInt()} kcal)")
                             )
                         }
                     )
@@ -337,9 +337,9 @@ fun MealPlannerDialog(
                     multiDayPlan.forEach { day ->
                         Text(
                             if (s.isItalian) {
-                                "Giorno ${day.dayIndex} • ${day.totalKcal.roundToInt()} kcal • P ${day.totalProtein.roundToInt()}g · Fib ${day.totalFiber.roundToInt()}g"
+                                "Giorno ${day.dayIndex}" + hideable(" • ${day.totalKcal.roundToInt()} kcal • P ${day.totalProtein.roundToInt()}g · Fib ${day.totalFiber.roundToInt()}g")
                             } else {
-                                "Day ${day.dayIndex} • ${day.totalKcal.roundToInt()} kcal • P ${day.totalProtein.roundToInt()}g · Fib ${day.totalFiber.roundToInt()}g"
+                                "Day ${day.dayIndex}" + hideable(" • ${day.totalKcal.roundToInt()} kcal • P ${day.totalProtein.roundToInt()}g · Fib ${day.totalFiber.roundToInt()}g")
                             },
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
@@ -380,21 +380,22 @@ private fun PlannedMealCard(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                "$slotLabel • ${meal.totalKcal.roundToInt()} kcal",
+                slotLabel + hideable(" • ${meal.totalKcal.roundToInt()} kcal"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                "P ${meal.totalProtein.roundToInt()}g · C ${meal.totalCarbs.roundToInt()}g · F ${meal.totalFat.roundToInt()}g",
+                hideable("P ${meal.totalProtein.roundToInt()}g · C ${meal.totalCarbs.roundToInt()}g · F ${meal.totalFat.roundToInt()}g"),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             meal.items.forEach { p ->
                 Text(
-                    "• ${p.food.name.substringBefore(" (")} (${p.grams.roundToInt()} g — ${p.kcal.roundToInt()} kcal)",
+                    "• ${p.food.name.substringBefore(" (")} (${p.grams.roundToInt()} g${hideable(" — ${p.kcal.roundToInt()} kcal")})",
                     style = MaterialTheme.typography.bodySmall
                 )
+                FoodWarningChips(p.food.name, p.food.tags)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),

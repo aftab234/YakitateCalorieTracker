@@ -1,5 +1,7 @@
 package com.aftab234.yakitate.data.vision
 
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
@@ -112,8 +114,13 @@ data class PlateEstimateItem(
     val fiberPer100g: Double = 0.0,
     val sodiumMgPer100g: Double = 0.0,
     val sugarsPer100g: Double = 0.0,
-    val saturatedFatPer100g: Double = 0.0
+    val saturatedFatPer100g: Double = 0.0,
+    /** Sugars / saturated fat / sodium the AI explicitly gave as 0, rather than leaving out. */
+    val knownZeroKeys: Set<String> = emptySet()
 ) {
+    val knownZerosJson: String
+        get() = NutrientCatalog.encodeNutrientMap(NutrientKnowledge.withKnownZeros(emptyMap(), knownZeroKeys))
+
     val totalKcal: Double get() = kcalPer100g * estimatedGrams / 100.0
     val totalProtein: Double get() = proteinPer100g * estimatedGrams / 100.0
     val totalCarbs: Double get() = carbsPer100g * estimatedGrams / 100.0

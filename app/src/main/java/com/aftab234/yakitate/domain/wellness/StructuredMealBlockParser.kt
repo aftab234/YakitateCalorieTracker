@@ -11,7 +11,10 @@ data class ParsedDishLine(
     val carbs: Double,
     val fat: Double,
     val fiber: Double,
-    val sodiumMg: Double
+    val sodiumMg: Double,
+    /** Null when the reply didn't say. */
+    val sugars: Double? = null,
+    val saturatedFat: Double? = null
 )
 
 data class ParsedTotalLine(
@@ -53,6 +56,12 @@ object StructuredMealBlockParser {
     private val FIBER_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*g?\s*(?:fiber|fibre|fibra|fib)|(?:fiber|fibre|fibra|fib)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*g?\b)""", RegexOption.IGNORE_CASE)
     private val SODIUM_MG_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*mg\s*(?:sodium|sodio|na\b)|(?:sodium|sodio)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mg\b)""", RegexOption.IGNORE_CASE)
 
+    private val SUGARS_REGEX = Regex("""(\d+(?:[.,]\d+)?)\s*g?\s*(?:sugars?|zuccheri)\b""", RegexOption.IGNORE_CASE)
+    private val SATURATES_REGEX = Regex(
+        """(\d+(?:[.,]\d+)?)\s*g?\s*(?:saturates|saturated(?:\s+fats?)?|sat\.?\s*fats?|(?:grassi\s+)?saturi)\b""",
+        RegexOption.IGNORE_CASE
+    )
+
     fun parse(rawText: String, isItalian: Boolean = false): StructuredMealParseResult {
         val items = mutableListOf<ParsedDishLine>()
         var reportedTotal: ParsedTotalLine? = null
@@ -71,7 +80,9 @@ object StructuredMealBlockParser {
             val kcal = extractNumber(KCAL_REGEX, rhs) ?: return@forEach
             val protein = extractNumber(PROTEIN_REGEX, rhs)
             val carbs = extractNumber(CARBS_REGEX, rhs)
-            val fat = extractNumber(FAT_REGEX, rhs)
+            val saturatedFat = extractNumber(SATURATES_REGEX, rhs)
+            val fat = extractNumber(FAT_REGEX, SATURATES_REGEX.replace(rhs, " "))
+            val sugars = extractNumber(SUGARS_REGEX, rhs)
             val fiber = extractNumber(FIBER_REGEX, rhs)
             val sodiumMg = extractNumber(SODIUM_MG_REGEX, rhs) ?: 0.0
 
@@ -99,7 +110,9 @@ object StructuredMealBlockParser {
                     carbs = (carbs ?: 0.0).coerceAtLeast(0.0),
                     fat = (fat ?: 0.0).coerceAtLeast(0.0),
                     fiber = (fiber ?: 0.0).coerceAtLeast(0.0),
-                    sodiumMg = sodiumMg.coerceAtLeast(0.0)
+                    sodiumMg = sodiumMg.coerceAtLeast(0.0),
+                    sugars = sugars?.coerceAtLeast(0.0),
+                    saturatedFat = saturatedFat?.coerceAtLeast(0.0)
                 )
             )
         }

@@ -56,6 +56,10 @@ data class CoffeeDrinkSpec(
     val sugars: Double,
     val caffeineMg: Double
 ) {
+    /** Estimates: nearly all the fat in these drinks is milk or cocoa fat, and the salt comes with the milk. */
+    val saturatedFat: Double get() = fat * 0.62
+    val sodiumMg: Double get() = protein * 13.0
+
     fun kcalWithSugar(sugarLevel: SugarLevel): Double = baseKcal + sugarLevel.kcalAdded
 }
 

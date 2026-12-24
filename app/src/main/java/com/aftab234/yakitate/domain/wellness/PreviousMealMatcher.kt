@@ -1,6 +1,8 @@
 package com.aftab234.yakitate.domain.wellness
 
 import com.aftab234.yakitate.data.db.FoodLogEntity
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 
 data class PreviousFoodMatch(
     val name: String,
@@ -12,7 +14,13 @@ data class PreviousFoodMatch(
     val fiberPer100g: Double,
     val sodiumMgPer100g: Double,
     val timesEaten: Int,
-    val lastDateIso: String
+    val lastDateIso: String,
+    /** Null when the earlier entry didn't know them. */
+    val sugarsPer100g: Double? = null,
+    val saturatedFatPer100g: Double? = null,
+    val knownSodiumMgPer100g: Double? = sodiumMgPer100g.takeIf { it > 0.0 },
+    /** Vitamins, minerals, caffeine… per 100 g. */
+    val extrasPer100g: Map<String, Double> = emptyMap()
 )
 
 /**
@@ -48,7 +56,11 @@ object PreviousMealMatcher {
                 fiberPer100g = (latest.fiber * factor).coerceAtLeast(0.0),
                 sodiumMgPer100g = (sodiumMgTotal * factor).coerceAtLeast(0.0),
                 timesEaten = entries.size,
-                lastDateIso = latest.dateIso
+                lastDateIso = latest.dateIso,
+                sugarsPer100g = NutrientKnowledge.amountOf(latest, NutrientKnowledge.SUGARS)?.times(factor),
+                saturatedFatPer100g = NutrientKnowledge.amountOf(latest, NutrientKnowledge.SATURATED_FAT)?.times(factor),
+                knownSodiumMgPer100g = NutrientKnowledge.amountOf(latest, NutrientKnowledge.SODIUM)?.times(factor),
+                extrasPer100g = NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(latest.extraNutrientsJson), factor)
             )
         }
     }

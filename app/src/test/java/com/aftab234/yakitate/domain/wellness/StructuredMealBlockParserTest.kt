@@ -59,4 +59,17 @@ class StructuredMealBlockParserTest {
         assertEquals(5.8, item.carbs, 0.01)
         assertEquals(4.9, item.fat, 0.01)
     }
+
+    @Test
+    fun saturatedFatIsNotReadAsTheDishsFat() {
+        val item = StructuredMealBlockParser.parse(
+            "Lasagne 300 g: 430 kcal, 22 g protein, 38 g carbs, 20 g fat, 3 g fiber, 6 g sugars, 9 g saturates, 820 mg sodium"
+        ).items.single()
+        assertEquals(20.0, item.fat, 0.001)
+        assertEquals(9.0, item.saturatedFat!!, 0.001)
+        assertEquals(6.0, item.sugars!!, 0.001)
+        val silent = StructuredMealBlockParser.parse("Lasagne 300 g: 430 kcal, 22 g protein, 38 g carbs, 20 g fat, 3 g fiber").items.single()
+        assertEquals(null, silent.sugars)
+        assertEquals(null, silent.saturatedFat)
+    }
 }

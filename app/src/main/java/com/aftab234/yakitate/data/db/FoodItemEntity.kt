@@ -31,5 +31,7 @@ data class FoodItemEntity(
     val servingLabel: String = "100 g",
     val source: String = "MANUAL", // CURATED, OFF_LIVE, OFF_BUNDLE, LABEL_OCR, MANUAL
     val isVerifiedPantry: Boolean = false,
+    /** What it contains, as [com.aftab234.yakitate.domain.nutrition.FoodFlags] ids; blank = not known. */
+    val tags: String = "",
     val updatedAtEpochMs: Long = System.currentTimeMillis()
 )

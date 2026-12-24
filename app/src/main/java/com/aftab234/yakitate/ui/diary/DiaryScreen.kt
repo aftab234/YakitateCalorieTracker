@@ -137,6 +137,9 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
+import com.aftab234.yakitate.domain.nutrition.NutrientTotal
+import com.aftab234.yakitate.domain.wellness.LimitTracker
 import com.aftab234.yakitate.domain.nutrition.NutrientCategory
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.nutrition.PortionFractionParser
@@ -157,6 +160,10 @@ import com.aftab234.yakitate.domain.wellness.StreakStats
 import com.aftab234.yakitate.domain.wellness.SugarLevel
 import com.aftab234.yakitate.ui.ScanMode
 import com.aftab234.yakitate.ui.components.AiSkillsHubDialog
+import com.aftab234.yakitate.ui.components.DailyLimitsCard
+import com.aftab234.yakitate.ui.components.FoodWarningChips
+import com.aftab234.yakitate.ui.components.LocalWellness
+import com.aftab234.yakitate.ui.components.hideable
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
 import com.aftab234.yakitate.ui.components.CalendarOverviewDialog
@@ -223,10 +230,10 @@ fun DiaryScreen(
     plannerExcludedIngredients: List<String> = emptyList(),
     onUpdatePlannerExcludedIngredients: (String) -> Unit = {},
     aiSkills: List<AiSkillPlugin> = emptyList(),
-    activeSkillId: String? = null,
+    activeSkillIds: Set<String> = emptySet(),
     externalAiUrl: String = "",
     onSaveExternalAiUrl: (String) -> Unit = {},
-    onSelectActiveSkill: (String) -> Unit = {},
+    onSetSkillActive: (id: String, active: Boolean) -> Unit = { _, _ -> },
     onRunSkillAssistant: (suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>)? = null,
     onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment?) -> Unit = { _, _, _, _ -> },
     onLogCoffeeDrink: (CoffeeDrinkSpec, SugarLevel, Boolean, LogMoment?) -> Unit = { _, _, _, _ -> },
@@ -304,6 +311,8 @@ fun DiaryScreen(
     val appLocale = LocalAppLocale.current
     val use24HourClock = LocalUse24HourClock.current
     val todayIso = LocalDate.now().toString()
+    val wellness = LocalWellness.current
+    val hideNumbers = wellness.hideNumbers
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     var showCalendarDialog by remember { mutableStateOf(false) }
@@ -352,17 +361,10 @@ fun DiaryScreen(
     val totalCarbs = logs.sumOf { it.carbs }
     val totalFat = logs.sumOf { it.fat }
     val totalFiber = logs.sumOf { it.fiber }
-    val totalSugars = logs.sumOf { it.sugars }
-    val totalSatFat = logs.sumOf { it.saturatedFat }
     val totalSodiumMg = logs.sumOf {
         if (it.sodiumMg > 0.0) it.sodiumMg else NutrientCatalog.saltGramsToSodiumMg(it.salt)
     }
-    val totalSaltG = logs.sumOf {
-        if (it.salt > 0.0) it.salt else NutrientCatalog.sodiumMgToSaltGrams(it.sodiumMg)
-    }
-    val extraNutrientTotals = remember(logs) {
-        NutrientCatalog.mergeNutrientMaps(logs.map { NutrientCatalog.decodeNutrientMap(it.extraNutrientsJson) })
-    }
+    val tagsByFoodId = remember(referenceFoods) { referenceFoods.filter { it.tags.isNotEmpty() }.associate { it.id to it.tags } }
     val displayedSteps = remember(hcDailyActivity, todayWorkouts) {
         HealthConnectMapper.resolveDisplayedSteps(hcDailyActivity.steps, todayWorkouts)
     }
@@ -460,7 +462,7 @@ fun DiaryScreen(
             }
         }
 
-        item {
+        if (!hideNumbers) item {
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -525,7 +527,7 @@ fun DiaryScreen(
             val effectiveGoal = remember(goal, effectiveKcalTarget) {
                 goal.copy(kcalTarget = effectiveKcalTarget)
             }
-            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, effectiveGoal, streakStats, s.isItalian) {
+            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, effectiveGoal, streakStats, s.isItalian, hideNumbers, wellness.limits) {
                 BakeryCompanionEngine.evaluateDailyCompanion(
                     totalKcal = totalKcal,
                     totalProtein = totalProtein,
@@ -534,7 +536,9 @@ fun DiaryScreen(
                     waterMl = waterMl,
                     goal = effectiveGoal,
                     streak = streakStats,
-                    isItalian = s.isItalian
+                    isItalian = s.isItalian,
+                    sodiumLimitMg = wellness.limits["sodium_mg"]?.max ?: BakeryCompanionEngine.DEFAULT_SODIUM_LIMIT_MG,
+                    hideNumbers = hideNumbers
                 )
             }
             val outfitAccent = Color(selectedOutfit.accentHex)
@@ -648,6 +652,7 @@ fun DiaryScreen(
             HydrationAndFastingRow(
                 waterMl = waterMl,
                 waterTargetMl = goal.waterTargetMl,
+                showFasting = wellness.settings.fastingEnabled,
                 activeFast = activeFast,
                 defaultFastingHours = goal.fastingTargetHours,
                 onAddWater = onAddWater,
@@ -656,11 +661,16 @@ fun DiaryScreen(
             )
         }
 
+        if (wellness.limits.limits.isNotEmpty() || wellness.limits.needsWeight.isNotEmpty()) {
+            item { DailyLimitsCard(logs = logs, waterMl = waterMl) }
+        }
+
         item {
             val espressoDrink = remember { CoffeeCaffeineCatalog.findById("bean_11")!! }
             val cappuccinoDrink = remember { CoffeeCaffeineCatalog.findById("bean_14")!! }
             val cafMg = coffeeSummary.totalCaffeineMg.roundToInt()
-            val cafRatio = (coffeeSummary.totalCaffeineMg / CoffeeCaffeineCatalog.DAILY_CAFFEINE_LIMIT_MG)
+            val cafLimit = wellness.caffeineLimitMg.roundToInt()
+            val cafRatio = (coffeeSummary.totalCaffeineMg / wellness.caffeineLimitMg.coerceAtLeast(1.0))
                 .toFloat().coerceIn(0f, 1f)
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -696,10 +706,10 @@ fun DiaryScreen(
                             )
                         }
                         Text(
-                            "$cafMg / 400 mg",
+                            "$cafMg / $cafLimit mg",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (cafMg > 400) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            color = if (cafMg > cafLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
                     }
                     LinearProgressIndicator(
@@ -797,7 +807,7 @@ fun DiaryScreen(
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        if (eatBackExerciseKcal && displayedBurnedKcal > 0.0) {
+                        if (eatBackExerciseKcal && displayedBurnedKcal > 0.0 && !hideNumbers) {
                             Text(
                                 "+${displayedBurnedKcal.roundToInt()} kcal",
                                 style = MaterialTheme.typography.labelMedium,
@@ -824,35 +834,37 @@ fun DiaryScreen(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                if (s.isItalian) {
-                                    "${displayedBurnedKcal.roundToInt()} / $burnTarget kcal attive"
-                                } else {
-                                    "${displayedBurnedKcal.roundToInt()} / $burnTarget active kcal"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (burnRemaining == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                if (burnRemaining > 0) {
-                                    if (s.isItalian) "Mancano $burnRemaining kcal" else "$burnRemaining kcal left to burn"
-                                } else {
-                                    if (s.isItalian) "Obiettivo raggiunto" else "Burn goal reached!"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
+                        if (!hideNumbers) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer
+                            ) {
+                                Text(
+                                    if (s.isItalian) {
+                                        "${displayedBurnedKcal.roundToInt()} / $burnTarget kcal attive"
+                                    } else {
+                                        "${displayedBurnedKcal.roundToInt()} / $burnTarget active kcal"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (burnRemaining == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Text(
+                                    if (burnRemaining > 0) {
+                                        if (s.isItalian) "Mancano $burnRemaining kcal" else "$burnRemaining kcal left to burn"
+                                    } else {
+                                        if (s.isItalian) "Obiettivo raggiunto" else "Burn goal reached!"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
                         }
                         Surface(
                             shape = RoundedCornerShape(999.dp),
@@ -866,7 +878,7 @@ fun DiaryScreen(
                             )
                         }
                     }
-                    LinearProgressIndicator(
+                    if (!hideNumbers) LinearProgressIndicator(
                         progress = {
                             (displayedBurnedKcal.toFloat() / goal.activeBurnTargetKcal.coerceAtLeast(1).toFloat())
                                 .coerceIn(0f, 1f)
@@ -914,14 +926,8 @@ fun DiaryScreen(
             }
         }
 
-        item {
-            DailyHealthNutrientsCard(
-                totalSodiumMg = totalSodiumMg,
-                totalSaltG = totalSaltG,
-                totalSugarsG = totalSugars,
-                totalSatFatG = totalSatFat,
-                extraTotals = extraNutrientTotals
-            )
+        if (!hideNumbers) {
+            item { DailyHealthNutrientsCard(logs = logs) }
         }
 
         item {
@@ -1148,7 +1154,7 @@ fun DiaryScreen(
                                 )
                             }
                         }
-                        Surface(
+                        if (!hideNumbers) Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
@@ -1238,6 +1244,7 @@ fun DiaryScreen(
                                             fat = log.fat,
                                             fiber = log.fiber.takeIf { it > 0.0 }
                                         )
+                                        FoodWarningChips(log.name, tagsOf(log, tagsByFoodId))
                                         if (HalfwayCheck.shouldSuggest(listOf(log), todayIso)) {
                                             HalfwayCheckChip(onClick = { halfwayRequest = listOf(log) to log.name })
                                         } else if (HalfwayCheck.wasApplied(listOf(log))) {
@@ -1249,7 +1256,7 @@ fun DiaryScreen(
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
-                                            "${log.kcal.roundToInt()} kcal",
+                                            hideable("${log.kcal.roundToInt()} kcal"),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
@@ -1335,6 +1342,9 @@ fun DiaryScreen(
                                                 fat = groupF,
                                                 fiber = groupFib.takeIf { it > 0.0 }
                                             )
+                                            if (!expanded) {
+                                                entry.logs.forEach { FoodWarningChips(it.name, tagsOf(it, tagsByFoodId)) }
+                                            }
                                             if (HalfwayCheck.shouldSuggest(entry.logs, todayIso)) {
                                                 HalfwayCheckChip(onClick = { halfwayRequest = entry.logs to entry.title })
                                             } else if (HalfwayCheck.wasApplied(entry.logs)) {
@@ -1346,7 +1356,7 @@ fun DiaryScreen(
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
-                                                "$groupKcal kcal",
+                                                hideable("$groupKcal kcal"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary
@@ -1457,14 +1467,16 @@ fun DiaryScreen(
                                                             overflow = TextOverflow.Ellipsis
                                                         )
                                                         Text(
-                                                            "${subLog.grams.roundToInt()} g • P ${subLog.protein.roundToInt()}g C ${subLog.carbs.roundToInt()}g F ${subLog.fat.roundToInt()}g",
+                                                            "${subLog.grams.roundToInt()} g" +
+                                                                hideable(" • P ${subLog.protein.roundToInt()}g C ${subLog.carbs.roundToInt()}g F ${subLog.fat.roundToInt()}g"),
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
+                                                        FoodWarningChips(subLog.name, tagsOf(subLog, tagsByFoodId))
                                                     }
                                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                                         Text(
-                                                            "${subLog.kcal.roundToInt()} kcal",
+                                                            hideable("${subLog.kcal.roundToInt()} kcal"),
                                                             style = MaterialTheme.typography.labelLarge,
                                                             fontWeight = FontWeight.SemiBold
                                                         )
@@ -1619,12 +1631,12 @@ fun DiaryScreen(
     if (showSkillsHubDialog) {
         AiSkillsHubDialog(
             skills = aiSkills,
-            activeSkillId = activeSkillId,
+            activeSkillIds = activeSkillIds,
             externalAiUrl = externalAiUrl,
             hasReadyAiProvider = hasReadyVisionProvider,
             defaultMealSlot = defaultMealSlot,
             onSaveExternalAiUrl = onSaveExternalAiUrl,
-            onSelectActiveSkill = onSelectActiveSkill,
+            onSetSkillActive = onSetSkillActive,
             onOpenSettings = onOpenAiSettings,
             onRunSkillAssistant = { sys, prompt, jpg ->
                 onRunSkillAssistant?.invoke(sys, prompt, jpg)
@@ -1866,7 +1878,7 @@ private fun CopyLogsDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "$what • ${logs.sumOf { it.kcal }.roundToInt()} kcal",
+                    what + hideable(" • ${logs.sumOf { it.kcal }.roundToInt()} kcal"),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -2067,7 +2079,7 @@ private fun QuickAddDialog(
                                     if (matched != null) {
                                         val estKcal = (matched.kcalPer100g * clause.estimatedGrams / 100.0).roundToInt()
                                         Text(
-                                            "✓ ${matched.name} (${clause.estimatedGrams.roundToInt()} g • $estKcal kcal)",
+                                            "✓ ${matched.name} (${clause.estimatedGrams.roundToInt()} g${hideable(" • $estKcal kcal")})",
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -2210,7 +2222,7 @@ private fun QuickAddDialog(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            "${prev.typicalGrams.roundToInt()} g • $prevKcal kcal",
+                                            "${prev.typicalGrams.roundToInt()} g" + hideable(" • $prevKcal kcal"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -2398,6 +2410,7 @@ private fun DescribeMealAiDialog(
 private fun HydrationAndFastingRow(
     waterMl: Int,
     waterTargetMl: Int,
+    showFasting: Boolean,
     activeFast: FastingSessionEntity?,
     defaultFastingHours: Int,
     onAddWater: (Int) -> Unit,
@@ -2507,8 +2520,7 @@ private fun HydrationAndFastingRow(
             }
         }
 
-        // Fasting Card
-        Card(
+        if (showFasting) Card(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -2642,6 +2654,25 @@ private fun EditLogDialog(
         mutableStateOf(MealSlot.entries.firstOrNull { it.name == log.mealSlot } ?: MealSlot.SNACK)
     }
     var showExtrapolateDialog by remember { mutableStateOf(false) }
+    val hideNumbers = LocalWellness.current.hideNumbers
+
+    // Sugars, saturated fat and sodium per gram, null while unknown: they follow the portion, and a typed value stays exact.
+    val sideKeys = listOf(NutrientKnowledge.SUGARS, NutrientKnowledge.SATURATED_FAT, NutrientKnowledge.SODIUM)
+    val sidePerGram = remember(log) {
+        mutableStateMapOf<String, Double>().apply {
+            sideKeys.forEach { key -> NutrientKnowledge.amountOf(log, key)?.let { put(key, it / log.grams.coerceAtLeast(1.0)) } }
+        }
+    }
+    val sideTexts = remember(log) {
+        mutableStateMapOf<String, String>().apply {
+            sideKeys.forEach { key -> put(key, NutrientKnowledge.amountOf(log, key)?.let { LimitTracker.number(it) }.orEmpty()) }
+        }
+    }
+    fun currentGrams(): Double = gramsText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(1.0) ?: activeLog.grams.coerceAtLeast(1.0)
+    fun rescaleTo(newGrams: Double) {
+        kcalText = (activeLog.kcal * newGrams / activeLog.grams.coerceAtLeast(1.0)).roundToInt().toString()
+        sideKeys.forEach { key -> sidePerGram[key]?.let { sideTexts[key] = LimitTracker.number(it * newGrams) } }
+    }
 
     val baseGrams = activeLog.grams.coerceAtLeast(1.0)
     val baseFactor100 = 100.0 / baseGrams
@@ -2697,8 +2728,7 @@ private fun EditLogDialog(
                             PortionFractionParser.parse(input)?.let { portion ->
                                 val newG = (portion * baseServingG).coerceAtLeast(1.0)
                                 gramsText = PortionFractionParser.formatGrams(newG)
-                                val factor = newG / activeLog.grams.coerceAtLeast(1.0)
-                                kcalText = (activeLog.kcal * factor).roundToInt().toString()
+                                rescaleTo(newG)
                             }
                         },
                         label = { Text(if (s.isItalian) "Porzioni" else "Portions (1/2)") },
@@ -2712,8 +2742,7 @@ private fun EditLogDialog(
                             val newG = newText.replace(',', '.').toDoubleOrNull()
                             if (newG != null && activeLog.grams > 0.0) {
                                 portionsText = PortionFractionParser.format(newG / baseServingG)
-                                val factor = newG / activeLog.grams
-                                kcalText = (activeLog.kcal * factor).roundToInt().toString()
+                                rescaleTo(newG)
                             }
                         },
                         label = { Text(if (s.isItalian) "Grammi" else "Grams") },
@@ -2738,21 +2767,50 @@ private fun EditLogDialog(
                             onClick = {
                                 portionsText = chipLabel
                                 gramsText = PortionFractionParser.formatGrams(targetG)
-                                val factor = targetG / activeLog.grams.coerceAtLeast(1.0)
-                                kcalText = (activeLog.kcal * factor).roundToInt().toString()
+                                rescaleTo(targetG)
                             },
                             label = { Text("${chipLabel}×") }
                         )
                     }
                 }
-                OutlinedTextField(
-                    value = kcalText,
-                    onValueChange = { kcalText = it },
-                    label = { Text(if (s.isItalian) "Calorie (kcal)" else "Calories (kcal)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!hideNumbers) {
+                    OutlinedTextField(
+                        value = kcalText,
+                        onValueChange = { kcalText = it },
+                        label = { Text(if (s.isItalian) "Calorie (kcal)" else "Calories (kcal)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            NutrientKnowledge.SUGARS to "${s.sugarsLabel} (g)",
+                            NutrientKnowledge.SATURATED_FAT to if (s.isItalian) "Saturi (g)" else "Sat. fat (g)",
+                            NutrientKnowledge.SODIUM to "${s.sodiumLabel} (mg)"
+                        ).forEach { (key, label) ->
+                            OutlinedTextField(
+                                value = sideTexts[key].orEmpty(),
+                                onValueChange = { input ->
+                                    sideTexts[key] = input
+                                    val typed = input.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+                                    if (typed != null) sidePerGram[key] = typed / currentGrams() else if (input.isBlank()) sidePerGram.remove(key)
+                                },
+                                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                placeholder = { Text("?") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    if (sideKeys.any { sideTexts[it].isNullOrBlank() }) {
+                        Text(
+                            if (s.isItalian) "Vuoto = non noto. Scrivi 0 solo se non ne contiene." else "Blank means unknown. Type 0 only if it has none.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 Text(
                     if (s.isItalian) "Pasto" else "Meal",
                     style = MaterialTheme.typography.labelMedium
@@ -2779,7 +2837,7 @@ private fun EditLogDialog(
                         Text(if (s.isItalian) "🔍 Controllo a metà pasto (AI)" else "🔍 Half-way check (AI)")
                     }
                 }
-                Text(
+                if (!hideNumbers) Text(
                     "P ${String.format("%.1f", activeLog.protein)}g • C ${String.format("%.1f", activeLog.carbs)}g • F ${String.format("%.1f", activeLog.fat)}g • ${s.fiber} ${String.format("%.1f", activeLog.fiber)}g",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2803,7 +2861,7 @@ private fun EditLogDialog(
                 )
                 val moment = logWhen.moment
                 onSave(
-                    activeLog.copy(
+                    NutrientKnowledge.withAmounts(activeLog.copy(
                         name = if (nameChanged) cleanName else activeLog.name,
                         grams = newG,
                         kcal = newKcal,
@@ -2811,14 +2869,14 @@ private fun EditLogDialog(
                         carbs = activeLog.carbs * factor,
                         fat = activeLog.fat * factor,
                         fiber = activeLog.fiber * factor,
-                        sugars = activeLog.sugars * factor,
-                        saturatedFat = activeLog.saturatedFat * factor,
-                        salt = activeLog.salt * factor,
-                        sodiumMg = activeLog.sodiumMg * factor,
                         extraNutrientsJson = scaledExtraJson,
                         dateIso = moment.dateIso,
                         mealSlot = mealSlotChoice.name,
                         loggedAtEpochMs = moment.epochMs()
+                    ),
+                        sugars = sidePerGram[NutrientKnowledge.SUGARS]?.times(newG),
+                        saturatedFat = sidePerGram[NutrientKnowledge.SATURATED_FAT]?.times(newG),
+                        sodiumMg = sidePerGram[NutrientKnowledge.SODIUM]?.times(newG)
                     ),
                     nameChanged && renameOthers && otherSameName > 0
                 )
@@ -2842,6 +2900,7 @@ private fun EditLogDialog(
                 val curG = gramsText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(1.0) ?: activeLog.grams
                 val scale = curG / 100.0
                 val newKcal = updatedPer100.kcal * scale
+                if (updatedPer100.sodiumMg > 0.0) sidePerGram[NutrientKnowledge.SODIUM] = updatedPer100.sodiumMg / 100.0
                 activeLog = activeLog.copy(
                     grams = curG,
                     kcal = newKcal,
@@ -2850,10 +2909,16 @@ private fun EditLogDialog(
                     fat = updatedPer100.fat * scale,
                     fiber = updatedPer100.fiber * scale,
                     sodiumMg = updatedPer100.sodiumMg * scale,
-                    salt = NutrientCatalog.sodiumMgToSaltGrams(updatedPer100.sodiumMg * scale)
+                    salt = NutrientCatalog.sodiumMgToSaltGrams(updatedPer100.sodiumMg * scale),
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
+                        NutrientCatalog.scaleNutrientMap(
+                            NutrientCatalog.decodeNutrientMap(activeLog.extraNutrientsJson),
+                            curG / activeLog.grams.coerceAtLeast(1.0)
+                        )
+                    )
                 )
                 gramsText = curG.roundToInt().toString()
-                kcalText = newKcal.roundToInt().toString()
+                rescaleTo(curG)
                 showExtrapolateDialog = false
             },
             onDismiss = { showExtrapolateDialog = false }
@@ -2861,35 +2926,39 @@ private fun EditLogDialog(
     }
 }
 
+/** What an entry's food contains, when it came from a stored food that says so. */
+private fun tagsOf(log: FoodLogEntity, tagsByFoodId: Map<Long, String>): String =
+    log.foodItemId?.let { tagsByFoodId[it] }.orEmpty()
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DailyHealthNutrientsCard(
-    totalSodiumMg: Double,
-    totalSaltG: Double,
-    totalSugarsG: Double,
-    totalSatFatG: Double,
-    extraTotals: Map<String, Double>
-) {
+private fun DailyHealthNutrientsCard(logs: List<FoodLogEntity>) {
     val s = LocalAppStrings.current
+    val limits = LocalWellness.current.limits
     var expanded by remember { mutableStateOf(false) }
 
-    val allTracked: Map<String, Double> = remember(totalSodiumMg, totalSaltG, totalSugarsG, totalSatFatG, extraTotals) {
-        buildMap {
-            if (totalSodiumMg > 0.0) put("sodium_mg", totalSodiumMg)
-            if (totalSaltG > 0.0) put("salt_g", totalSaltG)
-            if (totalSugarsG > 0.0) put("sugars_g", totalSugarsG)
-            if (totalSatFatG > 0.0) put("saturated_fat_g", totalSatFatG)
-            extraTotals.forEach { (k, v) -> if (v > 0.0) put(k, v) }
-        }
+    val totals: Map<String, NutrientTotal> = remember(logs) {
+        NutrientCatalog.allSpecs.associate { it.key to NutrientKnowledge.total(logs, it.key) }
     }
-    val sodiumHigh = totalSodiumMg > 2000.0
+    val allTracked: Map<String, Double> = remember(totals) {
+        totals.filterValues { it.amount > 0.0 }.mapValues { it.value.amount }
+    }
+    val headline = listOf(
+        NutrientKnowledge.SODIUM to s.sodiumLabel,
+        NutrientKnowledge.SUGARS to s.sugarsLabel,
+        NutrientKnowledge.SATURATED_FAT to if (s.isItalian) "Grassi saturi" else "Sat. fat"
+    )
+    val anyUnknown = logs.isNotEmpty() && headline.any { (key, _) -> totals[key]?.isComplete == false }
+
+    fun ceilingOf(key: String): Double? = limits[key]?.max ?: NutrientCatalog.allSpecs.firstOrNull { it.key == key }?.dailyReference
+    val anyHigh = headline.any { (key, _) -> ceilingOf(key)?.let { (totals[key]?.amount ?: 0.0) > it } == true }
 
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(
             1.dp,
-            if (sodiumHigh) AmberBorder else MaterialTheme.colorScheme.outlineVariant
+            if (anyHigh) AmberBorder else MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -2936,40 +3005,37 @@ private fun DailyHealthNutrientsCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (sodiumHigh) AmberWarning else MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        "${s.sodiumLabel} ${totalSodiumMg.roundToInt()} / 2300 mg",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (sodiumHigh) AmberText else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
+                headline.forEach { (key, label) ->
+                    val total = totals.getValue(key)
+                    val ceiling = ceilingOf(key)
+                    val high = ceiling != null && total.amount > ceiling
+                    val unit = if (key == NutrientKnowledge.SODIUM) "mg" else "g"
+                    val amount = when {
+                        logs.isNotEmpty() && total.isFullyUnknown -> if (s.isItalian) "non noto" else "unknown"
+                        logs.isNotEmpty() && !total.isComplete -> "≥ ${total.amount.roundToInt()}"
+                        else -> total.amount.roundToInt().toString()
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (high) AmberWarning else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            "$label $amount" + if (ceiling != null) " / ${ceiling.roundToInt()} $unit" else " $unit",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (high) FontWeight.Bold else FontWeight.SemiBold,
+                            color = if (high) AmberText else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
                 }
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        "${s.sugarsLabel} ${totalSugarsG.roundToInt()} / 50 g",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        "Sat Fat ${totalSatFatG.roundToInt()} / 20 g",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
+            }
+            if (anyUnknown) {
+                Text(
+                    if (s.isItalian) "≥ almeno: alcuni cibi non riportano questo dato. Tocca una voce per aggiungerlo."
+                    else "≥ at least: some foods here don't say how much they have. Tap an entry to add it.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             if (expanded) {
@@ -2995,7 +3061,8 @@ private fun DailyHealthNutrientsCard(
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                             itemsInCategory.forEach { (spec, value) ->
-                                val ref = spec.dailyReference
+                                val ref = if (spec.isUpperLimit) ceilingOf(spec.key) else spec.dailyReference
+                                val atLeast = if (totals[spec.key]?.isComplete == false) "≥ " else ""
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -3004,9 +3071,9 @@ private fun DailyHealthNutrientsCard(
                                         Text(spec.label, style = MaterialTheme.typography.bodySmall)
                                         val refText = if (ref != null) {
                                             val pct = ((value / ref) * 100.0).roundToInt()
-                                            "${NutrientCatalog.formatAmount(value, spec.unit)} ($pct%)"
+                                            "$atLeast${NutrientCatalog.formatAmount(value, spec.unit)} ($pct%)"
                                         } else {
-                                            NutrientCatalog.formatAmount(value, spec.unit)
+                                            atLeast + NutrientCatalog.formatAmount(value, spec.unit)
                                         }
                                         Text(
                                             refText,
@@ -3155,7 +3222,7 @@ private fun CopyPreviousFoodDialog(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            "${match.typicalGrams.roundToInt()}g • $kcalForTypical kcal • P${pTypical} C${cTypical} F${fTypical} • ${match.lastDateIso} (×${match.timesEaten})",
+                                            "${match.typicalGrams.roundToInt()}g • " + hideable("$kcalForTypical kcal • P${pTypical} C${cTypical} F${fTypical} • ") + "${match.lastDateIso} (×${match.timesEaten})",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -3190,7 +3257,7 @@ private fun CopyPreviousFoodDialog(
                                         Button(
                                             onClick = { onCopyFood(match, editedG, chosenSlot, logWhen.moment) }
                                         ) {
-                                            Text("${liveKcal} kcal")
+                                            Text(hideable("${liveKcal} kcal"))
                                         }
                                     }
                                 }

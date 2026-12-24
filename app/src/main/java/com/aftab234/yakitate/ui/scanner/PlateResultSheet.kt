@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.ui.scanner
 
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.ui.components.LogWhenRow
 import com.aftab234.yakitate.ui.components.rememberLogWhenState
@@ -70,6 +71,7 @@ import com.aftab234.yakitate.domain.wellness.DualSourceCrossChecker
 import com.aftab234.yakitate.domain.wellness.PreviousFoodMatch
 import com.aftab234.yakitate.domain.wellness.PreviousMealMatcher
 import com.aftab234.yakitate.ui.components.ExtrapolateNutrientsDialog
+import com.aftab234.yakitate.ui.components.FoodWarningChips
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import com.aftab234.yakitate.ui.theme.AmberBorder
@@ -378,6 +380,7 @@ fun PlateResultDialog(
                                     Icon(Icons.Default.DeleteOutline, contentDescription = s.delete)
                                 }
                             }
+                            FoodWarningChips(item.name)
                             if (itemMissing.isNotEmpty()) {
                                 TextButton(onClick = { extrapolatingIndex = index }) {
                                     Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -415,7 +418,14 @@ fun PlateResultDialog(
                                                     carbsPer100g = historyMatch.carbsPer100g,
                                                     fatPer100g = historyMatch.fatPer100g,
                                                     fiberPer100g = historyMatch.fiberPer100g,
-                                                    sodiumMgPer100g = historyMatch.sodiumMgPer100g
+                                                    sodiumMgPer100g = historyMatch.sodiumMgPer100g,
+                                                    sugarsPer100g = historyMatch.sugarsPer100g ?: 0.0,
+                                                    saturatedFatPer100g = historyMatch.saturatedFatPer100g ?: 0.0,
+                                                    knownZeroKeys = NutrientKnowledge.readAsZero(
+                                                        historyMatch.sugarsPer100g,
+                                                        historyMatch.saturatedFatPer100g,
+                                                        historyMatch.knownSodiumMgPer100g
+                                                    )
                                                 )
                                                 reusedIndices[index] = historyMatch.name
                                             },

@@ -40,8 +40,11 @@ import com.aftab234.yakitate.BuildConfig
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.ui.components.AnimeStickerIcon
 import com.aftab234.yakitate.ui.components.ImportAiMealBlockDialog
+import com.aftab234.yakitate.ui.components.LocalWellness
+import com.aftab234.yakitate.ui.components.LocalWellnessActions
 import com.aftab234.yakitate.ui.components.MascotCelebrationDialog
 import com.aftab234.yakitate.ui.components.MascotVoiceOnboardingDialog
+import com.aftab234.yakitate.ui.components.WellnessActions
 import com.aftab234.yakitate.ui.diary.DiaryScreen
 import com.aftab234.yakitate.ui.i18n.EnglishStrings
 import com.aftab234.yakitate.ui.i18n.ItalianStrings
@@ -51,6 +54,7 @@ import com.aftab234.yakitate.ui.i18n.YakitateStrings
 import com.aftab234.yakitate.ui.i18n.isItalianResolved
 import com.aftab234.yakitate.ui.pantry.PantryRecipesScreen
 import com.aftab234.yakitate.ui.scanner.ScannerScreen
+import com.aftab234.yakitate.ui.settings.PluginsUi
 import com.aftab234.yakitate.ui.settings.SettingsScreen
 import com.aftab234.yakitate.ui.widget.YakitateWidgetProvider
 import java.util.Locale
@@ -141,7 +145,13 @@ fun YakitateNavHost(
     }
 
     val diaryDate by viewModel.selectedDate.collectAsState()
+    val wellness by viewModel.wellness.collectAsState()
+    val wellnessActions = remember(viewModel) {
+        WellnessActions(update = viewModel::updateWellness, setFoodTags = viewModel::setFoodTags)
+    }
     CompositionLocalProvider(
+        LocalWellness provides wellness,
+        LocalWellnessActions provides wellnessActions,
         LocalAppStrings provides strings,
         LocalAppLocale provides locale,
         com.aftab234.yakitate.ui.components.LocalLogDate provides diaryDate,
@@ -218,7 +228,7 @@ fun YakitateNavHost(
                     val plannerIncludeIndian by viewModel.plannerIncludeIndian.collectAsState()
                     val plannerExcludedIngredients by viewModel.plannerExcludedIngredients.collectAsState()
                     val aiSkills by viewModel.aiSkills.collectAsState()
-                    val activeSkillId by viewModel.activeSkillId.collectAsState()
+                    val activeSkillIds by viewModel.activeSkillIds.collectAsState()
                     val externalAiUrl by viewModel.externalAiUrl.collectAsState()
                     val todayWorkouts by viewModel.selectedDateWorkouts.collectAsState()
                     val recentWorkouts by viewModel.recentWorkouts.collectAsState()
@@ -244,10 +254,10 @@ fun YakitateNavHost(
                         plannerExcludedIngredients = plannerExcludedIngredients,
                         onUpdatePlannerExcludedIngredients = viewModel::setPlannerExcludedIngredients,
                         aiSkills = aiSkills,
-                        activeSkillId = activeSkillId,
+                        activeSkillIds = activeSkillIds,
                         externalAiUrl = externalAiUrl,
                         onSaveExternalAiUrl = viewModel::saveExternalAiUrl,
-                        onSelectActiveSkill = viewModel::selectActiveSkill,
+                        onSetSkillActive = viewModel::setSkillActive,
                         onRunSkillAssistant = viewModel::runSkillAssistant,
                         onLogStructuredMealDishes = viewModel::logStructuredMealDishes,
                         onLogCoffeeDrink = viewModel::logCoffeeDrink,
@@ -449,7 +459,10 @@ fun YakitateNavHost(
                     val usageCountEnabled by viewModel.usageCountEnabled.collectAsState()
                     val updateStatusText by viewModel.updateStatusText.collectAsState()
                     val aiSkills by viewModel.aiSkills.collectAsState()
-                    val activeSkillId by viewModel.activeSkillId.collectAsState()
+                    val activeSkillIds by viewModel.activeSkillIds.collectAsState()
+                    val pluginCatalog by viewModel.pluginCatalog.collectAsState()
+                    val pluginListBusy by viewModel.pluginListBusy.collectAsState()
+                    val pendingPluginImport by viewModel.pendingPluginImport.collectAsState()
                     val externalAiUrl by viewModel.externalAiUrl.collectAsState()
                     val hcAvailability by viewModel.hcAvailability.collectAsState()
                     val hcConnected by viewModel.hcConnected.collectAsState()
@@ -488,12 +501,21 @@ fun YakitateNavHost(
                         onSyncHealthConnect = { viewModel.syncHealthConnect(showBanner = true) },
                         onToggleHcWriteEnabled = viewModel::setHcWriteEnabled,
                         onToggleEatBackExerciseKcal = viewModel::setEatBackExerciseKcal,
-                        aiSkills = aiSkills,
-                        activeSkillId = activeSkillId,
+                        plugins = PluginsUi(
+                            installed = aiSkills,
+                            activeIds = activeSkillIds,
+                            catalog = pluginCatalog,
+                            checkingForNew = pluginListBusy,
+                            pendingImport = pendingPluginImport,
+                            onImportMarkdown = viewModel::importAiSkillMarkdown,
+                            onConfirmImport = viewModel::confirmPluginImport,
+                            onCancelImport = viewModel::cancelPluginImport,
+                            onInstall = viewModel::installPlugin,
+                            onSetActive = viewModel::setSkillActive,
+                            onDelete = viewModel::deleteAiSkill,
+                            onCheckForNew = viewModel::checkForNewPlugins
+                        ),
                         externalAiUrl = externalAiUrl,
-                        onImportAiSkillMarkdown = viewModel::importAiSkillMarkdown,
-                        onSelectActiveSkill = viewModel::selectActiveSkill,
-                        onDeleteAiSkill = viewModel::deleteAiSkill,
                         onSaveExternalAiUrl = viewModel::saveExternalAiUrl,
                         onSelectLanguage = viewModel::setAppLanguage,
                         onSelectTimeFormat = viewModel::setTimeFormat,
@@ -505,7 +527,7 @@ fun YakitateNavHost(
                         onImportBundleUri = viewModel::importOfflineBundle,
                         onImportBitePalCsvUris = viewModel::importBitePalCsvs,
                         onExportCsvUri = { uri -> viewModel.exportCsvToUri(context, uri) },
-                        onExportJsonBackupUri = { uri -> viewModel.exportJsonBackupToUri(context, uri) },
+                        onExportJsonBackupUri = { uri, includePlugins -> viewModel.exportJsonBackupToUri(context, uri, includePlugins) },
                         onRestoreJsonBackupUri = { uri -> viewModel.restoreJsonBackupFromUri(context, uri) },
                         onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
                         onDownloadUpdate = { info ->

@@ -312,6 +312,7 @@ fun MacroChipRow(
     fiber: Double? = null,
     modifier: Modifier = Modifier
 ) {
+    if (LocalWellness.current.hideNumbers) return
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

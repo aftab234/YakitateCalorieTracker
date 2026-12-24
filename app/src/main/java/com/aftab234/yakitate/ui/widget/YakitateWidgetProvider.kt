@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
+import com.aftab234.yakitate.domain.wellness.WellnessSettings
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.WaterLogEntity
@@ -123,12 +125,17 @@ class YakitateWidgetProvider : AppWidgetProvider() {
                 0
             }
 
-            val headlineText = if (isIt) {
+            val hideNumbers = WellnessSettings.load(prefs).hideNumbers
+            val headlineText = if (hideNumbers) {
+                "Yakitate"
+            } else if (isIt) {
                 if (totalKcal <= effectiveTarget) "$remaining kcal rimaste" else "+${totalKcal - effectiveTarget} kcal oltre"
             } else {
                 if (totalKcal <= effectiveTarget) "$remaining kcal left" else "+${totalKcal - effectiveTarget} kcal over"
             }
-            val subText = if (isIt) {
+            val subText = if (hideNumbers) {
+                if (isIt) "Acqua ${waterMl}/${goal.waterTargetMl}ml" else "Water ${waterMl}/${goal.waterTargetMl}ml"
+            } else if (isIt) {
                 "Prot ${totalProtein}/${goal.proteinTarget}g • Acqua ${waterMl}/${goal.waterTargetMl}ml"
             } else {
                 "Protein ${totalProtein}/${goal.proteinTarget}g • Water ${waterMl}/${goal.waterTargetMl}ml"
@@ -175,6 +182,7 @@ class YakitateWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_kcal_headline, headlineText)
                 views.setTextViewText(R.id.widget_macro_subtitle, subText)
                 views.setProgressBar(R.id.widget_kcal_progress, 100, progressPct, false)
+                views.setViewVisibility(R.id.widget_kcal_progress, if (hideNumbers) View.GONE else View.VISIBLE)
                 views.setTextViewText(R.id.widget_btn_scan, if (isIt) "Scansiona" else "Scan")
                 views.setOnClickPendingIntent(R.id.widget_root, openAppPending)
                 views.setOnClickPendingIntent(R.id.widget_btn_water, waterPending)

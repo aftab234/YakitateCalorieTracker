@@ -2,6 +2,10 @@ package com.aftab234.yakitate.data.db
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -202,6 +206,18 @@ class CuratedAssetsTest {
         requiredDrawables.forEach { rel ->
             val file = File(resRoot, rel)
             assertTrue("Missing generated resource: $rel", file.exists() && file.length() > 100L)
+        }
+    }
+
+    @Test
+    fun builtInSugarSaturatedFatAndSodiumEstimatesAreCompleteAndPossible() {
+        val foods = Json.parseToJsonElement(resolveAsset("curated_foods.json").readText(Charsets.UTF_8)).jsonArray.map { it.jsonObject }
+        foods.forEach { f ->
+            fun num(key: String) = f[key]?.jsonPrimitive?.double ?: error("${f["name"]} has no $key")
+            val name = f["name"].toString()
+            assertTrue(name, num("sugars") in 0.0..num("carbs"))
+            assertTrue(name, num("satFat") in 0.0..num("fat"))
+            assertTrue(name, num("sodiumMg") in 0.0..40_000.0)
         }
     }
 }

@@ -4,6 +4,15 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.11.0`
+- **🧩 Plugins:** 18 optional ones in Settings, several at once with the stricter limit winning, your own limits first, plus import from file.
+- **📏 Daily limits:** a minimum or maximum for any nutrient, with progress on the Diary.
+- **❔ Unknown instead of 0:** sugars, saturated fat and sodium that were never read show as unknown, and totals as "at least".
+- **⚠️ Food warnings:** mark foods with pork, alcohol, meat or any of the 14 EU allergens (not an allergy check).
+- **🔔 Your own reminders, 🙈 hidden calories, fasting timer off, and a third calculator option.**
+
+---
+
 ## ✅ Shipped in `v1.10.7`
 - **No Google cloud backup of your diary:** Android's automatic backup no longer copies app data to your Google account; moving directly to a new phone (Android 12+) still works.
 
@@ -127,7 +136,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 ---
 
 ## ✅ Shipped in `v1.5.0`
-- **🧮 Target Calorie & Nutrient Calculator:** 100% offline **Mifflin-St Jeor + ISSN + EFSA/IOM** calculator inside **Settings → Daily Nutrition Targets** (Prefills your latest weigh-in & goal weight, applies clinical safety floors, and computes kcal, P/C/F, fiber, water, BMI & weeks to goal with zero AI guesswork).
+- **🧮 Target Calorie & Nutrient Calculator:** 100% offline **Mifflin-St Jeor + ISSN + EFSA/IOM** calculator inside **Settings → Daily Nutrition Targets** (Prefills your latest weigh-in & goal weight, applies a minimum calorie floor, and computes kcal, P/C/F, fiber, water, BMI & weeks to goal with zero AI guesswork).
 - **🍽️ Home-Page Mensa / UniBo Tray Builder:** Moved Mensa UniBo combos out of **Recipes** (`29` homemade recipes) into an interactive **Menu Completo / Ridotto Primo / Ridotto Secondo** tray builder right on the **Diary** home screen (with full `60 g` portions).
 - **♻️ Reuse Previously Eaten Foods:** *"Same as previously eaten?"* matching across **Plate AI**, **Describe AI**, and **Quick Log** for 1-tap macro/sodium reuse.
 - **✨ Missing Major Nutrient Extrapolator:** Opt-in **`Estimate missing`** button in Quick Log, Label Verify, Edit Log & AI Result dialogs filling blank `kcal / P / C / F / fiber / sodium` via Atwater math, curated pantry neighbors, category priors, and optional AI refine.

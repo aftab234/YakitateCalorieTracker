@@ -4,6 +4,32 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.11.0` — Plugins, Daily Limits, Food Warnings & Honest Unknowns
+- **🧩 Plugins (`Settings → Plugins`, `PluginCatalog`, `SkillStack`):** 18 ready-made plugins, all off until you install them: less added sugar and saturated fat, lower salt, more fibre and water, caffeine under 200 mg, Ramadan meals, iron-rich foods, gluten-free label check, less lactose, vegan, vegetarian, halal, calcium and vitamin D foods, protein after 65, small meals with protein, Mediterranean-style, more water, fewer decisions, and the Bologna university canteen.
+  - **Several at once:** turn on as many as you like. When two disagree, the stricter limit counts; a minimum above a maximum is shown as a conflict.
+  - **Your own rules win:** limits you set yourself come before any plugin's, and the app tells you when a plugin is stricter than yours.
+  - **See before you install:** a plugin's limits, foods to avoid, reminders, notes and sources are shown first. Removing it takes its limits and reminders away.
+  - **Import from file** adds your own private `SKILL.md`. Plugins are text only and can't run code.
+  - **Check for new plugins** downloads the whole list, only when you tap it, so the request never shows which plugin interests you.
+  - The AI skill you already had stays on after the update.
+- **📏 Daily limits (`PlanLimits`):** set a minimum or maximum for any nutrient (`2000`, `90-100`, `10%` of calories, `1.0/kg`). A card on the Diary shows how the day is going.
+- **❔ Unknown instead of 0 (`NutrientKnowledge`):** a food whose sugars, saturated fat or sodium were never read no longer counts as 0. Totals show "≥" when some entries don't say, and you can add the missing amount in Edit Log. Entries saved before this version have no record of which zeros were real, so theirs show as unknown.
+  - The 459 built-in foods now have **estimated** sugars, saturated fat and sodium.
+- **⚠️ Food warnings (`FoodFlags`):** choose what you avoid (pork, alcohol, meat or any of the 14 EU allergens) and foods that contain it are marked in the Diary, pantry, scans, AI results, planner and tray builder. It uses the pack's data from Open Food Facts when there is some, otherwise a guess from the name marked "likely". You can correct each food. **This is not an allergy check: no warning doesn't mean a food is safe.**
+- **🔔 Your own reminders:** any text, time and weekdays. Notification text is now hidden on the lock screen when your phone hides private content.
+- **🙈 Hide calories and macros** and **turn off the fasting timer** (`Settings → What to show`). Numbers stay visible in Insights, in Settings and where you check an AI estimate or a label.
+- **🤖 Include my day:** an optional checkbox in AI Skills sends today's totals, your limits and the foods you avoid along with your question to your own AI provider. Off by default.
+- **🧮 Target calculator:** a third option if you'd rather not choose male or female (halfway between the two formulas).
+- **💾 JSON backup:** now includes your limits, foods to avoid, reminders and corrected food tags. It asks before including plugins, since they can hold private details.
+- **Fixes:**
+  - The half-way check averaged a real sugar, saturated fat or sodium value with an unknown 0, halving it.
+  - Recipes dropped sugars, saturated fat and sodium; reused foods dropped sugars and saturated fat.
+  - Tray presets stored vitamins and caffeine per 100 g instead of for the portion.
+  - Applying estimates in Edit Log didn't scale vitamins to the new portion.
+- **Tests:** limits, stacking, unknown amounts, food warnings, all 18 plugin files, reminders and backups.
+
+---
+
 ## `v1.10.7` — No Google Cloud Backup of Your Diary
 - **Your data no longer goes into Android's Google cloud backup (`data_extraction_rules.xml`, `backup_rules.xml`):** Android's automatic backup was left on with nothing excluded. If Google backup was on for the phone, your diary, weight, imported AI skills and settings could be copied to a private backup in your own Google account, which the README's "100% locally on-device" didn't mention. Every storage area is now excluded.
   - **New phone:** moving directly from the old phone still copies your data on Android 12 or later (AI API keys are locked to the old phone, so enter them again). Otherwise use **Settings → Export Full Backup (.json)** and **Restore Full Backup**. That file covers meals, water, weight, workouts, goals, pantry foods and recipes, but not meal presets, fasting history, AI skills or API keys.

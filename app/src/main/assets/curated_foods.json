@@ -8,7 +8,10 @@
     "fat": 1.2,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 0.3,
+    "sodiumMg": 60.0
   },
   {
     "name": "Petto di pollo (grigliato)",
@@ -19,7 +22,10 @@
     "fat": 3.6,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 1.0,
+    "sodiumMg": 74.0
   },
   {
     "name": "Fesa di tacchino",
@@ -30,7 +36,10 @@
     "fat": 0.7,
     "fiber": 0.0,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 0.0,
+    "satFat": 0.2,
+    "sodiumMg": 60.0
   },
   {
     "name": "Manzo magro (fettina)",
@@ -41,7 +50,10 @@
     "fat": 5.9,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 2.4,
+    "sodiumMg": 60.0
   },
   {
     "name": "Macinato di manzo magro (5% grassi)",
@@ -52,7 +64,10 @@
     "fat": 5.0,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 2.2,
+    "sodiumMg": 66.0
   },
   {
     "name": "Bresaola della Valtellina",
@@ -63,7 +78,10 @@
     "fat": 2.6,
     "fiber": 0.0,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 0.0,
+    "satFat": 0.9,
+    "sodiumMg": 1600.0
   },
   {
     "name": "Prosciutto crudo sgrassato",
@@ -74,7 +92,10 @@
     "fat": 9.0,
     "fiber": 0.0,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 0.0,
+    "satFat": 3.0,
+    "sodiumMg": 2200.0
   },
   {
     "name": "Prosciutto cotto magro",
@@ -85,7 +106,10 @@
     "fat": 5.4,
     "fiber": 0.0,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 0.8,
+    "satFat": 1.9,
+    "sodiumMg": 750.0
   },
   {
     "name": "Uova intere di gallina",
@@ -96,7 +120,10 @@
     "fat": 9.5,
     "fiber": 0.0,
     "servingG": 60,
-    "servingLabel": "1 uovo (60 g)"
+    "servingLabel": "1 uovo (60 g)",
+    "sugars": 0.4,
+    "satFat": 3.1,
+    "sodiumMg": 142.0
   },
   {
     "name": "Albume d'uovo",
@@ -107,7 +134,10 @@
     "fat": 0.2,
     "fiber": 0.0,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 0.7,
+    "satFat": 0.0,
+    "sodiumMg": 166.0
   },
   {
     "name": "Salmone fresco",
@@ -118,7 +148,10 @@
     "fat": 13.4,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 3.1,
+    "sodiumMg": 59.0
   },
   {
     "name": "Tonno al naturale (sgocciolato)",
@@ -129,7 +162,10 @@
     "fat": 0.6,
     "fiber": 0.0,
     "servingG": 56,
-    "servingLabel": "1 lattina (56 g)"
+    "servingLabel": "1 lattina (56 g)",
+    "sugars": 0.0,
+    "satFat": 0.2,
+    "sodiumMg": 300.0
   },
   {
     "name": "Tonno all'olio d'oliva (sgocciolato)",
@@ -140,7 +176,10 @@
     "fat": 10.8,
     "fiber": 0.0,
     "servingG": 52,
-    "servingLabel": "1 lattina (52 g)"
+    "servingLabel": "1 lattina (52 g)",
+    "sugars": 0.0,
+    "satFat": 1.7,
+    "sodiumMg": 350.0
   },
   {
     "name": "Merluzzo / Nasello",
@@ -151,7 +190,10 @@
     "fat": 0.7,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 0.1,
+    "sodiumMg": 70.0
   },
   {
     "name": "Orata fresca",
@@ -162,7 +204,10 @@
     "fat": 4.2,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 1.0,
+    "sodiumMg": 70.0
   },
   {
     "name": "Gamberi sgusciati",
@@ -173,7 +218,10 @@
     "fat": 0.5,
     "fiber": 0.0,
     "servingG": 120,
-    "servingLabel": "120 g"
+    "servingLabel": "120 g",
+    "sugars": 0.0,
+    "satFat": 0.1,
+    "sodiumMg": 150.0
   },
   {
     "name": "Pasta di semola di grano duro (cruda)",
@@ -184,7 +232,10 @@
     "fat": 1.5,
     "fiber": 2.9,
     "servingG": 80,
-    "servingLabel": "80 g"
+    "servingLabel": "80 g",
+    "sugars": 2.7,
+    "satFat": 0.3,
+    "sodiumMg": 6.0
   },
   {
     "name": "Pasta di semola (cotta)",
@@ -195,7 +246,10 @@
     "fat": 0.6,
     "fiber": 1.1,
     "servingG": 200,
-    "servingLabel": "200 g"
+    "servingLabel": "200 g",
+    "sugars": 0.6,
+    "satFat": 0.1,
+    "sodiumMg": 130.0
   },
   {
     "name": "Pasta integrale (cruda)",
@@ -206,7 +260,10 @@
     "fat": 2.5,
     "fiber": 7.5,
     "servingG": 80,
-    "servingLabel": "80 g"
+    "servingLabel": "80 g",
+    "sugars": 3.0,
+    "satFat": 0.5,
+    "sodiumMg": 8.0
   },
   {
     "name": "Riso Basmati (crudo)",
@@ -217,7 +274,10 @@
     "fat": 0.8,
     "fiber": 1.2,
     "servingG": 80,
-    "servingLabel": "80 g"
+    "servingLabel": "80 g",
+    "sugars": 0.1,
+    "satFat": 0.2,
+    "sodiumMg": 5.0
   },
   {
     "name": "Riso Basmati (cotto)",
@@ -228,7 +288,10 @@
     "fat": 0.3,
     "fiber": 0.4,
     "servingG": 220,
-    "servingLabel": "220 g"
+    "servingLabel": "220 g",
+    "sugars": 0.1,
+    "satFat": 0.1,
+    "sodiumMg": 1.0
   },
   {
     "name": "Riso Arborio / Carnaroli (crudo)",
@@ -239,7 +302,10 @@
     "fat": 0.5,
     "fiber": 1.0,
     "servingG": 80,
-    "servingLabel": "80 g"
+    "servingLabel": "80 g",
+    "sugars": 0.2,
+    "satFat": 0.1,
+    "sodiumMg": 5.0
   },
   {
     "name": "Pane comune (tipo 0)",
@@ -250,7 +316,10 @@
     "fat": 1.0,
     "fiber": 2.7,
     "servingG": 50,
-    "servingLabel": "1 fetta (50 g)"
+    "servingLabel": "1 fetta (50 g)",
+    "sugars": 2.0,
+    "satFat": 0.2,
+    "sodiumMg": 500.0
   },
   {
     "name": "Pane integrale",
@@ -261,7 +330,10 @@
     "fat": 2.1,
     "fiber": 6.5,
     "servingG": 50,
-    "servingLabel": "1 fetta (50 g)"
+    "servingLabel": "1 fetta (50 g)",
+    "sugars": 2.5,
+    "satFat": 0.4,
+    "sodiumMg": 480.0
   },
   {
     "name": "Fette biscottate classiche",
@@ -272,7 +344,10 @@
     "fat": 6.5,
     "fiber": 4.2,
     "servingG": 30,
-    "servingLabel": "4 fette (30 g)"
+    "servingLabel": "4 fette (30 g)",
+    "sugars": 6.0,
+    "satFat": 1.2,
+    "sodiumMg": 450.0
   },
   {
     "name": "Fiocchi d'avena",
@@ -283,7 +358,10 @@
     "fat": 6.5,
     "fiber": 10.1,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 1.0,
+    "satFat": 1.2,
+    "sodiumMg": 2.0
   },
   {
     "name": "Patate (crude)",
@@ -294,7 +372,10 @@
     "fat": 0.1,
     "fiber": 2.2,
     "servingG": 200,
-    "servingLabel": "200 g"
+    "servingLabel": "200 g",
+    "sugars": 0.8,
+    "satFat": 0.0,
+    "sodiumMg": 6.0
   },
   {
     "name": "Patate dolci (crude)",
@@ -305,7 +386,10 @@
     "fat": 0.1,
     "fiber": 3.0,
     "servingG": 200,
-    "servingLabel": "200 g"
+    "servingLabel": "200 g",
+    "sugars": 4.2,
+    "satFat": 0.0,
+    "sodiumMg": 55.0
   },
   {
     "name": "Olio extravergine d'oliva",
@@ -316,7 +400,10 @@
     "fat": 100.0,
     "fiber": 0.0,
     "servingG": 10,
-    "servingLabel": "1 cucchiaio (10 g)"
+    "servingLabel": "1 cucchiaio (10 g)",
+    "sugars": 0.0,
+    "satFat": 14.0,
+    "sodiumMg": 2.0
   },
   {
     "name": "Burro",
@@ -327,7 +414,10 @@
     "fat": 81.1,
     "fiber": 0.0,
     "servingG": 10,
-    "servingLabel": "10 g"
+    "servingLabel": "10 g",
+    "sugars": 0.1,
+    "satFat": 51.0,
+    "sodiumMg": 11.0
   },
   {
     "name": "Mozzarella fiordilatte",
@@ -338,7 +428,10 @@
     "fat": 19.5,
     "fiber": 0.0,
     "servingG": 125,
-    "servingLabel": "1 mozzarella (125 g)"
+    "servingLabel": "1 mozzarella (125 g)",
+    "sugars": 0.7,
+    "satFat": 13.2,
+    "sodiumMg": 350.0
   },
   {
     "name": "Mozzarella light",
@@ -349,7 +442,10 @@
     "fat": 9.0,
     "fiber": 0.0,
     "servingG": 125,
-    "servingLabel": "125 g"
+    "servingLabel": "125 g",
+    "sugars": 1.0,
+    "satFat": 6.0,
+    "sodiumMg": 350.0
   },
   {
     "name": "Parmigiano Reggiano DOP",
@@ -360,7 +456,10 @@
     "fat": 29.7,
     "fiber": 0.0,
     "servingG": 20,
-    "servingLabel": "20 g"
+    "servingLabel": "20 g",
+    "sugars": 0.0,
+    "satFat": 19.6,
+    "sodiumMg": 620.0
   },
   {
     "name": "Ricotta vaccina",
@@ -371,7 +470,10 @@
     "fat": 10.9,
     "fiber": 0.0,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 3.3,
+    "satFat": 7.0,
+    "sodiumMg": 85.0
   },
   {
     "name": "Fiocchi di latte",
@@ -382,7 +484,10 @@
     "fat": 4.3,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 2.7,
+    "satFat": 2.7,
+    "sodiumMg": 350.0
   },
   {
     "name": "Yogurt greco 0% grassi",
@@ -393,7 +498,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 vasetto (150 g)"
+    "servingLabel": "1 vasetto (150 g)",
+    "sugars": 3.2,
+    "satFat": 0.0,
+    "sodiumMg": 36.0
   },
   {
     "name": "Yogurt greco 5% grassi",
@@ -404,7 +512,10 @@
     "fat": 5.0,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 vasetto (150 g)"
+    "servingLabel": "1 vasetto (150 g)",
+    "sugars": 3.0,
+    "satFat": 3.4,
+    "sodiumMg": 35.0
   },
   {
     "name": "Skyr naturale",
@@ -415,7 +526,10 @@
     "fat": 0.2,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 3.5,
+    "satFat": 0.1,
+    "sodiumMg": 45.0
   },
   {
     "name": "Latte parzialmente scremato",
@@ -426,7 +540,10 @@
     "fat": 1.6,
     "fiber": 0.0,
     "servingG": 200,
-    "servingLabel": "1 tazza (200 ml)"
+    "servingLabel": "1 tazza (200 ml)",
+    "sugars": 4.9,
+    "satFat": 1.0,
+    "sodiumMg": 47.0
   },
   {
     "name": "Latte intero",
@@ -437,7 +554,10 @@
     "fat": 3.6,
     "fiber": 0.0,
     "servingG": 200,
-    "servingLabel": "200 ml"
+    "servingLabel": "200 ml",
+    "sugars": 4.8,
+    "satFat": 2.3,
+    "sodiumMg": 43.0
   },
   {
     "name": "Bevanda di soia senza zuccheri",
@@ -448,7 +568,10 @@
     "fat": 1.8,
     "fiber": 0.5,
     "servingG": 200,
-    "servingLabel": "200 ml"
+    "servingLabel": "200 ml",
+    "sugars": 0.2,
+    "satFat": 0.3,
+    "sodiumMg": 35.0
   },
   {
     "name": "Tofu naturale",
@@ -459,7 +582,10 @@
     "fat": 6.5,
     "fiber": 1.0,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 0.6,
+    "satFat": 0.9,
+    "sodiumMg": 10.0
   },
   {
     "name": "Lenticchie secche",
@@ -470,7 +596,10 @@
     "fat": 1.1,
     "fiber": 10.7,
     "servingG": 70,
-    "servingLabel": "70 g"
+    "servingLabel": "70 g",
+    "sugars": 2.0,
+    "satFat": 0.2,
+    "sodiumMg": 6.0
   },
   {
     "name": "Lenticchie in scatola (sgocciolate)",
@@ -481,7 +610,10 @@
     "fat": 0.4,
     "fiber": 5.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.8,
+    "satFat": 0.1,
+    "sodiumMg": 230.0
   },
   {
     "name": "Ceci in scatola (sgocciolati)",
@@ -492,7 +624,10 @@
     "fat": 2.1,
     "fiber": 5.5,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 1.0,
+    "satFat": 0.3,
+    "sodiumMg": 240.0
   },
   {
     "name": "Fagioli borlotti (sgocciolati)",
@@ -503,7 +638,10 @@
     "fat": 0.6,
     "fiber": 6.5,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.6,
+    "satFat": 0.1,
+    "sodiumMg": 240.0
   },
   {
     "name": "Banana",
@@ -514,7 +652,10 @@
     "fat": 0.3,
     "fiber": 2.6,
     "servingG": 120,
-    "servingLabel": "1 banana (120 g)"
+    "servingLabel": "1 banana (120 g)",
+    "sugars": 12.2,
+    "satFat": 0.1,
+    "sodiumMg": 1.0
   },
   {
     "name": "Mela",
@@ -525,7 +666,10 @@
     "fat": 0.2,
     "fiber": 2.4,
     "servingG": 180,
-    "servingLabel": "1 mela (180 g)"
+    "servingLabel": "1 mela (180 g)",
+    "sugars": 10.4,
+    "satFat": 0.0,
+    "sodiumMg": 1.0
   },
   {
     "name": "Arancia",
@@ -536,7 +680,10 @@
     "fat": 0.1,
     "fiber": 2.4,
     "servingG": 180,
-    "servingLabel": "1 arancia (180 g)"
+    "servingLabel": "1 arancia (180 g)",
+    "sugars": 9.4,
+    "satFat": 0.0,
+    "sodiumMg": 0.0
   },
   {
     "name": "Fragole",
@@ -547,7 +694,10 @@
     "fat": 0.3,
     "fiber": 2.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 4.9,
+    "satFat": 0.0,
+    "sodiumMg": 1.0
   },
   {
     "name": "Mirtilli",
@@ -558,7 +708,10 @@
     "fat": 0.3,
     "fiber": 2.4,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 10.0,
+    "satFat": 0.0,
+    "sodiumMg": 1.0
   },
   {
     "name": "Avocado",
@@ -569,7 +722,10 @@
     "fat": 14.7,
     "fiber": 6.7,
     "servingG": 80,
-    "servingLabel": "1/2 avocado (80 g)"
+    "servingLabel": "1/2 avocado (80 g)",
+    "sugars": 0.7,
+    "satFat": 2.1,
+    "sodiumMg": 7.0
   },
   {
     "name": "Broccoli (crudi)",
@@ -580,7 +736,10 @@
     "fat": 0.4,
     "fiber": 2.6,
     "servingG": 200,
-    "servingLabel": "200 g"
+    "servingLabel": "200 g",
+    "sugars": 1.7,
+    "satFat": 0.1,
+    "sodiumMg": 33.0
   },
   {
     "name": "Zucchine",
@@ -591,7 +750,10 @@
     "fat": 0.3,
     "fiber": 1.0,
     "servingG": 200,
-    "servingLabel": "200 g"
+    "servingLabel": "200 g",
+    "sugars": 2.5,
+    "satFat": 0.1,
+    "sodiumMg": 8.0
   },
   {
     "name": "Spinaci freschi",
@@ -602,7 +764,10 @@
     "fat": 0.4,
     "fiber": 2.2,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.4,
+    "satFat": 0.1,
+    "sodiumMg": 79.0
   },
   {
     "name": "Pomodori",
@@ -613,7 +778,10 @@
     "fat": 0.2,
     "fiber": 1.2,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 2.6,
+    "satFat": 0.0,
+    "sodiumMg": 5.0
   },
   {
     "name": "Passata di pomodoro",
@@ -624,7 +792,10 @@
     "fat": 0.2,
     "fiber": 1.5,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 4.0,
+    "satFat": 0.0,
+    "sodiumMg": 150.0
   },
   {
     "name": "Insalata mista / Lattuga",
@@ -635,7 +806,10 @@
     "fat": 0.2,
     "fiber": 1.3,
     "servingG": 80,
-    "servingLabel": "80 g"
+    "servingLabel": "80 g",
+    "sugars": 0.8,
+    "satFat": 0.0,
+    "sodiumMg": 28.0
   },
   {
     "name": "Carote",
@@ -646,7 +820,10 @@
     "fat": 0.2,
     "fiber": 2.8,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 4.7,
+    "satFat": 0.0,
+    "sodiumMg": 69.0
   },
   {
     "name": "Peperoni",
@@ -657,7 +834,10 @@
     "fat": 0.2,
     "fiber": 2.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 4.2,
+    "satFat": 0.0,
+    "sodiumMg": 4.0
   },
   {
     "name": "Funghi champignon",
@@ -668,7 +848,10 @@
     "fat": 0.3,
     "fiber": 1.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 2.0,
+    "satFat": 0.1,
+    "sodiumMg": 5.0
   },
   {
     "name": "Mandorle sgusciate",
@@ -679,7 +862,10 @@
     "fat": 49.9,
     "fiber": 12.5,
     "servingG": 20,
-    "servingLabel": "20 g"
+    "servingLabel": "20 g",
+    "sugars": 4.4,
+    "satFat": 3.8,
+    "sodiumMg": 1.0
   },
   {
     "name": "Noci sgusciate",
@@ -690,7 +876,10 @@
     "fat": 65.2,
     "fiber": 6.7,
     "servingG": 20,
-    "servingLabel": "20 g"
+    "servingLabel": "20 g",
+    "sugars": 2.6,
+    "satFat": 6.1,
+    "sodiumMg": 2.0
   },
   {
     "name": "Burro di arachidi 100%",
@@ -701,7 +890,10 @@
     "fat": 50.0,
     "fiber": 8.0,
     "servingG": 20,
-    "servingLabel": "1 cucchiaio (20 g)"
+    "servingLabel": "1 cucchiaio (20 g)",
+    "sugars": 5.0,
+    "satFat": 8.0,
+    "sodiumMg": 10.0
   },
   {
     "name": "Cioccolato fondente 85%",
@@ -712,7 +904,10 @@
     "fat": 48.0,
     "fiber": 11.0,
     "servingG": 20,
-    "servingLabel": "20 g"
+    "servingLabel": "20 g",
+    "sugars": 14.0,
+    "satFat": 30.0,
+    "sodiumMg": 20.0
   },
   {
     "name": "Miele",
@@ -723,7 +918,10 @@
     "fat": 0.0,
     "fiber": 0.2,
     "servingG": 15,
-    "servingLabel": "1 cucchiaio (15 g)"
+    "servingLabel": "1 cucchiaio (15 g)",
+    "sugars": 82.1,
+    "satFat": 0.0,
+    "sodiumMg": 4.0
   },
   {
     "name": "Marmellata / Confettura",
@@ -734,7 +932,10 @@
     "fat": 0.1,
     "fiber": 1.0,
     "servingG": 20,
-    "servingLabel": "20 g"
+    "servingLabel": "20 g",
+    "sugars": 52.0,
+    "satFat": 0.0,
+    "sodiumMg": 30.0
   },
   {
     "name": "Proteine Whey Isolate",
@@ -745,7 +946,10 @@
     "fat": 1.5,
     "fiber": 0.0,
     "servingG": 30,
-    "servingLabel": "1 misurino (30 g)"
+    "servingLabel": "1 misurino (30 g)",
+    "sugars": 2.0,
+    "satFat": 0.7,
+    "sodiumMg": 250.0
   },
   {
     "name": "Cappuccino (bar)",
@@ -756,7 +960,10 @@
     "fat": 2.3,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 tazza (150 ml)"
+    "servingLabel": "1 tazza (150 ml)",
+    "sugars": 4.0,
+    "satFat": 1.4,
+    "sodiumMg": 38.0
   },
   {
     "name": "Caffè espresso (senza zucchero)",
@@ -767,7 +974,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 30,
-    "servingLabel": "1 tazzina (30 ml)"
+    "servingLabel": "1 tazzina (30 ml)",
+    "sugars": 0.0,
+    "satFat": 0.0,
+    "sodiumMg": 10.0
   },
   {
     "name": "Cornetto / Brioche Vuota",
@@ -778,7 +988,10 @@
     "fat": 20.0,
     "fiber": 2.0,
     "servingG": 60,
-    "servingLabel": "1 cornetto / brioche (60 g)"
+    "servingLabel": "1 cornetto / brioche (60 g)",
+    "sugars": 10.0,
+    "satFat": 11.0,
+    "sodiumMg": 380.0
   },
   {
     "name": "Pizza Margherita (media pizzeria)",
@@ -789,7 +1002,10 @@
     "fat": 8.5,
     "fiber": 2.0,
     "servingG": 320,
-    "servingLabel": "1 pizza (320 g)"
+    "servingLabel": "1 pizza (320 g)",
+    "sugars": 3.0,
+    "satFat": 3.9,
+    "sodiumMg": 500.0
   },
   {
     "name": "Focaccia genovese",
@@ -800,7 +1016,10 @@
     "fat": 10.2,
     "fiber": 2.0,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 1.8,
+    "satFat": 1.6,
+    "sodiumMg": 700.0
   },
   {
     "name": "Piadina romagnola classica",
@@ -811,7 +1030,10 @@
     "fat": 10.8,
     "fiber": 2.4,
     "servingG": 120,
-    "servingLabel": "1 piadina (120 g)"
+    "servingLabel": "1 piadina (120 g)",
+    "sugars": 1.5,
+    "satFat": 4.5,
+    "sodiumMg": 650.0
   },
   {
     "name": "Pesto alla genovese",
@@ -822,7 +1044,10 @@
     "fat": 44.0,
     "fiber": 2.0,
     "servingG": 30,
-    "servingLabel": "30 g"
+    "servingLabel": "30 g",
+    "sugars": 2.5,
+    "satFat": 6.5,
+    "sodiumMg": 1000.0
   },
   {
     "name": "Roti / Chapati (whole wheat atta)",
@@ -833,7 +1058,10 @@
     "fat": 2.5,
     "fiber": 6.0,
     "servingG": 40,
-    "servingLabel": "1 roti (40 g)"
+    "servingLabel": "1 roti (40 g)",
+    "sugars": 1.5,
+    "satFat": 0.5,
+    "sodiumMg": 200.0
   },
   {
     "name": "Plain Paratha",
@@ -844,7 +1072,10 @@
     "fat": 12.5,
     "fiber": 4.5,
     "servingG": 70,
-    "servingLabel": "1 paratha (70 g)"
+    "servingLabel": "1 paratha (70 g)",
+    "sugars": 1.5,
+    "satFat": 4.5,
+    "sodiumMg": 400.0
   },
   {
     "name": "Aloo Paratha",
@@ -855,7 +1086,10 @@
     "fat": 8.5,
     "fiber": 3.5,
     "servingG": 120,
-    "servingLabel": "1 paratha (120 g)"
+    "servingLabel": "1 paratha (120 g)",
+    "sugars": 1.6,
+    "satFat": 2.8,
+    "sodiumMg": 400.0
   },
   {
     "name": "Plain Naan",
@@ -866,7 +1100,10 @@
     "fat": 5.7,
     "fiber": 2.2,
     "servingG": 90,
-    "servingLabel": "1 naan (90 g)"
+    "servingLabel": "1 naan (90 g)",
+    "sugars": 3.4,
+    "satFat": 1.0,
+    "sodiumMg": 465.0
   },
   {
     "name": "Butter Naan",
@@ -877,7 +1114,10 @@
     "fat": 12.0,
     "fiber": 2.0,
     "servingG": 95,
-    "servingLabel": "1 naan (95 g)"
+    "servingLabel": "1 naan (95 g)",
+    "sugars": 3.2,
+    "satFat": 6.0,
+    "sodiumMg": 480.0
   },
   {
     "name": "Whole Wheat Atta (dry)",
@@ -888,7 +1128,10 @@
     "fat": 1.8,
     "fiber": 11.0,
     "servingG": 60,
-    "servingLabel": "60 g"
+    "servingLabel": "60 g",
+    "sugars": 0.4,
+    "satFat": 0.3,
+    "sodiumMg": 2.0
   },
   {
     "name": "Poha (cooked flattened rice)",
@@ -899,7 +1142,10 @@
     "fat": 3.0,
     "fiber": 1.5,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 1.2,
+    "satFat": 0.5,
+    "sodiumMg": 280.0
   },
   {
     "name": "Upma (semolina cooked)",
@@ -910,7 +1156,10 @@
     "fat": 4.5,
     "fiber": 1.8,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 1.2,
+    "satFat": 1.0,
+    "sodiumMg": 300.0
   },
   {
     "name": "Idli (steamed rice-lentil cake)",
@@ -921,7 +1170,10 @@
     "fat": 0.6,
     "fiber": 1.4,
     "servingG": 40,
-    "servingLabel": "1 idli (40 g)"
+    "servingLabel": "1 idli (40 g)",
+    "sugars": 0.4,
+    "satFat": 0.1,
+    "sodiumMg": 250.0
   },
   {
     "name": "Plain Dosa",
@@ -932,7 +1184,10 @@
     "fat": 3.7,
     "fiber": 1.2,
     "servingG": 80,
-    "servingLabel": "1 dosa (80 g)"
+    "servingLabel": "1 dosa (80 g)",
+    "sugars": 0.5,
+    "satFat": 0.7,
+    "sodiumMg": 300.0
   },
   {
     "name": "Masala Dosa",
@@ -943,7 +1198,10 @@
     "fat": 6.8,
     "fiber": 2.1,
     "servingG": 180,
-    "servingLabel": "1 dosa (180 g)"
+    "servingLabel": "1 dosa (180 g)",
+    "sugars": 1.2,
+    "satFat": 1.5,
+    "sodiumMg": 350.0
   },
   {
     "name": "Sambar (lentil vegetable stew)",
@@ -954,7 +1212,10 @@
     "fat": 1.8,
     "fiber": 2.4,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 2.2,
+    "satFat": 0.4,
+    "sodiumMg": 330.0
   },
   {
     "name": "Jeera Rice (cooked)",
@@ -965,7 +1226,10 @@
     "fat": 3.0,
     "fiber": 0.6,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 0.2,
+    "satFat": 1.4,
+    "sodiumMg": 220.0
   },
   {
     "name": "Veg Pulao",
@@ -976,7 +1240,10 @@
     "fat": 3.8,
     "fiber": 1.8,
     "servingG": 220,
-    "servingLabel": "1 plate (220 g)"
+    "servingLabel": "1 plate (220 g)",
+    "sugars": 1.2,
+    "satFat": 1.2,
+    "sodiumMg": 280.0
   },
   {
     "name": "Chicken Biryani",
@@ -987,7 +1254,10 @@
     "fat": 6.5,
     "fiber": 1.0,
     "servingG": 300,
-    "servingLabel": "1 plate (300 g)"
+    "servingLabel": "1 plate (300 g)",
+    "sugars": 1.3,
+    "satFat": 1.8,
+    "sodiumMg": 350.0
   },
   {
     "name": "Veg Biryani",
@@ -998,7 +1268,10 @@
     "fat": 4.6,
     "fiber": 2.0,
     "servingG": 280,
-    "servingLabel": "1 plate (280 g)"
+    "servingLabel": "1 plate (280 g)",
+    "sugars": 1.6,
+    "satFat": 1.3,
+    "sodiumMg": 330.0
   },
   {
     "name": "Moong Dal Khichdi",
@@ -1009,7 +1282,10 @@
     "fat": 2.5,
     "fiber": 2.2,
     "servingG": 250,
-    "servingLabel": "1 bowl (250 g)"
+    "servingLabel": "1 bowl (250 g)",
+    "sugars": 0.5,
+    "satFat": 1.2,
+    "sodiumMg": 250.0
   },
   {
     "name": "Toor Dal / Pigeon Peas (dry)",
@@ -1020,7 +1296,10 @@
     "fat": 1.5,
     "fiber": 15.0,
     "servingG": 60,
-    "servingLabel": "60 g"
+    "servingLabel": "60 g",
+    "sugars": 3.0,
+    "satFat": 0.3,
+    "sodiumMg": 17.0
   },
   {
     "name": "Yellow Moong Dal (dry)",
@@ -1031,7 +1310,10 @@
     "fat": 1.2,
     "fiber": 16.0,
     "servingG": 60,
-    "servingLabel": "60 g"
+    "servingLabel": "60 g",
+    "sugars": 3.0,
+    "satFat": 0.3,
+    "sodiumMg": 15.0
   },
   {
     "name": "Red Masoor Dal (dry)",
@@ -1042,7 +1324,10 @@
     "fat": 1.1,
     "fiber": 10.8,
     "servingG": 60,
-    "servingLabel": "60 g"
+    "servingLabel": "60 g",
+    "sugars": 2.0,
+    "satFat": 0.2,
+    "sodiumMg": 6.0
   },
   {
     "name": "Chana Dal (dry)",
@@ -1053,7 +1338,10 @@
     "fat": 5.3,
     "fiber": 12.0,
     "servingG": 60,
-    "servingLabel": "60 g"
+    "servingLabel": "60 g",
+    "sugars": 5.0,
+    "satFat": 0.6,
+    "sodiumMg": 20.0
   },
   {
     "name": "Besan / Chickpea Flour (dry)",
@@ -1064,7 +1352,10 @@
     "fat": 6.7,
     "fiber": 10.8,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 10.8,
+    "satFat": 0.7,
+    "sodiumMg": 64.0
   },
   {
     "name": "Soya Chunks / Nutrela (dry)",
@@ -1075,7 +1366,10 @@
     "fat": 0.5,
     "fiber": 13.0,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 8.0,
+    "satFat": 0.1,
+    "sodiumMg": 10.0
   },
   {
     "name": "Dal Tadka (cooked)",
@@ -1086,7 +1380,10 @@
     "fat": 3.8,
     "fiber": 3.5,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 1.2,
+    "satFat": 1.6,
+    "sodiumMg": 300.0
   },
   {
     "name": "Dal Makhani",
@@ -1097,7 +1394,10 @@
     "fat": 7.0,
     "fiber": 3.6,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 1.6,
+    "satFat": 3.8,
+    "sodiumMg": 350.0
   },
   {
     "name": "Chana Masala / Chole (cooked)",
@@ -1108,7 +1408,10 @@
     "fat": 4.2,
     "fiber": 4.8,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 2.6,
+    "satFat": 0.6,
+    "sodiumMg": 350.0
   },
   {
     "name": "Rajma Masala (cooked)",
@@ -1119,7 +1422,10 @@
     "fat": 3.3,
     "fiber": 4.6,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 2.2,
+    "satFat": 0.5,
+    "sodiumMg": 330.0
   },
   {
     "name": "Roasted Chana (bhuna chana)",
@@ -1130,7 +1436,10 @@
     "fat": 5.8,
     "fiber": 12.2,
     "servingG": 30,
-    "servingLabel": "30 g"
+    "servingLabel": "30 g",
+    "sugars": 5.0,
+    "satFat": 0.7,
+    "sodiumMg": 40.0
   },
   {
     "name": "Makhana / Fox Nuts (roasted plain)",
@@ -1141,7 +1450,10 @@
     "fat": 0.1,
     "fiber": 14.5,
     "servingG": 25,
-    "servingLabel": "25 g"
+    "servingLabel": "25 g",
+    "sugars": 0.5,
+    "satFat": 0.0,
+    "sodiumMg": 10.0
   },
   {
     "name": "Paneer (fresh Indian cottage cheese)",
@@ -1152,7 +1464,10 @@
     "fat": 20.8,
     "fiber": 0.0,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 1.0,
+    "satFat": 13.0,
+    "sodiumMg": 22.0
   },
   {
     "name": "Dahi / Plain Curd (whole milk)",
@@ -1163,7 +1478,10 @@
     "fat": 3.3,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 bowl (150 g)"
+    "servingLabel": "1 bowl (150 g)",
+    "sugars": 4.7,
+    "satFat": 2.1,
+    "sodiumMg": 46.0
   },
   {
     "name": "Ghee (clarified butter)",
@@ -1174,7 +1492,10 @@
     "fat": 100.0,
     "fiber": 0.0,
     "servingG": 10,
-    "servingLabel": "1 tbsp (10 g)"
+    "servingLabel": "1 tbsp (10 g)",
+    "sugars": 0.0,
+    "satFat": 62.0,
+    "sodiumMg": 0.0
   },
   {
     "name": "Masala Chai (milk & sugar)",
@@ -1185,7 +1506,10 @@
     "fat": 2.0,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 cup (150 ml)"
+    "servingLabel": "1 cup (150 ml)",
+    "sugars": 7.5,
+    "satFat": 1.2,
+    "sodiumMg": 25.0
   },
   {
     "name": "Masala Chai (unsweetened)",
@@ -1196,7 +1520,10 @@
     "fat": 1.2,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 cup (150 ml)"
+    "servingLabel": "1 cup (150 ml)",
+    "sugars": 2.7,
+    "satFat": 0.8,
+    "sodiumMg": 25.0
   },
   {
     "name": "Sweet Lassi",
@@ -1207,7 +1534,10 @@
     "fat": 2.3,
     "fiber": 0.0,
     "servingG": 250,
-    "servingLabel": "1 glass (250 ml)"
+    "servingLabel": "1 glass (250 ml)",
+    "sugars": 11.2,
+    "satFat": 1.4,
+    "sodiumMg": 35.0
   },
   {
     "name": "Chaas / Spiced Buttermilk",
@@ -1218,7 +1548,10 @@
     "fat": 0.8,
     "fiber": 0.0,
     "servingG": 250,
-    "servingLabel": "1 glass (250 ml)"
+    "servingLabel": "1 glass (250 ml)",
+    "sugars": 2.1,
+    "satFat": 0.5,
+    "sodiumMg": 200.0
   },
   {
     "name": "Homestyle Chicken Curry",
@@ -1229,7 +1562,10 @@
     "fat": 8.0,
     "fiber": 0.8,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 1.8,
+    "satFat": 1.8,
+    "sodiumMg": 380.0
   },
   {
     "name": "Butter Chicken / Murgh Makhani",
@@ -1240,7 +1576,10 @@
     "fat": 10.8,
     "fiber": 0.9,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 3.5,
+    "satFat": 5.0,
+    "sodiumMg": 400.0
   },
   {
     "name": "Chicken Tikka (grilled boneless)",
@@ -1251,7 +1590,10 @@
     "fat": 5.5,
     "fiber": 0.4,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 1.2,
+    "satFat": 1.5,
+    "sodiumMg": 420.0
   },
   {
     "name": "Tandoori Chicken (bone-in)",
@@ -1262,7 +1604,10 @@
     "fat": 7.5,
     "fiber": 0.3,
     "servingG": 180,
-    "servingLabel": "180 g"
+    "servingLabel": "180 g",
+    "sugars": 1.0,
+    "satFat": 2.0,
+    "sodiumMg": 420.0
   },
   {
     "name": "Egg Bhurji (Indian scrambled eggs)",
@@ -1273,7 +1618,10 @@
     "fat": 10.8,
     "fiber": 0.6,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 1.6,
+    "satFat": 2.9,
+    "sodiumMg": 350.0
   },
   {
     "name": "Egg Curry (homestyle)",
@@ -1284,7 +1632,10 @@
     "fat": 9.4,
     "fiber": 0.9,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 2.4,
+    "satFat": 2.2,
+    "sodiumMg": 350.0
   },
   {
     "name": "Chicken Keema (spiced mince)",
@@ -1295,7 +1646,10 @@
     "fat": 8.2,
     "fiber": 0.7,
     "servingG": 180,
-    "servingLabel": "180 g"
+    "servingLabel": "180 g",
+    "sugars": 1.6,
+    "satFat": 2.2,
+    "sodiumMg": 380.0
   },
   {
     "name": "Palak Paneer",
@@ -1306,7 +1660,10 @@
     "fat": 10.0,
     "fiber": 2.2,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 2.0,
+    "satFat": 5.6,
+    "sodiumMg": 350.0
   },
   {
     "name": "Paneer Bhurji",
@@ -1317,7 +1674,10 @@
     "fat": 16.0,
     "fiber": 0.8,
     "servingG": 180,
-    "servingLabel": "180 g"
+    "servingLabel": "180 g",
+    "sugars": 2.6,
+    "satFat": 9.0,
+    "sodiumMg": 330.0
   },
   {
     "name": "Matar Paneer",
@@ -1328,7 +1688,10 @@
     "fat": 9.5,
     "fiber": 2.0,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 3.4,
+    "satFat": 5.2,
+    "sodiumMg": 330.0
   },
   {
     "name": "Aloo Gobi (potato cauliflower)",
@@ -1339,7 +1702,10 @@
     "fat": 3.8,
     "fiber": 2.6,
     "servingG": 180,
-    "servingLabel": "180 g"
+    "servingLabel": "180 g",
+    "sugars": 2.0,
+    "satFat": 0.5,
+    "sodiumMg": 300.0
   },
   {
     "name": "Bhindi Masala (okra stir-fry)",
@@ -1350,7 +1716,10 @@
     "fat": 4.8,
     "fiber": 3.2,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 2.6,
+    "satFat": 0.6,
+    "sodiumMg": 300.0
   },
   {
     "name": "Baingan Bharta (roasted eggplant)",
@@ -1361,7 +1730,10 @@
     "fat": 4.8,
     "fiber": 3.0,
     "servingG": 180,
-    "servingLabel": "180 g"
+    "servingLabel": "180 g",
+    "sugars": 4.0,
+    "satFat": 0.7,
+    "sodiumMg": 300.0
   },
   {
     "name": "Cucumber Raita",
@@ -1372,7 +1744,10 @@
     "fat": 2.3,
     "fiber": 0.4,
     "servingG": 120,
-    "servingLabel": "120 g"
+    "servingLabel": "120 g",
+    "sugars": 3.4,
+    "satFat": 1.4,
+    "sodiumMg": 220.0
   },
   {
     "name": "Samosa (potato & peas)",
@@ -1383,7 +1758,10 @@
     "fat": 13.5,
     "fiber": 2.8,
     "servingG": 80,
-    "servingLabel": "1 samosa (80 g)"
+    "servingLabel": "1 samosa (80 g)",
+    "sugars": 1.8,
+    "satFat": 3.5,
+    "sodiumMg": 420.0
   },
   {
     "name": "Mint-Coriander Chutney",
@@ -1394,7 +1772,10 @@
     "fat": 0.6,
     "fiber": 2.8,
     "servingG": 25,
-    "servingLabel": "25 g"
+    "servingLabel": "25 g",
+    "sugars": 1.5,
+    "satFat": 0.1,
+    "sodiumMg": 500.0
   },
   {
     "name": "Coconut Chutney",
@@ -1405,7 +1786,10 @@
     "fat": 16.0,
     "fiber": 3.8,
     "servingG": 40,
-    "servingLabel": "40 g"
+    "servingLabel": "40 g",
+    "sugars": 2.8,
+    "satFat": 13.5,
+    "sodiumMg": 350.0
   },
   {
     "name": "Primo Sale (Paneer Swap)",
@@ -1416,7 +1800,10 @@
     "fat": 18.0,
     "fiber": 0.0,
     "servingG": 100,
-    "servingLabel": "100 g"
+    "servingLabel": "100 g",
+    "sugars": 1.2,
+    "satFat": 12.0,
+    "sodiumMg": 500.0
   },
   {
     "name": "Ricotta Vaccina (for Paneer Bhurji / Curry)",
@@ -1427,7 +1814,10 @@
     "fat": 10.9,
     "fiber": 0.0,
     "servingG": 125,
-    "servingLabel": "125 g"
+    "servingLabel": "125 g",
+    "sugars": 3.3,
+    "satFat": 7.0,
+    "sodiumMg": 85.0
   },
   {
     "name": "Fiocchi di Latte (High-Protein Paneer Swap)",
@@ -1438,7 +1828,10 @@
     "fat": 4.3,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 2.7,
+    "satFat": 2.7,
+    "sodiumMg": 350.0
   },
   {
     "name": "Yogurt Greco 0% (Dahi / Tikka Marinade)",
@@ -1449,7 +1842,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 3.2,
+    "satFat": 0.0,
+    "sodiumMg": 36.0
   },
   {
     "name": "Piadina Integrale (Roti / Kathi Wrap Swap)",
@@ -1460,7 +1856,10 @@
     "fat": 7.8,
     "fiber": 5.5,
     "servingG": 100,
-    "servingLabel": "1 piadina (100 g)"
+    "servingLabel": "1 piadina (100 g)",
+    "sugars": 1.8,
+    "satFat": 2.0,
+    "sodiumMg": 600.0
   },
   {
     "name": "Lenticchie Rosse Decorticate (Masoor Dal, dry)",
@@ -1471,7 +1870,10 @@
     "fat": 1.2,
     "fiber": 11.0,
     "servingG": 60,
-    "servingLabel": "60 g"
+    "servingLabel": "60 g",
+    "sugars": 2.0,
+    "satFat": 0.2,
+    "sodiumMg": 6.0
   },
   {
     "name": "Fagioli Rossi / Borlotti (Rajma Swap, drained)",
@@ -1482,7 +1884,10 @@
     "fat": 0.6,
     "fiber": 6.4,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.8,
+    "satFat": 0.1,
+    "sodiumMg": 240.0
   },
   {
     "name": "Ceci Cotti in Barattolo (Quick Chole, drained)",
@@ -1493,7 +1898,10 @@
     "fat": 2.1,
     "fiber": 5.5,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 1.0,
+    "satFat": 0.3,
+    "sodiumMg": 240.0
   },
   {
     "name": "Farina Integrale Tipo 2 (Atta Swap)",
@@ -1504,7 +1912,10 @@
     "fat": 1.9,
     "fiber": 8.5,
     "servingG": 60,
-    "servingLabel": "60 g"
+    "servingLabel": "60 g",
+    "sugars": 1.5,
+    "satFat": 0.3,
+    "sodiumMg": 3.0
   },
   {
     "name": "Latte di Cocco (Curry Coconut Milk)",
@@ -1515,7 +1926,10 @@
     "fat": 18.5,
     "fiber": 0.0,
     "servingG": 100,
-    "servingLabel": "100 ml"
+    "servingLabel": "100 ml",
+    "sugars": 2.0,
+    "satFat": 16.0,
+    "sodiumMg": 20.0
   },
   {
     "name": "Spinaci Surgelati (Quick Palak Base)",
@@ -1526,7 +1940,10 @@
     "fat": 0.5,
     "fiber": 2.5,
     "servingG": 200,
-    "servingLabel": "200 g"
+    "servingLabel": "200 g",
+    "sugars": 0.6,
+    "satFat": 0.1,
+    "sodiumMg": 90.0
   },
   {
     "name": "Polpa / Passata di Pomodoro (Masala Base)",
@@ -1537,7 +1954,10 @@
     "fat": 0.2,
     "fiber": 1.4,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 4.0,
+    "satFat": 0.0,
+    "sodiumMg": 150.0
   },
   {
     "name": "Sovracosce di Pollo Disossate (Curry / Biryani Cut)",
@@ -1548,7 +1968,10 @@
     "fat": 7.1,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "150 g"
+    "servingLabel": "150 g",
+    "sugars": 0.0,
+    "satFat": 2.0,
+    "sodiumMg": 90.0
   },
   {
     "name": "Chitou Pitha (Odia steamed rice-coconut pancake)",
@@ -1559,7 +1982,10 @@
     "fat": 2.8,
     "fiber": 1.1,
     "servingG": 90,
-    "servingLabel": "1 pitha (90 g)"
+    "servingLabel": "1 pitha (90 g)",
+    "sugars": 0.8,
+    "satFat": 2.3,
+    "sodiumMg": 180.0
   },
   {
     "name": "Saru Chakuli Pitha (thin rice-urad crepe)",
@@ -1570,7 +1996,10 @@
     "fat": 2.4,
     "fiber": 1.4,
     "servingG": 80,
-    "servingLabel": "1 chakuli (80 g)"
+    "servingLabel": "1 chakuli (80 g)",
+    "sugars": 0.5,
+    "satFat": 0.5,
+    "sodiumMg": 250.0
   },
   {
     "name": "Budha Chakuli Pitha (jaggery coconut chakuli)",
@@ -1581,7 +2010,10 @@
     "fat": 4.8,
     "fiber": 1.6,
     "servingG": 95,
-    "servingLabel": "1 chakuli (95 g)"
+    "servingLabel": "1 chakuli (95 g)",
+    "sugars": 14.0,
+    "satFat": 3.8,
+    "sodiumMg": 150.0
   },
   {
     "name": "Enduri Pitha (turmeric-leaf steamed pitha)",
@@ -1592,7 +2024,10 @@
     "fat": 4.5,
     "fiber": 1.8,
     "servingG": 100,
-    "servingLabel": "1 pitha (100 g)"
+    "servingLabel": "1 pitha (100 g)",
+    "sugars": 9.0,
+    "satFat": 3.6,
+    "sodiumMg": 120.0
   },
   {
     "name": "Manda Pitha (steamed coconut rice dumpling)",
@@ -1603,7 +2038,10 @@
     "fat": 5.1,
     "fiber": 1.9,
     "servingG": 90,
-    "servingLabel": "1 manda (90 g)"
+    "servingLabel": "1 manda (90 g)",
+    "sugars": 14.0,
+    "satFat": 4.2,
+    "sodiumMg": 90.0
   },
   {
     "name": "Arisa Pitha (crispy rice-jaggery sweet)",
@@ -1614,7 +2052,10 @@
     "fat": 10.2,
     "fiber": 1.4,
     "servingG": 60,
-    "servingLabel": "1 piece (60 g)"
+    "servingLabel": "1 piece (60 g)",
+    "sugars": 28.0,
+    "satFat": 1.6,
+    "sodiumMg": 60.0
   },
   {
     "name": "Kakara Pitha (fried suji coconut stuffed pastry)",
@@ -1625,7 +2066,10 @@
     "fat": 10.4,
     "fiber": 1.7,
     "servingG": 75,
-    "servingLabel": "1 kakara (75 g)"
+    "servingLabel": "1 kakara (75 g)",
+    "sugars": 18.0,
+    "satFat": 4.0,
+    "sodiumMg": 80.0
   },
   {
     "name": "Poda Pitha (slow-baked chhena & rice cake)",
@@ -1636,7 +2080,10 @@
     "fat": 6.2,
     "fiber": 1.5,
     "servingG": 100,
-    "servingLabel": "1 slice (100 g)"
+    "servingLabel": "1 slice (100 g)",
+    "sugars": 16.0,
+    "satFat": 3.6,
+    "sodiumMg": 110.0
   },
   {
     "name": "Odia Dalma (toor dal & roasted vegetables)",
@@ -1647,7 +2094,10 @@
     "fat": 2.1,
     "fiber": 3.4,
     "servingG": 250,
-    "servingLabel": "1 bowl (250 g)"
+    "servingLabel": "1 bowl (250 g)",
+    "sugars": 2.4,
+    "satFat": 0.6,
+    "sodiumMg": 280.0
   },
   {
     "name": "Pakhala Bhata (fermented water rice)",
@@ -1658,7 +2108,10 @@
     "fat": 0.2,
     "fiber": 0.4,
     "servingG": 300,
-    "servingLabel": "1 bowl (300 g)"
+    "servingLabel": "1 bowl (300 g)",
+    "sugars": 0.1,
+    "satFat": 0.1,
+    "sodiumMg": 150.0
   },
   {
     "name": "Dahi Pakhala (curd fermented rice)",
@@ -1669,7 +2122,10 @@
     "fat": 1.7,
     "fiber": 0.4,
     "servingG": 300,
-    "servingLabel": "1 bowl (300 g)"
+    "servingLabel": "1 bowl (300 g)",
+    "sugars": 1.6,
+    "satFat": 1.1,
+    "sodiumMg": 200.0
   },
   {
     "name": "Saga Bhaja (Odia stir-fried amaranth greens)",
@@ -1680,7 +2136,10 @@
     "fat": 3.2,
     "fiber": 3.6,
     "servingG": 120,
-    "servingLabel": "1 serving (120 g)"
+    "servingLabel": "1 serving (120 g)",
+    "sugars": 1.2,
+    "satFat": 0.5,
+    "sodiumMg": 300.0
   },
   {
     "name": "Santula (Odia tempered vegetable stew)",
@@ -1691,7 +2150,10 @@
     "fat": 1.8,
     "fiber": 2.6,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 3.0,
+    "satFat": 0.4,
+    "sodiumMg": 280.0
   },
   {
     "name": "Aloo Bharta (Odia mustard-oil mashed potato)",
@@ -1702,7 +2164,10 @@
     "fat": 3.8,
     "fiber": 2.1,
     "servingG": 120,
-    "servingLabel": "1 serving (120 g)"
+    "servingLabel": "1 serving (120 g)",
+    "sugars": 1.0,
+    "satFat": 0.5,
+    "sodiumMg": 300.0
   },
   {
     "name": "Badi Chura (crushed sun-dried urad lentil crumble)",
@@ -1713,7 +2178,10 @@
     "fat": 15.8,
     "fiber": 7.5,
     "servingG": 30,
-    "servingLabel": "2 tbsp (30 g)"
+    "servingLabel": "2 tbsp (30 g)",
+    "sugars": 2.0,
+    "satFat": 1.6,
+    "sodiumMg": 600.0
   },
   {
     "name": "Besara (mustard-paste mixed vegetables)",
@@ -1724,7 +2192,10 @@
     "fat": 6.6,
     "fiber": 2.8,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 3.0,
+    "satFat": 0.7,
+    "sodiumMg": 330.0
   },
   {
     "name": "Macha Besara (fish in Odia mustard-garlic gravy)",
@@ -1735,7 +2206,10 @@
     "fat": 8.9,
     "fiber": 1.1,
     "servingG": 180,
-    "servingLabel": "1 serving (180 g)"
+    "servingLabel": "1 serving (180 g)",
+    "sugars": 1.2,
+    "satFat": 1.3,
+    "sodiumMg": 380.0
   },
   {
     "name": "Chingudi Tarkari (Odia spiced prawn curry)",
@@ -1746,7 +2220,10 @@
     "fat": 5.4,
     "fiber": 0.9,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 1.8,
+    "satFat": 0.8,
+    "sodiumMg": 450.0
   },
   {
     "name": "Mudhi Mansa (puffed rice & Baripada mutton curry)",
@@ -1757,7 +2234,10 @@
     "fat": 7.8,
     "fiber": 1.2,
     "servingG": 250,
-    "servingLabel": "1 plate (250 g)"
+    "servingLabel": "1 plate (250 g)",
+    "sugars": 1.2,
+    "satFat": 2.6,
+    "sodiumMg": 420.0
   },
   {
     "name": "Chhena Poda (caramelized Odia baked cheese cake)",
@@ -1768,7 +2248,10 @@
     "fat": 12.6,
     "fiber": 0.2,
     "servingG": 80,
-    "servingLabel": "1 slice (80 g)"
+    "servingLabel": "1 slice (80 g)",
+    "sugars": 25.0,
+    "satFat": 7.6,
+    "sodiumMg": 120.0
   },
   {
     "name": "Rasabali (fried chhena patties in thickened milk)",
@@ -1779,7 +2262,10 @@
     "fat": 12.2,
     "fiber": 0.3,
     "servingG": 100,
-    "servingLabel": "1 piece w/ milk (100 g)"
+    "servingLabel": "1 piece w/ milk (100 g)",
+    "sugars": 24.0,
+    "satFat": 7.0,
+    "sodiumMg": 100.0
   },
   {
     "name": "Luchi (Bengali deep-fried maida flatbread)",
@@ -1790,7 +2276,10 @@
     "fat": 14.1,
     "fiber": 1.5,
     "servingG": 35,
-    "servingLabel": "1 luchi (35 g)"
+    "servingLabel": "1 luchi (35 g)",
+    "sugars": 0.8,
+    "satFat": 2.2,
+    "sodiumMg": 220.0
   },
   {
     "name": "Aloor Torkari (Bengali nigella potato curry)",
@@ -1801,7 +2290,10 @@
     "fat": 3.2,
     "fiber": 2.1,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 1.0,
+    "satFat": 0.5,
+    "sodiumMg": 280.0
   },
   {
     "name": "Beguni (crispy besan-battered eggplant fritter)",
@@ -1812,7 +2304,10 @@
     "fat": 13.4,
     "fiber": 3.2,
     "servingG": 70,
-    "servingLabel": "2 pieces (70 g)"
+    "servingLabel": "2 pieces (70 g)",
+    "sugars": 3.0,
+    "satFat": 1.8,
+    "sodiumMg": 380.0
   },
   {
     "name": "Aloo Posto (potatoes in poppy-seed paste)",
@@ -1823,7 +2318,10 @@
     "fat": 8.9,
     "fiber": 2.9,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 1.4,
+    "satFat": 1.2,
+    "sodiumMg": 280.0
   },
   {
     "name": "Shukto (Bengali bitter-melon & milk veggie stew)",
@@ -1834,7 +2332,10 @@
     "fat": 3.9,
     "fiber": 2.4,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 3.2,
+    "satFat": 1.0,
+    "sodiumMg": 260.0
   },
   {
     "name": "Cholar Dal (Bengali sweet-spiced chana dal w/ coconut)",
@@ -1845,7 +2346,10 @@
     "fat": 4.1,
     "fiber": 4.6,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 3.6,
+    "satFat": 1.8,
+    "sodiumMg": 300.0
   },
   {
     "name": "Mochar Ghonto (banana blossom stir-fry w/ coconut)",
@@ -1856,7 +2360,10 @@
     "fat": 6.6,
     "fiber": 4.2,
     "servingG": 150,
-    "servingLabel": "1 serving (150 g)"
+    "servingLabel": "1 serving (150 g)",
+    "sugars": 3.2,
+    "satFat": 2.8,
+    "sodiumMg": 290.0
   },
   {
     "name": "Dhokar Dalna (spiced chana dal cake curry)",
@@ -1867,7 +2374,10 @@
     "fat": 7.1,
     "fiber": 3.4,
     "servingG": 180,
-    "servingLabel": "1 serving (180 g)"
+    "servingLabel": "1 serving (180 g)",
+    "sugars": 2.4,
+    "satFat": 1.2,
+    "sodiumMg": 340.0
   },
   {
     "name": "Macher Jhol (light Bengali rohu fish & potato stew)",
@@ -1878,7 +2388,10 @@
     "fat": 5.1,
     "fiber": 0.9,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 1.2,
+    "satFat": 0.9,
+    "sodiumMg": 350.0
   },
   {
     "name": "Shorshe Ilish (hilsa steamed in mustard gravy)",
@@ -1889,7 +2402,10 @@
     "fat": 17.6,
     "fiber": 0.8,
     "servingG": 160,
-    "servingLabel": "1 piece w/ gravy (160 g)"
+    "servingLabel": "1 piece w/ gravy (160 g)",
+    "sugars": 0.6,
+    "satFat": 4.4,
+    "sodiumMg": 400.0
   },
   {
     "name": "Chingri Malai Curry (prawn coconut milk curry)",
@@ -1900,7 +2416,10 @@
     "fat": 10.8,
     "fiber": 0.7,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 1.8,
+    "satFat": 7.4,
+    "sodiumMg": 420.0
   },
   {
     "name": "Kosha Mangsho (slow-braised Bengali mutton curry)",
@@ -1911,7 +2430,10 @@
     "fat": 14.5,
     "fiber": 1.1,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 2.4,
+    "satFat": 4.6,
+    "sodiumMg": 420.0
   },
   {
     "name": "Dim Kosha / Dimer Dalna (Bengali spiced egg curry)",
@@ -1922,7 +2444,10 @@
     "fat": 9.8,
     "fiber": 1.2,
     "servingG": 180,
-    "servingLabel": "2 eggs w/ gravy (180 g)"
+    "servingLabel": "2 eggs w/ gravy (180 g)",
+    "sugars": 2.4,
+    "satFat": 2.2,
+    "sodiumMg": 370.0
   },
   {
     "name": "Bhuna Khichuri (Bengali roasted moong & gobindobhog khichdi)",
@@ -1933,7 +2458,10 @@
     "fat": 3.9,
     "fiber": 2.1,
     "servingG": 250,
-    "servingLabel": "1 bowl (250 g)"
+    "servingLabel": "1 bowl (250 g)",
+    "sugars": 0.8,
+    "satFat": 1.5,
+    "sodiumMg": 300.0
   },
   {
     "name": "Kolkata Egg Roll (laccha paratha wrapped omelette)",
@@ -1944,7 +2472,10 @@
     "fat": 11.4,
     "fiber": 1.8,
     "servingG": 180,
-    "servingLabel": "1 roll (180 g)"
+    "servingLabel": "1 roll (180 g)",
+    "sugars": 1.8,
+    "satFat": 3.0,
+    "sodiumMg": 430.0
   },
   {
     "name": "Jhal Muri (spicy puffed rice & mustard-oil snack)",
@@ -1955,7 +2486,10 @@
     "fat": 7.6,
     "fiber": 3.2,
     "servingG": 80,
-    "servingLabel": "1 cone (80 g)"
+    "servingLabel": "1 cone (80 g)",
+    "sugars": 2.4,
+    "satFat": 1.0,
+    "sodiumMg": 550.0
   },
   {
     "name": "Mishti Doi (caramelized Bengali sweet curd)",
@@ -1966,7 +2500,10 @@
     "fat": 5.1,
     "fiber": 0.0,
     "servingG": 100,
-    "servingLabel": "1 kulhad (100 g)"
+    "servingLabel": "1 kulhad (100 g)",
+    "sugars": 22.5,
+    "satFat": 3.2,
+    "sodiumMg": 50.0
   },
   {
     "name": "Rosogolla / Sandesh (Bengali chhena sweet)",
@@ -1977,7 +2514,10 @@
     "fat": 3.1,
     "fiber": 0.0,
     "servingG": 60,
-    "servingLabel": "1 piece (60 g)"
+    "servingLabel": "1 piece (60 g)",
+    "sugars": 35.0,
+    "satFat": 1.9,
+    "sodiumMg": 30.0
   },
   {
     "name": "Litti (whole wheat baked sattu-stuffed ball)",
@@ -1988,7 +2528,10 @@
     "fat": 7.6,
     "fiber": 5.8,
     "servingG": 110,
-    "servingLabel": "2 littis (110 g)"
+    "servingLabel": "2 littis (110 g)",
+    "sugars": 1.4,
+    "satFat": 2.2,
+    "sodiumMg": 350.0
   },
   {
     "name": "Aloo Baingan Chokha (roasted eggplant & potato mash)",
@@ -1999,7 +2542,10 @@
     "fat": 3.4,
     "fiber": 2.9,
     "servingG": 150,
-    "servingLabel": "1 bowl (150 g)"
+    "servingLabel": "1 bowl (150 g)",
+    "sugars": 2.6,
+    "satFat": 0.5,
+    "sodiumMg": 300.0
   },
   {
     "name": "Sattu Paratha (roasted Bengal-gram stuffed paratha)",
@@ -2010,7 +2556,10 @@
     "fat": 7.6,
     "fiber": 5.4,
     "servingG": 110,
-    "servingLabel": "1 paratha (110 g)"
+    "servingLabel": "1 paratha (110 g)",
+    "sugars": 1.8,
+    "satFat": 1.8,
+    "sodiumMg": 380.0
   },
   {
     "name": "Sattu Sharbat (spiced roasted chana protein drink)",
@@ -2021,7 +2570,10 @@
     "fat": 1.6,
     "fiber": 3.1,
     "servingG": 250,
-    "servingLabel": "1 glass (250 g)"
+    "servingLabel": "1 glass (250 g)",
+    "sugars": 1.2,
+    "satFat": 0.2,
+    "sodiumMg": 250.0
   },
   {
     "name": "Ghugni (spiced yellow pea / black chana curry)",
@@ -2032,7 +2584,10 @@
     "fat": 3.2,
     "fiber": 5.1,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 2.4,
+    "satFat": 0.4,
+    "sodiumMg": 330.0
   },
   {
     "name": "Dal Pitha (Bihari steamed chana-dal rice dumpling)",
@@ -2043,7 +2598,10 @@
     "fat": 1.6,
     "fiber": 3.4,
     "servingG": 140,
-    "servingLabel": "2 pithas (140 g)"
+    "servingLabel": "2 pithas (140 g)",
+    "sugars": 0.8,
+    "satFat": 0.2,
+    "sodiumMg": 250.0
   },
   {
     "name": "Chura Dahi (flattened poha rice w/ curd & jaggery)",
@@ -2054,7 +2612,10 @@
     "fat": 3.4,
     "fiber": 1.2,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 12.0,
+    "satFat": 2.0,
+    "sodiumMg": 40.0
   },
   {
     "name": "Kadhi Bari (besan dumplings in tangy yogurt gravy)",
@@ -2065,7 +2626,10 @@
     "fat": 5.9,
     "fiber": 1.4,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 2.6,
+    "satFat": 1.4,
+    "sodiumMg": 340.0
   },
   {
     "name": "Chana Dal Tadka (Bihari spiced split Bengal gram)",
@@ -2076,7 +2640,10 @@
     "fat": 3.3,
     "fiber": 4.8,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 2.2,
+    "satFat": 1.2,
+    "sodiumMg": 310.0
   },
   {
     "name": "Kala Chana Ghugni / Chana Masala (Bihari dry black chickpeas)",
@@ -2087,7 +2654,10 @@
     "fat": 3.6,
     "fiber": 6.2,
     "servingG": 160,
-    "servingLabel": "1 bowl (160 g)"
+    "servingLabel": "1 bowl (160 g)",
+    "sugars": 2.6,
+    "satFat": 0.5,
+    "sodiumMg": 330.0
   },
   {
     "name": "Champaran Mutton Handi (clay-pot mustard mutton curry)",
@@ -2098,7 +2668,10 @@
     "fat": 17.2,
     "fiber": 0.9,
     "servingG": 180,
-    "servingLabel": "1 serving (180 g)"
+    "servingLabel": "1 serving (180 g)",
+    "sugars": 1.4,
+    "satFat": 5.0,
+    "sodiumMg": 420.0
   },
   {
     "name": "Bihari Chicken Bhuna / Curry (mustard-garlic chicken)",
@@ -2109,7 +2682,10 @@
     "fat": 9.6,
     "fiber": 1.0,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 1.8,
+    "satFat": 1.9,
+    "sodiumMg": 400.0
   },
   {
     "name": "Aloo Bhujia Sabzi (Bihari crispy turmeric potato juliennes)",
@@ -2120,7 +2696,10 @@
     "fat": 6.1,
     "fiber": 2.3,
     "servingG": 130,
-    "servingLabel": "1 serving (130 g)"
+    "servingLabel": "1 serving (130 g)",
+    "sugars": 1.0,
+    "satFat": 0.8,
+    "sodiumMg": 300.0
   },
   {
     "name": "Tisi / Alsi Chutney (roasted flaxseed spice condiment)",
@@ -2131,7 +2710,10 @@
     "fat": 31.5,
     "fiber": 22.0,
     "servingG": 20,
-    "servingLabel": "1 tbsp (20 g)"
+    "servingLabel": "1 tbsp (20 g)",
+    "sugars": 1.5,
+    "satFat": 3.0,
+    "sodiumMg": 700.0
   },
   {
     "name": "Dhuska (crispy rice-chana dal Jharkhand/Bihar fritter)",
@@ -2142,7 +2724,10 @@
     "fat": 10.6,
     "fiber": 2.8,
     "servingG": 90,
-    "servingLabel": "2 dhuskas (90 g)"
+    "servingLabel": "2 dhuskas (90 g)",
+    "sugars": 1.0,
+    "satFat": 1.5,
+    "sodiumMg": 350.0
   },
   {
     "name": "Thekua (crisp whole-wheat & jaggery traditional sweet)",
@@ -2153,7 +2738,10 @@
     "fat": 14.4,
     "fiber": 3.6,
     "servingG": 50,
-    "servingLabel": "1 piece (50 g)"
+    "servingLabel": "1 piece (50 g)",
+    "sugars": 26.0,
+    "satFat": 7.5,
+    "sodiumMg": 40.0
   },
   {
     "name": "Besan Chilla (savory chickpea flour crepe)",
@@ -2164,7 +2752,10 @@
     "fat": 6.8,
     "fiber": 4.4,
     "servingG": 90,
-    "servingLabel": "1 chilla (90 g)"
+    "servingLabel": "1 chilla (90 g)",
+    "sugars": 3.2,
+    "satFat": 0.9,
+    "sodiumMg": 380.0
   },
   {
     "name": "Moong Dal Chilla (green/yellow moong protein crepe)",
@@ -2175,7 +2766,10 @@
     "fat": 4.2,
     "fiber": 3.8,
     "servingG": 90,
-    "servingLabel": "1 chilla (90 g)"
+    "servingLabel": "1 chilla (90 g)",
+    "sugars": 1.6,
+    "satFat": 0.6,
+    "sodiumMg": 350.0
   },
   {
     "name": "Suji / Rava Chilla (semolina yogurt vegetable crepe)",
@@ -2186,7 +2780,10 @@
     "fat": 4.8,
     "fiber": 1.6,
     "servingG": 95,
-    "servingLabel": "1 chilla (95 g)"
+    "servingLabel": "1 chilla (95 g)",
+    "sugars": 2.0,
+    "satFat": 1.2,
+    "sodiumMg": 350.0
   },
   {
     "name": "Oats Besan Chilla (high-fiber oat & chickpea pancake)",
@@ -2197,7 +2794,10 @@
     "fat": 5.1,
     "fiber": 4.9,
     "servingG": 95,
-    "servingLabel": "1 chilla (95 g)"
+    "servingLabel": "1 chilla (95 g)",
+    "sugars": 2.2,
+    "satFat": 0.8,
+    "sodiumMg": 340.0
   },
   {
     "name": "Paneer-Stuffed Moong Dal Chilla",
@@ -2208,7 +2808,10 @@
     "fat": 8.8,
     "fiber": 3.1,
     "servingG": 130,
-    "servingLabel": "1 stuffed chilla (130 g)"
+    "servingLabel": "1 stuffed chilla (130 g)",
+    "sugars": 1.6,
+    "satFat": 4.2,
+    "sodiumMg": 340.0
   },
   {
     "name": "Poha (Kanda Batata flattened rice breakfast)",
@@ -2219,7 +2822,10 @@
     "fat": 3.4,
     "fiber": 1.9,
     "servingG": 200,
-    "servingLabel": "1 plate (200 g)"
+    "servingLabel": "1 plate (200 g)",
+    "sugars": 1.8,
+    "satFat": 0.5,
+    "sodiumMg": 300.0
   },
   {
     "name": "Vegetable Daliya (broken wheat masala porridge)",
@@ -2230,7 +2836,10 @@
     "fat": 1.8,
     "fiber": 3.2,
     "servingG": 250,
-    "servingLabel": "1 bowl (250 g)"
+    "servingLabel": "1 bowl (250 g)",
+    "sugars": 1.2,
+    "satFat": 0.4,
+    "sodiumMg": 260.0
   },
   {
     "name": "Soya Keema Matar (high-protein soy granule & pea curry)",
@@ -2241,7 +2850,10 @@
     "fat": 3.9,
     "fiber": 4.2,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 2.8,
+    "satFat": 0.6,
+    "sodiumMg": 350.0
   },
   {
     "name": "Palak Paneer (spinach & cottage cheese curry)",
@@ -2252,7 +2864,10 @@
     "fat": 11.2,
     "fiber": 2.1,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 2.0,
+    "satFat": 6.4,
+    "sodiumMg": 350.0
   },
   {
     "name": "Kadai Paneer (bell-pepper & paneer masala)",
@@ -2263,7 +2878,10 @@
     "fat": 13.6,
     "fiber": 1.8,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 3.4,
+    "satFat": 7.6,
+    "sodiumMg": 360.0
   },
   {
     "name": "Tandoori Chicken (bone-in charred spiced chicken)",
@@ -2274,7 +2892,10 @@
     "fat": 6.8,
     "fiber": 0.4,
     "servingG": 180,
-    "servingLabel": "2 pieces (180 g)"
+    "servingLabel": "2 pieces (180 g)",
+    "sugars": 1.0,
+    "satFat": 1.8,
+    "sodiumMg": 420.0
   },
   {
     "name": "Chicken Tikka (boneless grilled breast/thigh skewers)",
@@ -2285,7 +2906,10 @@
     "fat": 5.0,
     "fiber": 0.5,
     "servingG": 150,
-    "servingLabel": "1 portion (150 g)"
+    "servingLabel": "1 portion (150 g)",
+    "sugars": 1.2,
+    "satFat": 1.3,
+    "sodiumMg": 420.0
   },
   {
     "name": "Aloo Jeera (cumin tempered spiced potatoes)",
@@ -2296,7 +2920,10 @@
     "fat": 4.8,
     "fiber": 2.3,
     "servingG": 150,
-    "servingLabel": "1 bowl (150 g)"
+    "servingLabel": "1 bowl (150 g)",
+    "sugars": 1.0,
+    "satFat": 0.7,
+    "sodiumMg": 300.0
   },
   {
     "name": "Aloo Matar (homestyle potato & green pea curry)",
@@ -2307,7 +2934,10 @@
     "fat": 3.4,
     "fiber": 3.0,
     "servingG": 200,
-    "servingLabel": "1 bowl (200 g)"
+    "servingLabel": "1 bowl (200 g)",
+    "sugars": 2.4,
+    "satFat": 0.5,
+    "sodiumMg": 300.0
   },
   {
     "name": "Gobi Paratha (spiced cauliflower whole-wheat flatbread)",
@@ -2318,7 +2948,10 @@
     "fat": 7.2,
     "fiber": 3.1,
     "servingG": 110,
-    "servingLabel": "1 paratha (110 g)"
+    "servingLabel": "1 paratha (110 g)",
+    "sugars": 1.8,
+    "satFat": 2.4,
+    "sodiumMg": 380.0
   },
   {
     "name": "Paneer Paratha (grated cottage-cheese paratha)",
@@ -2329,7 +2962,10 @@
     "fat": 10.2,
     "fiber": 2.4,
     "servingG": 120,
-    "servingLabel": "1 paratha (120 g)"
+    "servingLabel": "1 paratha (120 g)",
+    "sugars": 1.6,
+    "satFat": 5.4,
+    "sodiumMg": 370.0
   },
   {
     "name": "Chole Bhature (spiced chickpeas & fried bhatura)",
@@ -2340,7 +2976,10 @@
     "fat": 9.8,
     "fiber": 4.1,
     "servingG": 280,
-    "servingLabel": "1 plate (280 g)"
+    "servingLabel": "1 plate (280 g)",
+    "sugars": 2.4,
+    "satFat": 1.8,
+    "sodiumMg": 400.0
   },
   {
     "name": "Jeera Rice (cooked basmati w/ cumin & ghee)",
@@ -2351,7 +2990,10 @@
     "fat": 3.2,
     "fiber": 0.7,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 0.2,
+    "satFat": 1.6,
+    "sodiumMg": 220.0
   },
   {
     "name": "Masala Chai (milk tea w/ ginger & cardamom)",
@@ -2362,7 +3004,10 @@
     "fat": 1.7,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 cup (150 ml)"
+    "servingLabel": "1 cup (150 ml)",
+    "sugars": 6.0,
+    "satFat": 1.1,
+    "sodiumMg": 22.0
   },
   {
     "name": "Tortellini in Brodo (Bolognese)",
@@ -2373,7 +3018,10 @@
     "fat": 4.2,
     "fiber": 0.7,
     "servingG": 300,
-    "servingLabel": "1 bowl (300 g)"
+    "servingLabel": "1 bowl (300 g)",
+    "sugars": 0.8,
+    "satFat": 1.7,
+    "sodiumMg": 420.0
   },
   {
     "name": "Tortellini alla Panna",
@@ -2384,7 +3032,10 @@
     "fat": 14.2,
     "fiber": 1.1,
     "servingG": 220,
-    "servingLabel": "1 plate (220 g)"
+    "servingLabel": "1 plate (220 g)",
+    "sugars": 1.6,
+    "satFat": 7.8,
+    "sodiumMg": 380.0
   },
   {
     "name": "Tagliatelle al Ragù Bolognese",
@@ -2395,7 +3046,10 @@
     "fat": 7.1,
     "fiber": 1.4,
     "servingG": 260,
-    "servingLabel": "1 plate (260 g)"
+    "servingLabel": "1 plate (260 g)",
+    "sugars": 1.8,
+    "satFat": 2.6,
+    "sodiumMg": 330.0
   },
   {
     "name": "Lasagne Verdi alla Bolognese",
@@ -2406,7 +3060,10 @@
     "fat": 10.1,
     "fiber": 1.2,
     "servingG": 280,
-    "servingLabel": "1 portion (280 g)"
+    "servingLabel": "1 portion (280 g)",
+    "sugars": 3.0,
+    "satFat": 4.8,
+    "sodiumMg": 380.0
   },
   {
     "name": "Gramigna alla Salsiccia (Bologna)",
@@ -2417,7 +3074,10 @@
     "fat": 8.8,
     "fiber": 1.3,
     "servingG": 250,
-    "servingLabel": "1 plate (250 g)"
+    "servingLabel": "1 plate (250 g)",
+    "sugars": 1.4,
+    "satFat": 3.3,
+    "sodiumMg": 400.0
   },
   {
     "name": "Tortelloni Ricotta e Spinaci (Burro e Salvia)",
@@ -2428,7 +3088,10 @@
     "fat": 11.2,
     "fiber": 1.6,
     "servingG": 220,
-    "servingLabel": "1 plate (220 g)"
+    "servingLabel": "1 plate (220 g)",
+    "sugars": 1.4,
+    "satFat": 6.8,
+    "sodiumMg": 330.0
   },
   {
     "name": "Passatelli in Brodo (Emilia-Romagna)",
@@ -2439,7 +3102,10 @@
     "fat": 4.6,
     "fiber": 0.5,
     "servingG": 300,
-    "servingLabel": "1 bowl (300 g)"
+    "servingLabel": "1 bowl (300 g)",
+    "sugars": 0.6,
+    "satFat": 2.3,
+    "sodiumMg": 520.0
   },
   {
     "name": "Cotoletta alla Bolognese (Petroniana)",
@@ -2450,7 +3116,10 @@
     "fat": 16.8,
     "fiber": 0.6,
     "servingG": 220,
-    "servingLabel": "1 cutlet (220 g)"
+    "servingLabel": "1 cutlet (220 g)",
+    "sugars": 0.8,
+    "satFat": 7.0,
+    "sodiumMg": 680.0
   },
   {
     "name": "Tigella / Crescentina Modenese (plain)",
@@ -2461,7 +3130,10 @@
     "fat": 6.8,
     "fiber": 2.1,
     "servingG": 45,
-    "servingLabel": "1 tigella (45 g)"
+    "servingLabel": "1 tigella (45 g)",
+    "sugars": 1.2,
+    "satFat": 2.4,
+    "sodiumMg": 520.0
   },
   {
     "name": "Tigella con Mortadella e Squacquerone",
@@ -2472,7 +3144,10 @@
     "fat": 15.8,
     "fiber": 1.1,
     "servingG": 90,
-    "servingLabel": "1 stuffed tigella (90 g)"
+    "servingLabel": "1 stuffed tigella (90 g)",
+    "sugars": 1.4,
+    "satFat": 7.2,
+    "sodiumMg": 700.0
   },
   {
     "name": "Crescentina Fritta / Gnocco Fritto",
@@ -2483,7 +3158,10 @@
     "fat": 15.6,
     "fiber": 1.8,
     "servingG": 60,
-    "servingLabel": "2 pieces (60 g)"
+    "servingLabel": "2 pieces (60 g)",
+    "sugars": 1.0,
+    "satFat": 5.0,
+    "sodiumMg": 650.0
   },
   {
     "name": "Mortadella Bologna IGP",
@@ -2494,7 +3172,10 @@
     "fat": 27.5,
     "fiber": 0.0,
     "servingG": 40,
-    "servingLabel": "40 g"
+    "servingLabel": "40 g",
+    "sugars": 0.3,
+    "satFat": 9.5,
+    "sodiumMg": 900.0
   },
   {
     "name": "Squacquerone di Romagna DOP",
@@ -2505,7 +3186,10 @@
     "fat": 20.1,
     "fiber": 0.0,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 1.6,
+    "satFat": 13.8,
+    "sodiumMg": 450.0
   },
   {
     "name": "Piadina Squacquerone, Prosciutto Crudo & Rucola",
@@ -2516,7 +3200,10 @@
     "fat": 12.1,
     "fiber": 1.5,
     "servingG": 210,
-    "servingLabel": "1 piadina (210 g)"
+    "servingLabel": "1 piadina (210 g)",
+    "sugars": 1.6,
+    "satFat": 5.2,
+    "sodiumMg": 820.0
   },
   {
     "name": "Piadina Vegetariana (Verdure Grigliate & Mozzarella)",
@@ -2527,7 +3214,10 @@
     "fat": 7.6,
     "fiber": 2.4,
     "servingG": 220,
-    "servingLabel": "1 piadina (220 g)"
+    "servingLabel": "1 piadina (220 g)",
+    "sugars": 2.4,
+    "satFat": 3.4,
+    "sodiumMg": 480.0
   },
   {
     "name": "Pizza al Taglio Margherita (Bologna slice)",
@@ -2538,7 +3228,10 @@
     "fat": 8.4,
     "fiber": 2.0,
     "servingG": 140,
-    "servingLabel": "1 slice (140 g)"
+    "servingLabel": "1 slice (140 g)",
+    "sugars": 3.0,
+    "satFat": 3.6,
+    "sodiumMg": 520.0
   },
   {
     "name": "Pizza al Taglio Diavola / Salame Piccante",
@@ -2549,7 +3242,10 @@
     "fat": 11.8,
     "fiber": 1.9,
     "servingG": 140,
-    "servingLabel": "1 slice (140 g)"
+    "servingLabel": "1 slice (140 g)",
+    "sugars": 2.8,
+    "satFat": 5.0,
+    "sodiumMg": 680.0
   },
   {
     "name": "Pizza al Taglio Patate e Rosmarino",
@@ -2560,7 +3256,10 @@
     "fat": 7.2,
     "fiber": 2.3,
     "servingG": 140,
-    "servingLabel": "1 slice (140 g)"
+    "servingLabel": "1 slice (140 g)",
+    "sugars": 1.6,
+    "satFat": 1.2,
+    "sodiumMg": 480.0
   },
   {
     "name": "Panino con Mortadella",
@@ -2571,7 +3270,10 @@
     "fat": 11.4,
     "fiber": 1.7,
     "servingG": 140,
-    "servingLabel": "1 panino (140 g)"
+    "servingLabel": "1 panino (140 g)",
+    "sugars": 1.6,
+    "satFat": 3.8,
+    "sodiumMg": 640.0
   },
   {
     "name": "Tramezzino Tonno e Maionese (Italian Bar)",
@@ -2582,7 +3284,10 @@
     "fat": 13.1,
     "fiber": 1.2,
     "servingG": 110,
-    "servingLabel": "1 triangle (110 g)"
+    "servingLabel": "1 triangle (110 g)",
+    "sugars": 2.2,
+    "satFat": 1.9,
+    "sodiumMg": 480.0
   },
   {
     "name": "Focaccia Farcita Prosciutto e Formaggio",
@@ -2593,7 +3298,10 @@
     "fat": 12.1,
     "fiber": 1.6,
     "servingG": 160,
-    "servingLabel": "1 piece (160 g)"
+    "servingLabel": "1 piece (160 g)",
+    "sugars": 1.8,
+    "satFat": 4.8,
+    "sodiumMg": 760.0
   },
   {
     "name": "Cornetto / Brioche alla Crema / Cioccolato (Italian Bar)",
@@ -2604,7 +3312,10 @@
     "fat": 16.4,
     "fiber": 1.8,
     "servingG": 75,
-    "servingLabel": "1 cornetto / brioche (75 g)"
+    "servingLabel": "1 cornetto / brioche (75 g)",
+    "sugars": 18.0,
+    "satFat": 8.6,
+    "sodiumMg": 300.0
   },
   {
     "name": "Cornetto / Brioche al Pistacchio (Italian Bar)",
@@ -2615,7 +3326,10 @@
     "fat": 20.1,
     "fiber": 2.1,
     "servingG": 80,
-    "servingLabel": "1 cornetto / brioche (80 g)"
+    "servingLabel": "1 cornetto / brioche (80 g)",
+    "sugars": 17.0,
+    "satFat": 8.8,
+    "sodiumMg": 290.0
   },
   {
     "name": "Torta di Riso Bolognese",
@@ -2626,7 +3340,10 @@
     "fat": 7.6,
     "fiber": 0.4,
     "servingG": 110,
-    "servingLabel": "1 slice (110 g)"
+    "servingLabel": "1 slice (110 g)",
+    "sugars": 26.0,
+    "satFat": 2.6,
+    "sodiumMg": 60.0
   },
   {
     "name": "Gelato Artigianale Crema / Pistacchio",
@@ -2637,7 +3354,10 @@
     "fat": 12.2,
     "fiber": 0.6,
     "servingG": 120,
-    "servingLabel": "2 scoops (120 g)"
+    "servingLabel": "2 scoops (120 g)",
+    "sugars": 21.0,
+    "satFat": 7.2,
+    "sodiumMg": 60.0
   },
   {
     "name": "Gelato Artigianale Frutta / Sorbetto",
@@ -2648,7 +3368,10 @@
     "fat": 0.4,
     "fiber": 1.1,
     "servingG": 120,
-    "servingLabel": "2 scoops (120 g)"
+    "servingLabel": "2 scoops (120 g)",
+    "sugars": 27.0,
+    "satFat": 0.2,
+    "sodiumMg": 10.0
   },
   {
     "name": "Matcha Latte (Chinese/Asian Tea Shop, Whole Milk)",
@@ -2659,7 +3382,10 @@
     "fat": 2.9,
     "fiber": 0.5,
     "servingG": 350,
-    "servingLabel": "1 cup (350 ml)"
+    "servingLabel": "1 cup (350 ml)",
+    "sugars": 7.8,
+    "satFat": 1.9,
+    "sodiumMg": 40.0
   },
   {
     "name": "Iced Matcha Latte (Oat / Soy Milk, Less Sugar)",
@@ -2670,7 +3396,10 @@
     "fat": 1.8,
     "fiber": 0.8,
     "servingG": 350,
-    "servingLabel": "1 cup (350 ml)"
+    "servingLabel": "1 cup (350 ml)",
+    "sugars": 4.2,
+    "satFat": 0.3,
+    "sodiumMg": 40.0
   },
   {
     "name": "Brown Sugar Boba Milk Tea (Chinese Bubble Tea)",
@@ -2681,7 +3410,10 @@
     "fat": 2.6,
     "fiber": 0.2,
     "servingG": 450,
-    "servingLabel": "1 regular cup (450 ml)"
+    "servingLabel": "1 regular cup (450 ml)",
+    "sugars": 11.5,
+    "satFat": 1.6,
+    "sodiumMg": 25.0
   },
   {
     "name": "Taro Milk Tea w/ Tapioca Pearls",
@@ -2692,7 +3424,10 @@
     "fat": 2.5,
     "fiber": 0.4,
     "servingG": 450,
-    "servingLabel": "1 regular cup (450 ml)"
+    "servingLabel": "1 regular cup (450 ml)",
+    "sugars": 11.0,
+    "satFat": 1.6,
+    "sodiumMg": 30.0
   },
   {
     "name": "Classic Black / Oolong Milk Tea w/ Boba",
@@ -2703,7 +3438,10 @@
     "fat": 2.2,
     "fiber": 0.1,
     "servingG": 450,
-    "servingLabel": "1 regular cup (450 ml)"
+    "servingLabel": "1 regular cup (450 ml)",
+    "sugars": 8.5,
+    "satFat": 1.4,
+    "sodiumMg": 22.0
   },
   {
     "name": "Fruit Bubble Tea (Mango / Passionfruit w/ Popping Boba)",
@@ -2714,7 +3452,10 @@
     "fat": 0.1,
     "fiber": 0.3,
     "servingG": 450,
-    "servingLabel": "1 regular cup (450 ml)"
+    "servingLabel": "1 regular cup (450 ml)",
+    "sugars": 13.0,
+    "satFat": 0.0,
+    "sodiumMg": 8.0
   },
   {
     "name": "Matcha Bubble Tea w/ Red Bean or Cheese Foam",
@@ -2725,7 +3466,10 @@
     "fat": 3.6,
     "fiber": 0.7,
     "servingG": 450,
-    "servingLabel": "1 regular cup (450 ml)"
+    "servingLabel": "1 regular cup (450 ml)",
+    "sugars": 11.0,
+    "satFat": 2.2,
+    "sodiumMg": 40.0
   },
   {
     "name": "Yakult Green Tea (Asian Tea Shop)",
@@ -2736,7 +3480,10 @@
     "fat": 0.1,
     "fiber": 0.0,
     "servingG": 400,
-    "servingLabel": "1 cup (400 ml)"
+    "servingLabel": "1 cup (400 ml)",
+    "sugars": 12.6,
+    "satFat": 0.0,
+    "sodiumMg": 8.0
   },
   {
     "name": "Caffè Macchiato (Italian Bar)",
@@ -2747,7 +3494,10 @@
     "fat": 0.9,
     "fiber": 0.0,
     "servingG": 50,
-    "servingLabel": "1 cup (50 ml)"
+    "servingLabel": "1 cup (50 ml)",
+    "sugars": 1.3,
+    "satFat": 0.6,
+    "sodiumMg": 14.0
   },
   {
     "name": "Caffè Americano (unsweetened)",
@@ -2758,7 +3508,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 180,
-    "servingLabel": "1 cup (180 ml)"
+    "servingLabel": "1 cup (180 ml)",
+    "sugars": 0.0,
+    "satFat": 0.0,
+    "sodiumMg": 3.0
   },
   {
     "name": "Latte Macchiato (Italian Bar)",
@@ -2769,7 +3522,10 @@
     "fat": 2.6,
     "fiber": 0.0,
     "servingG": 220,
-    "servingLabel": "1 glass (220 ml)"
+    "servingLabel": "1 glass (220 ml)",
+    "sugars": 4.1,
+    "satFat": 1.6,
+    "sodiumMg": 38.0
   },
   {
     "name": "Oat Cappuccino (Cappuccino d'Avena)",
@@ -2780,7 +3536,10 @@
     "fat": 1.5,
     "fiber": 0.6,
     "servingG": 160,
-    "servingLabel": "1 cup (160 ml)"
+    "servingLabel": "1 cup (160 ml)",
+    "sugars": 3.2,
+    "satFat": 0.2,
+    "sodiumMg": 40.0
   },
   {
     "name": "Marocchino / Caffè al Ginseng (Bar)",
@@ -2791,7 +3550,10 @@
     "fat": 3.1,
     "fiber": 0.4,
     "servingG": 80,
-    "servingLabel": "1 glass (80 ml)"
+    "servingLabel": "1 glass (80 ml)",
+    "sugars": 12.0,
+    "satFat": 1.9,
+    "sodiumMg": 40.0
   },
   {
     "name": "Spremuta d'Arancia Fresca (Fresh Orange Juice)",
@@ -2802,7 +3564,10 @@
     "fat": 0.2,
     "fiber": 0.3,
     "servingG": 200,
-    "servingLabel": "1 glass (200 ml)"
+    "servingLabel": "1 glass (200 ml)",
+    "sugars": 8.4,
+    "satFat": 0.0,
+    "sodiumMg": 1.0
   },
   {
     "name": "Aperol Spritz (Bologna Aperitivo)",
@@ -2813,7 +3578,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 200,
-    "servingLabel": "1 glass (200 ml)"
+    "servingLabel": "1 glass (200 ml)",
+    "sugars": 7.4,
+    "satFat": 0.0,
+    "sodiumMg": 4.0
   },
   {
     "name": "Campari Spritz",
@@ -2824,7 +3592,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 200,
-    "servingLabel": "1 glass (200 ml)"
+    "servingLabel": "1 glass (200 ml)",
+    "sugars": 7.0,
+    "satFat": 0.0,
+    "sodiumMg": 4.0
   },
   {
     "name": "Hugo Spritz (Elderflower & Prosecco)",
@@ -2835,7 +3606,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 200,
-    "servingLabel": "1 glass (200 ml)"
+    "servingLabel": "1 glass (200 ml)",
+    "sugars": 6.5,
+    "satFat": 0.0,
+    "sodiumMg": 4.0
   },
   {
     "name": "Pignoletto / Lambrusco Emilia (Wine)",
@@ -2846,7 +3620,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 150,
-    "servingLabel": "1 glass (150 ml)"
+    "servingLabel": "1 glass (150 ml)",
+    "sugars": 1.0,
+    "satFat": 0.0,
+    "sodiumMg": 6.0
   },
   {
     "name": "Birra Media / Craft Beer (400 ml)",
@@ -2857,7 +3634,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 400,
-    "servingLabel": "1 media (400 ml)"
+    "servingLabel": "1 media (400 ml)",
+    "sugars": 0.3,
+    "satFat": 0.0,
+    "sodiumMg": 4.0
   },
   {
     "name": "Ayran (Turkish Salted Yogurt Drink)",
@@ -2868,7 +3648,10 @@
     "fat": 2.0,
     "fiber": 0.0,
     "servingG": 250,
-    "servingLabel": "1 cup (250 ml)"
+    "servingLabel": "1 cup (250 ml)",
+    "sugars": 2.5,
+    "satFat": 1.3,
+    "sodiumMg": 300.0
   },
   {
     "name": "Turkish Döner Kebab Panino",
@@ -2879,7 +3662,10 @@
     "fat": 8.9,
     "fiber": 2.1,
     "servingG": 320,
-    "servingLabel": "1 panino (320 g)"
+    "servingLabel": "1 panino (320 g)",
+    "sugars": 2.4,
+    "satFat": 2.8,
+    "sodiumMg": 560.0
   },
   {
     "name": "Turkish Dürüm / Piadina Kebab",
@@ -2890,7 +3676,10 @@
     "fat": 9.6,
     "fiber": 2.2,
     "servingG": 340,
-    "servingLabel": "1 wrap (340 g)"
+    "servingLabel": "1 wrap (340 g)",
+    "sugars": 2.2,
+    "satFat": 3.0,
+    "sodiumMg": 560.0
   },
   {
     "name": "Kebab Box / Vaschetta (Meat, Fries & Salad)",
@@ -2901,7 +3690,10 @@
     "fat": 10.2,
     "fiber": 1.8,
     "servingG": 350,
-    "servingLabel": "1 box (350 g)"
+    "servingLabel": "1 box (350 g)",
+    "sugars": 1.4,
+    "satFat": 3.0,
+    "sodiumMg": 520.0
   },
   {
     "name": "Adana Kebab Plate (Spiced Lamb Skewer & Rice)",
@@ -2912,7 +3704,10 @@
     "fat": 9.1,
     "fiber": 1.2,
     "servingG": 320,
-    "servingLabel": "1 plate (320 g)"
+    "servingLabel": "1 plate (320 g)",
+    "sugars": 1.4,
+    "satFat": 3.7,
+    "sodiumMg": 480.0
   },
   {
     "name": "Iskender Kebab (Döner over Pita w/ Tomato & Yogurt)",
@@ -2923,7 +3718,10 @@
     "fat": 8.4,
     "fiber": 1.4,
     "servingG": 360,
-    "servingLabel": "1 plate (360 g)"
+    "servingLabel": "1 plate (360 g)",
+    "sugars": 2.2,
+    "satFat": 3.6,
+    "sodiumMg": 500.0
   },
   {
     "name": "Lebanese Chicken Shawarma Wrap (Toum & Pickles)",
@@ -2934,7 +3732,10 @@
     "fat": 8.6,
     "fiber": 1.9,
     "servingG": 280,
-    "servingLabel": "1 wrap (280 g)"
+    "servingLabel": "1 wrap (280 g)",
+    "sugars": 1.8,
+    "satFat": 1.6,
+    "sodiumMg": 520.0
   },
   {
     "name": "Lebanese Beef / Lamb Shawarma Wrap (Tahini)",
@@ -2945,7 +3746,10 @@
     "fat": 11.4,
     "fiber": 2.1,
     "servingG": 280,
-    "servingLabel": "1 wrap (280 g)"
+    "servingLabel": "1 wrap (280 g)",
+    "sugars": 1.6,
+    "satFat": 3.4,
+    "sodiumMg": 520.0
   },
   {
     "name": "Falafel Wrap / Piadina Falafel",
@@ -2956,7 +3760,10 @@
     "fat": 8.2,
     "fiber": 4.4,
     "servingG": 280,
-    "servingLabel": "1 wrap (280 g)"
+    "servingLabel": "1 wrap (280 g)",
+    "sugars": 2.0,
+    "satFat": 1.1,
+    "sodiumMg": 480.0
   },
   {
     "name": "Crispy Falafel (chickpea & herb patties)",
@@ -2967,7 +3774,10 @@
     "fat": 15.8,
     "fiber": 6.8,
     "servingG": 120,
-    "servingLabel": "4 pieces (120 g)"
+    "servingLabel": "4 pieces (120 g)",
+    "sugars": 2.0,
+    "satFat": 2.0,
+    "sodiumMg": 500.0
   },
   {
     "name": "Hummus Classic (Chickpea & Tahini Dip)",
@@ -2978,7 +3788,10 @@
     "fat": 13.2,
     "fiber": 5.4,
     "servingG": 100,
-    "servingLabel": "1 bowl (100 g)"
+    "servingLabel": "1 bowl (100 g)",
+    "sugars": 0.8,
+    "satFat": 1.9,
+    "sodiumMg": 400.0
   },
   {
     "name": "Baba Ghanoush / Moutabal (Roasted Eggplant Tahini)",
@@ -2989,7 +3802,10 @@
     "fat": 9.4,
     "fiber": 3.4,
     "servingG": 100,
-    "servingLabel": "1 bowl (100 g)"
+    "servingLabel": "1 bowl (100 g)",
+    "sugars": 3.0,
+    "satFat": 1.3,
+    "sodiumMg": 380.0
   },
   {
     "name": "Tabbouleh Salad (Parsley, Bulgur & Tomato)",
@@ -3000,7 +3816,10 @@
     "fat": 4.2,
     "fiber": 3.8,
     "servingG": 150,
-    "servingLabel": "1 bowl (150 g)"
+    "servingLabel": "1 bowl (150 g)",
+    "sugars": 1.8,
+    "satFat": 0.6,
+    "sodiumMg": 280.0
   },
   {
     "name": "Fattoush Salad (Toasted Pita & Sumac Greens)",
@@ -3011,7 +3830,10 @@
     "fat": 4.6,
     "fiber": 2.6,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 2.6,
+    "satFat": 0.7,
+    "sodiumMg": 320.0
   },
   {
     "name": "Lebanese Kibbeh (Bulgur & Spiced Meat Croquette)",
@@ -3022,7 +3844,10 @@
     "fat": 12.1,
     "fiber": 2.4,
     "servingG": 120,
-    "servingLabel": "2 pieces (120 g)"
+    "servingLabel": "2 pieces (120 g)",
+    "sugars": 1.0,
+    "satFat": 3.0,
+    "sodiumMg": 480.0
   },
   {
     "name": "Lahmacun (Turkish Crispy Minced-Meat Flatbread)",
@@ -3033,7 +3858,10 @@
     "fat": 7.8,
     "fiber": 2.1,
     "servingG": 160,
-    "servingLabel": "1 lahmacun (160 g)"
+    "servingLabel": "1 lahmacun (160 g)",
+    "sugars": 2.2,
+    "satFat": 2.8,
+    "sodiumMg": 500.0
   },
   {
     "name": "Pita / Arabic Flatbread (Plain)",
@@ -3044,7 +3872,10 @@
     "fat": 1.2,
     "fiber": 2.2,
     "servingG": 70,
-    "servingLabel": "1 pita (70 g)"
+    "servingLabel": "1 pita (70 g)",
+    "sugars": 1.3,
+    "satFat": 0.2,
+    "sodiumMg": 536.0
   },
   {
     "name": "Baklava (Pistachio / Walnut Filo Pastry)",
@@ -3055,7 +3886,10 @@
     "fat": 23.8,
     "fiber": 2.6,
     "servingG": 60,
-    "servingLabel": "2 pieces (60 g)"
+    "servingLabel": "2 pieces (60 g)",
+    "sugars": 24.0,
+    "satFat": 6.0,
+    "sodiumMg": 250.0
   },
   {
     "name": "Lebanese Mint Tea (unsweetened / lightly sweet)",
@@ -3066,7 +3900,10 @@
     "fat": 0.0,
     "fiber": 0.0,
     "servingG": 200,
-    "servingLabel": "1 glass (200 ml)"
+    "servingLabel": "1 glass (200 ml)",
+    "sugars": 4.4,
+    "satFat": 0.0,
+    "sodiumMg": 3.0
   },
   {
     "name": "Greek Pita Gyros (Pork/Chicken, Tzatziki & Fries)",
@@ -3077,7 +3914,10 @@
     "fat": 10.2,
     "fiber": 1.9,
     "servingG": 300,
-    "servingLabel": "1 pita gyros (300 g)"
+    "servingLabel": "1 pita gyros (300 g)",
+    "sugars": 2.2,
+    "satFat": 3.2,
+    "sodiumMg": 500.0
   },
   {
     "name": "Greek Chicken Souvlaki Skewer (grilled)",
@@ -3088,7 +3928,10 @@
     "fat": 6.8,
     "fiber": 0.2,
     "servingG": 160,
-    "servingLabel": "2 skewers (160 g)"
+    "servingLabel": "2 skewers (160 g)",
+    "sugars": 0.5,
+    "satFat": 1.5,
+    "sodiumMg": 380.0
   },
   {
     "name": "Greek Pork Souvlaki Skewer (grilled)",
@@ -3099,7 +3942,10 @@
     "fat": 13.1,
     "fiber": 0.2,
     "servingG": 160,
-    "servingLabel": "2 skewers (160 g)"
+    "servingLabel": "2 skewers (160 g)",
+    "sugars": 0.5,
+    "satFat": 4.2,
+    "sodiumMg": 380.0
   },
   {
     "name": "Greek Gyros Plate (Meat, Pita, Tzatziki & Fries)",
@@ -3110,7 +3956,10 @@
     "fat": 8.9,
     "fiber": 1.7,
     "servingG": 380,
-    "servingLabel": "1 plate (380 g)"
+    "servingLabel": "1 plate (380 g)",
+    "sugars": 1.8,
+    "satFat": 2.7,
+    "sodiumMg": 440.0
   },
   {
     "name": "Tzatziki (Greek Yogurt, Cucumber & Garlic Dip)",
@@ -3121,7 +3970,10 @@
     "fat": 6.8,
     "fiber": 0.5,
     "servingG": 80,
-    "servingLabel": "1 portion (80 g)"
+    "servingLabel": "1 portion (80 g)",
+    "sugars": 3.0,
+    "satFat": 2.6,
+    "sodiumMg": 330.0
   },
   {
     "name": "Moussaka (Greek Eggplant, Meat & Béchamel Bake)",
@@ -3132,7 +3984,10 @@
     "fat": 9.6,
     "fiber": 2.4,
     "servingG": 260,
-    "servingLabel": "1 slice (260 g)"
+    "servingLabel": "1 slice (260 g)",
+    "sugars": 3.2,
+    "satFat": 3.6,
+    "sodiumMg": 330.0
   },
   {
     "name": "Spanakopita (Greek Spinach & Feta Filo Pie)",
@@ -3143,7 +3998,10 @@
     "fat": 14.1,
     "fiber": 2.6,
     "servingG": 150,
-    "servingLabel": "1 slice (150 g)"
+    "servingLabel": "1 slice (150 g)",
+    "sugars": 1.6,
+    "satFat": 6.4,
+    "sodiumMg": 520.0
   },
   {
     "name": "Horiatiki / Greek Village Salad (Feta & Olives)",
@@ -3154,7 +4012,10 @@
     "fat": 8.2,
     "fiber": 1.9,
     "servingG": 250,
-    "servingLabel": "1 bowl (250 g)"
+    "servingLabel": "1 bowl (250 g)",
+    "sugars": 3.4,
+    "satFat": 3.4,
+    "sodiumMg": 420.0
   },
   {
     "name": "Feta Cheese DOP",
@@ -3165,7 +4026,10 @@
     "fat": 21.3,
     "fiber": 0.0,
     "servingG": 50,
-    "servingLabel": "50 g"
+    "servingLabel": "50 g",
+    "sugars": 1.5,
+    "satFat": 14.9,
+    "sodiumMg": 950.0
   },
   {
     "name": "Grilled Halloumi Cheese",
@@ -3176,7 +4040,10 @@
     "fat": 25.0,
     "fiber": 0.0,
     "servingG": 75,
-    "servingLabel": "75 g"
+    "servingLabel": "75 g",
+    "sugars": 2.0,
+    "satFat": 16.5,
+    "sodiumMg": 1100.0
   },
   {
     "name": "Steamed Pork / Char Siu Bao Bun",
@@ -3187,7 +4054,10 @@
     "fat": 6.8,
     "fiber": 1.5,
     "servingG": 90,
-    "servingLabel": "1 bao (90 g)"
+    "servingLabel": "1 bao (90 g)",
+    "sugars": 9.0,
+    "satFat": 2.2,
+    "sodiumMg": 380.0
   },
   {
     "name": "Steamed Veggie / Mushroom Bao Bun",
@@ -3198,7 +4068,10 @@
     "fat": 3.4,
     "fiber": 2.4,
     "servingG": 90,
-    "servingLabel": "1 bao (90 g)"
+    "servingLabel": "1 bao (90 g)",
+    "sugars": 5.0,
+    "satFat": 0.6,
+    "sodiumMg": 350.0
   },
   {
     "name": "Rogamo / Roujiamo (Chinese Braised Pork Flatbread)",
@@ -3209,7 +4082,10 @@
     "fat": 11.4,
     "fiber": 1.4,
     "servingG": 180,
-    "servingLabel": "1 bun (180 g)"
+    "servingLabel": "1 bun (180 g)",
+    "sugars": 1.2,
+    "satFat": 3.8,
+    "sodiumMg": 480.0
   },
   {
     "name": "Jiaozi / Chinese Pan-Fried Pork Dumplings",
@@ -3220,7 +4096,10 @@
     "fat": 8.6,
     "fiber": 1.4,
     "servingG": 150,
-    "servingLabel": "6 pieces (150 g)"
+    "servingLabel": "6 pieces (150 g)",
+    "sugars": 1.4,
+    "satFat": 2.7,
+    "sodiumMg": 480.0
   },
   {
     "name": "Steamed Dim Sum / Crystal Shrimp Dumplings",
@@ -3231,7 +4110,10 @@
     "fat": 3.2,
     "fiber": 1.1,
     "servingG": 140,
-    "servingLabel": "6 pieces (140 g)"
+    "servingLabel": "6 pieces (140 g)",
+    "sugars": 1.2,
+    "satFat": 0.7,
+    "sodiumMg": 450.0
   },
   {
     "name": "Wontons in Peanut & Chili Sauce",
@@ -3242,7 +4124,10 @@
     "fat": 8.4,
     "fiber": 1.6,
     "servingG": 180,
-    "servingLabel": "1 bowl (180 g)"
+    "servingLabel": "1 bowl (180 g)",
+    "sugars": 2.4,
+    "satFat": 1.7,
+    "sodiumMg": 580.0
   },
   {
     "name": "Jianbing (Chinese Savory Egg & Crispy Crepe)",
@@ -3253,7 +4138,10 @@
     "fat": 7.8,
     "fiber": 2.1,
     "servingG": 220,
-    "servingLabel": "1 crepe (220 g)"
+    "servingLabel": "1 crepe (220 g)",
+    "sugars": 2.0,
+    "satFat": 1.6,
+    "sodiumMg": 520.0
   },
   {
     "name": "Chinese Stir-Fried Noodles (Spaghetti di Soia / Chow Mein)",
@@ -3264,7 +4152,10 @@
     "fat": 4.6,
     "fiber": 1.8,
     "servingG": 280,
-    "servingLabel": "1 plate (280 g)"
+    "servingLabel": "1 plate (280 g)",
+    "sugars": 2.0,
+    "satFat": 0.7,
+    "sodiumMg": 480.0
   },
   {
     "name": "Riso alla Cantonese (Chinese Fried Rice w/ Egg & Peas)",
@@ -3275,7 +4166,10 @@
     "fat": 4.2,
     "fiber": 1.3,
     "servingG": 260,
-    "servingLabel": "1 bowl (260 g)"
+    "servingLabel": "1 bowl (260 g)",
+    "sugars": 0.9,
+    "satFat": 0.9,
+    "sodiumMg": 420.0
   },
   {
     "name": "Mapo Tofu (Sichuan Tofu in Chili Bean Sauce)",
@@ -3286,7 +4180,10 @@
     "fat": 7.6,
     "fiber": 1.8,
     "servingG": 220,
-    "servingLabel": "1 bowl (220 g)"
+    "servingLabel": "1 bowl (220 g)",
+    "sugars": 1.4,
+    "satFat": 1.3,
+    "sodiumMg": 560.0
   },
   {
     "name": "Pollo alle Mandorle / Kung Pao Chicken",
@@ -3297,7 +4194,10 @@
     "fat": 8.6,
     "fiber": 1.5,
     "servingG": 220,
-    "servingLabel": "1 portion (220 g)"
+    "servingLabel": "1 portion (220 g)",
+    "sugars": 4.2,
+    "satFat": 1.3,
+    "sodiumMg": 520.0
   },
   {
     "name": "Tonkotsu Ramen (Pork Broth, Noodles, Chashu & Egg)",
@@ -3308,7 +4208,10 @@
     "fat": 4.2,
     "fiber": 0.9,
     "servingG": 500,
-    "servingLabel": "1 bowl (500 g)"
+    "servingLabel": "1 bowl (500 g)",
+    "sugars": 0.8,
+    "satFat": 1.5,
+    "sodiumMg": 430.0
   },
   {
     "name": "Shoyu / Miso Ramen (Chicken or Veggie)",
@@ -3319,7 +4222,10 @@
     "fat": 2.4,
     "fiber": 1.1,
     "servingG": 500,
-    "servingLabel": "1 bowl (500 g)"
+    "servingLabel": "1 bowl (500 g)",
+    "sugars": 0.9,
+    "satFat": 0.5,
+    "sodiumMg": 450.0
   },
   {
     "name": "Salmon Avocado Poke Bowl (Rice, Edamame & Sesame)",
@@ -3330,7 +4236,10 @@
     "fat": 5.1,
     "fiber": 2.1,
     "servingG": 380,
-    "servingLabel": "1 bowl (380 g)"
+    "servingLabel": "1 bowl (380 g)",
+    "sugars": 2.6,
+    "satFat": 0.9,
+    "sodiumMg": 280.0
   },
   {
     "name": "Spicy Tuna / Salmon Poke Bowl",
@@ -3341,7 +4250,10 @@
     "fat": 5.6,
     "fiber": 1.9,
     "servingG": 380,
-    "servingLabel": "1 bowl (380 g)"
+    "servingLabel": "1 bowl (380 g)",
+    "sugars": 2.4,
+    "satFat": 0.9,
+    "sodiumMg": 330.0
   },
   {
     "name": "Tofu & Edamame Veggie Poke Bowl",
@@ -3352,7 +4264,10 @@
     "fat": 3.6,
     "fiber": 2.8,
     "servingG": 380,
-    "servingLabel": "1 bowl (380 g)"
+    "servingLabel": "1 bowl (380 g)",
+    "sugars": 2.6,
+    "satFat": 0.5,
+    "sodiumMg": 280.0
   },
   {
     "name": "Salmon Nigiri (Sushi)",
@@ -3363,7 +4278,10 @@
     "fat": 2.8,
     "fiber": 0.6,
     "servingG": 140,
-    "servingLabel": "4 pieces (140 g)"
+    "servingLabel": "4 pieces (140 g)",
+    "sugars": 3.2,
+    "satFat": 0.5,
+    "sodiumMg": 280.0
   },
   {
     "name": "Salmon Avocado Uramaki (Sushi Roll)",
@@ -3374,7 +4292,10 @@
     "fat": 5.8,
     "fiber": 1.4,
     "servingG": 180,
-    "servingLabel": "8 pieces (180 g)"
+    "servingLabel": "8 pieces (180 g)",
+    "sugars": 3.4,
+    "satFat": 1.0,
+    "sodiumMg": 320.0
   },
   {
     "name": "Onigiri (Tuna Mayo / Salmon Rice Triangle)",
@@ -3385,7 +4306,10 @@
     "fat": 2.4,
     "fiber": 0.9,
     "servingG": 115,
-    "servingLabel": "1 onigiri (115 g)"
+    "servingLabel": "1 onigiri (115 g)",
+    "sugars": 1.2,
+    "satFat": 0.4,
+    "sodiumMg": 330.0
   },
   {
     "name": "Kimbap (Korean Seaweed Rice & Veggie/Beef Roll)",
@@ -3396,7 +4320,10 @@
     "fat": 3.4,
     "fiber": 1.8,
     "servingG": 220,
-    "servingLabel": "1 roll (220 g)"
+    "servingLabel": "1 roll (220 g)",
+    "sugars": 1.6,
+    "satFat": 0.7,
+    "sodiumMg": 360.0
   },
   {
     "name": "Spaghetti aglio, olio e peperoncino (Mensa UniBo)",
@@ -3407,7 +4334,10 @@
     "fat": 5.2,
     "fiber": 1.7,
     "servingG": 230,
-    "servingLabel": "1 piatto (230 g)"
+    "servingLabel": "1 piatto (230 g)",
+    "sugars": 1.0,
+    "satFat": 0.8,
+    "sodiumMg": 260.0
   },
   {
     "name": "Ravioli di magro pasticciati (Mensa UniBo)",
@@ -3418,7 +4348,10 @@
     "fat": 7.5,
     "fiber": 1.5,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 2.0,
+    "satFat": 4.1,
+    "sodiumMg": 360.0
   },
   {
     "name": "Mezzi rigatoni all'amatriciana (Mensa UniBo)",
@@ -3429,7 +4362,10 @@
     "fat": 5.8,
     "fiber": 1.5,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 2.2,
+    "satFat": 2.1,
+    "sodiumMg": 380.0
   },
   {
     "name": "Risotto funghi e piselli (Mensa UniBo)",
@@ -3440,7 +4376,10 @@
     "fat": 2.8,
     "fiber": 2.1,
     "servingG": 250,
-    "servingLabel": "1 piatto (250 g)"
+    "servingLabel": "1 piatto (250 g)",
+    "sugars": 1.2,
+    "satFat": 1.2,
+    "sodiumMg": 320.0
   },
   {
     "name": "Penne pesto di radicchio rosso, ricotta e pomodori secchi (Mensa UniBo)",
@@ -3451,7 +4390,10 @@
     "fat": 6.2,
     "fiber": 1.8,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 2.4,
+    "satFat": 2.2,
+    "sodiumMg": 340.0
   },
   {
     "name": "Risotto speck e funghi (Mensa UniBo)",
@@ -3462,7 +4404,10 @@
     "fat": 5.1,
     "fiber": 1.2,
     "servingG": 250,
-    "servingLabel": "1 piatto (250 g)"
+    "servingLabel": "1 piatto (250 g)",
+    "sugars": 0.6,
+    "satFat": 2.3,
+    "sodiumMg": 420.0
   },
   {
     "name": "Farfalle con broccoli (Mensa UniBo)",
@@ -3473,7 +4418,10 @@
     "fat": 3.2,
     "fiber": 2.4,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.2,
+    "satFat": 0.6,
+    "sodiumMg": 280.0
   },
   {
     "name": "Rigatoni alla pancetta (Mensa UniBo)",
@@ -3484,7 +4432,10 @@
     "fat": 6.6,
     "fiber": 1.3,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.4,
+    "satFat": 2.4,
+    "sodiumMg": 390.0
   },
   {
     "name": "Sedani, zucchine e mandorle tostate (Mensa UniBo)",
@@ -3495,7 +4446,10 @@
     "fat": 4.8,
     "fiber": 2.2,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.6,
+    "satFat": 0.6,
+    "sodiumMg": 260.0
   },
   {
     "name": "Gnocchetti sardi prosciutto e formaggio (Mensa UniBo)",
@@ -3506,7 +4460,10 @@
     "fat": 6.1,
     "fiber": 1.2,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.2,
+    "satFat": 3.0,
+    "sodiumMg": 430.0
   },
   {
     "name": "Farfalle alle cozze / vongole (Mensa UniBo)",
@@ -3517,7 +4474,10 @@
     "fat": 3.6,
     "fiber": 1.3,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.2,
+    "satFat": 0.6,
+    "sodiumMg": 350.0
   },
   {
     "name": "Risotto alla milanese (Mensa UniBo)",
@@ -3528,7 +4488,10 @@
     "fat": 4.2,
     "fiber": 0.6,
     "servingG": 250,
-    "servingLabel": "1 piatto (250 g)"
+    "servingLabel": "1 piatto (250 g)",
+    "sugars": 0.4,
+    "satFat": 2.4,
+    "sodiumMg": 350.0
   },
   {
     "name": "Orecchiette con cime di rapa e pancetta (Mensa UniBo)",
@@ -3539,7 +4502,10 @@
     "fat": 5.6,
     "fiber": 2.1,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.0,
+    "satFat": 1.9,
+    "sodiumMg": 360.0
   },
   {
     "name": "Penne al ragù di lenticchie (Mensa UniBo)",
@@ -3550,7 +4516,10 @@
     "fat": 2.9,
     "fiber": 3.6,
     "servingG": 250,
-    "servingLabel": "1 piatto (250 g)"
+    "servingLabel": "1 piatto (250 g)",
+    "sugars": 1.8,
+    "satFat": 0.4,
+    "sodiumMg": 300.0
   },
   {
     "name": "Maccheroni zucca e salsiccia (Mensa UniBo)",
@@ -3561,7 +4530,10 @@
     "fat": 6.8,
     "fiber": 1.6,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.8,
+    "satFat": 2.4,
+    "sodiumMg": 360.0
   },
   {
     "name": "Farrotto radicchio e asiago (Mensa UniBo)",
@@ -3572,7 +4544,10 @@
     "fat": 4.8,
     "fiber": 3.1,
     "servingG": 250,
-    "servingLabel": "1 piatto (250 g)"
+    "servingLabel": "1 piatto (250 g)",
+    "sugars": 1.2,
+    "satFat": 2.7,
+    "sodiumMg": 330.0
   },
   {
     "name": "Maccheroni manzo e carciofi (Mensa UniBo)",
@@ -3583,7 +4558,10 @@
     "fat": 4.8,
     "fiber": 2.1,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.2,
+    "satFat": 1.3,
+    "sodiumMg": 310.0
   },
   {
     "name": "Cannelloni ricotta e spinaci (Mensa UniBo)",
@@ -3594,7 +4572,10 @@
     "fat": 8.1,
     "fiber": 1.6,
     "servingG": 240,
-    "servingLabel": "1 porzione (240 g)"
+    "servingLabel": "1 porzione (240 g)",
+    "sugars": 2.4,
+    "satFat": 4.2,
+    "sodiumMg": 360.0
   },
   {
     "name": "Raviolini di magro burro e salvia (Mensa UniBo)",
@@ -3605,7 +4586,10 @@
     "fat": 9.6,
     "fiber": 1.4,
     "servingG": 220,
-    "servingLabel": "1 piatto (220 g)"
+    "servingLabel": "1 piatto (220 g)",
+    "sugars": 1.6,
+    "satFat": 5.7,
+    "sodiumMg": 360.0
   },
   {
     "name": "Fusilli cavolfiore, prosciutto e mandorle (Mensa UniBo)",
@@ -3616,7 +4600,10 @@
     "fat": 5.4,
     "fiber": 2.1,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.4,
+    "satFat": 1.2,
+    "sodiumMg": 360.0
   },
   {
     "name": "Mezzi rigatoni prosciutto e noci (Mensa UniBo)",
@@ -3627,7 +4614,10 @@
     "fat": 7.6,
     "fiber": 1.6,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 1.2,
+    "satFat": 2.4,
+    "sodiumMg": 380.0
   },
   {
     "name": "Gnocchi alla sorrentina (Mensa UniBo)",
@@ -3638,7 +4628,10 @@
     "fat": 5.1,
     "fiber": 1.4,
     "servingG": 250,
-    "servingLabel": "1 piatto (250 g)"
+    "servingLabel": "1 piatto (250 g)",
+    "sugars": 2.2,
+    "satFat": 2.7,
+    "sodiumMg": 400.0
   },
   {
     "name": "Penne alle vongole (Mensa UniBo)",
@@ -3649,7 +4642,10 @@
     "fat": 3.2,
     "fiber": 1.3,
     "servingG": 240,
-    "servingLabel": "1 piatto (240 g)"
+    "servingLabel": "1 piatto (240 g)",
+    "sugars": 0.8,
+    "satFat": 0.5,
+    "sodiumMg": 360.0
   },
   {
     "name": "Sformato legumi e cereali (Mensa UniBo)",
@@ -3660,7 +4656,10 @@
     "fat": 5.0,
     "fiber": 4.0,
     "servingG": 200,
-    "servingLabel": "1 porzione (200 g)"
+    "servingLabel": "1 porzione (200 g)",
+    "sugars": 1.6,
+    "satFat": 1.2,
+    "sodiumMg": 340.0
   },
   {
     "name": "Sformato di spinaci e patate (Mensa UniBo)",
@@ -3671,7 +4670,10 @@
     "fat": 7.7,
     "fiber": 2.7,
     "servingG": 220,
-    "servingLabel": "1 porzione (220 g)"
+    "servingLabel": "1 porzione (220 g)",
+    "sugars": 1.4,
+    "satFat": 3.4,
+    "sodiumMg": 370.0
   },
   {
     "name": "Sformato di zucchine (Mensa UniBo)",
@@ -3682,7 +4684,10 @@
     "fat": 9.1,
     "fiber": 1.4,
     "servingG": 220,
-    "servingLabel": "1 porzione (220 g)"
+    "servingLabel": "1 porzione (220 g)",
+    "sugars": 2.2,
+    "satFat": 4.2,
+    "sodiumMg": 360.0
   },
   {
     "name": "Sformato di zola e zucca (Mensa UniBo)",
@@ -3693,7 +4698,10 @@
     "fat": 11.5,
     "fiber": 1.5,
     "servingG": 130,
-    "servingLabel": "1 porzione (130 g)"
+    "servingLabel": "1 porzione (130 g)",
+    "sugars": 2.4,
+    "satFat": 6.4,
+    "sodiumMg": 450.0
   },
   {
     "name": "Gâteau di ceci con zucca (Mensa UniBo)",
@@ -3704,7 +4712,10 @@
     "fat": 5.8,
     "fiber": 3.8,
     "servingG": 200,
-    "servingLabel": "1 porzione (200 g)"
+    "servingLabel": "1 porzione (200 g)",
+    "sugars": 2.4,
+    "satFat": 1.6,
+    "sodiumMg": 320.0
   },
   {
     "name": "Sfogliata vegetariana (Mensa UniBo)",
@@ -3715,7 +4726,10 @@
     "fat": 11.6,
     "fiber": 2.6,
     "servingG": 180,
-    "servingLabel": "1 porzione (180 g)"
+    "servingLabel": "1 porzione (180 g)",
+    "sugars": 2.4,
+    "satFat": 5.2,
+    "sodiumMg": 420.0
   },
   {
     "name": "Feta al forno con olive nere (Mensa UniBo)",
@@ -3726,7 +4740,10 @@
     "fat": 20.9,
     "fiber": 0.4,
     "servingG": 115,
-    "servingLabel": "1 porzione (115 g)"
+    "servingLabel": "1 porzione (115 g)",
+    "sugars": 1.5,
+    "satFat": 13.4,
+    "sodiumMg": 950.0
   },
   {
     "name": "Frittata di peperoni e scamorza (Mensa UniBo)",
@@ -3737,7 +4754,10 @@
     "fat": 11.9,
     "fiber": 0.6,
     "servingG": 160,
-    "servingLabel": "1 porzione (160 g)"
+    "servingLabel": "1 porzione (160 g)",
+    "sugars": 2.2,
+    "satFat": 4.8,
+    "sodiumMg": 420.0
   },
   {
     "name": "Frittata di cipolle (Mensa UniBo)",
@@ -3748,7 +4768,10 @@
     "fat": 11.8,
     "fiber": 0.9,
     "servingG": 110,
-    "servingLabel": "1 porzione (110 g)"
+    "servingLabel": "1 porzione (110 g)",
+    "sugars": 2.6,
+    "satFat": 3.2,
+    "sodiumMg": 360.0
   },
   {
     "name": "Hamburger vegetariano di legumi e formaggi (Mensa UniBo)",
@@ -3759,7 +4782,10 @@
     "fat": 10.8,
     "fiber": 4.6,
     "servingG": 130,
-    "servingLabel": "1 hamburger (130 g)"
+    "servingLabel": "1 hamburger (130 g)",
+    "sugars": 2.2,
+    "satFat": 4.2,
+    "sodiumMg": 480.0
   },
   {
     "name": "Hamburger vegetariano di verdure e funghi (Mensa UniBo)",
@@ -3770,7 +4796,10 @@
     "fat": 12.5,
     "fiber": 3.3,
     "servingG": 120,
-    "servingLabel": "1 hamburger (120 g)"
+    "servingLabel": "1 hamburger (120 g)",
+    "sugars": 2.4,
+    "satFat": 4.6,
+    "sodiumMg": 470.0
   },
   {
     "name": "Falafel di ceci (Mensa UniBo)",
@@ -3781,7 +4810,10 @@
     "fat": 12.7,
     "fiber": 5.5,
     "servingG": 168,
-    "servingLabel": "6 pezzi (168 g)"
+    "servingLabel": "6 pezzi (168 g)",
+    "sugars": 1.8,
+    "satFat": 1.5,
+    "sodiumMg": 450.0
   },
   {
     "name": "Polpette di verdure (Mensa UniBo)",
@@ -3792,7 +4824,10 @@
     "fat": 8.6,
     "fiber": 4.3,
     "servingG": 70,
-    "servingLabel": "2 polpette (70 g)"
+    "servingLabel": "2 polpette (70 g)",
+    "sugars": 2.8,
+    "satFat": 1.4,
+    "sodiumMg": 400.0
   },
   {
     "name": "Impanata di pesce (Mensa UniBo)",
@@ -3803,7 +4838,10 @@
     "fat": 9.4,
     "fiber": 0.6,
     "servingG": 140,
-    "servingLabel": "1 filetto (140 g)"
+    "servingLabel": "1 filetto (140 g)",
+    "sugars": 0.8,
+    "satFat": 1.2,
+    "sodiumMg": 400.0
   },
   {
     "name": "Merluzzo in crosta (Mensa UniBo)",
@@ -3814,7 +4852,10 @@
     "fat": 5.4,
     "fiber": 0.8,
     "servingG": 150,
-    "servingLabel": "1 filetto (150 g)"
+    "servingLabel": "1 filetto (150 g)",
+    "sugars": 0.8,
+    "satFat": 0.8,
+    "sodiumMg": 360.0
   },
   {
     "name": "Filetto di trota alla mugnaia (Mensa UniBo)",
@@ -3825,7 +4866,10 @@
     "fat": 8.6,
     "fiber": 0.0,
     "servingG": 140,
-    "servingLabel": "1 filetto (140 g)"
+    "servingLabel": "1 filetto (140 g)",
+    "sugars": 0.1,
+    "satFat": 2.0,
+    "sodiumMg": 280.0
   },
   {
     "name": "Filetto di persico impanato (Mensa UniBo)",
@@ -3836,7 +4880,10 @@
     "fat": 5.4,
     "fiber": 0.4,
     "servingG": 130,
-    "servingLabel": "1 filetto (130 g)"
+    "servingLabel": "1 filetto (130 g)",
+    "sugars": 0.5,
+    "satFat": 0.8,
+    "sodiumMg": 340.0
   },
   {
     "name": "Hamburger di manzo alla griglia (Mensa UniBo)",
@@ -3847,7 +4894,10 @@
     "fat": 16.4,
     "fiber": 0.0,
     "servingG": 130,
-    "servingLabel": "1 hamburger (130 g)"
+    "servingLabel": "1 hamburger (130 g)",
+    "sugars": 0.0,
+    "satFat": 6.8,
+    "sodiumMg": 380.0
   },
   {
     "name": "Salsiccia in umido (Mensa UniBo)",
@@ -3858,7 +4908,10 @@
     "fat": 22.1,
     "fiber": 0.4,
     "servingG": 140,
-    "servingLabel": "1 porzione (140 g)"
+    "servingLabel": "1 porzione (140 g)",
+    "sugars": 1.4,
+    "satFat": 8.0,
+    "sodiumMg": 780.0
   },
   {
     "name": "Arrosto di vitello / tacchino alle erbe (Mensa UniBo)",
@@ -3869,7 +4922,10 @@
     "fat": 5.4,
     "fiber": 0.1,
     "servingG": 140,
-    "servingLabel": "1 porzione (140 g)"
+    "servingLabel": "1 porzione (140 g)",
+    "sugars": 0.3,
+    "satFat": 1.6,
+    "sodiumMg": 360.0
   },
   {
     "name": "Porchetta / Maiale alla griglia — Braciola / Capocollo (Mensa UniBo)",
@@ -3880,7 +4936,10 @@
     "fat": 17.2,
     "fiber": 0.0,
     "servingG": 140,
-    "servingLabel": "1 porzione (140 g)"
+    "servingLabel": "1 porzione (140 g)",
+    "sugars": 0.2,
+    "satFat": 6.0,
+    "sodiumMg": 420.0
   },
   {
     "name": "Spiedini di carne tacchino e suino (Mensa UniBo)",
@@ -3891,7 +4950,10 @@
     "fat": 12.1,
     "fiber": 0.2,
     "servingG": 150,
-    "servingLabel": "1 porzione (150 g)"
+    "servingLabel": "1 porzione (150 g)",
+    "sugars": 0.3,
+    "satFat": 4.0,
+    "sodiumMg": 420.0
   },
   {
     "name": "Bocconcini di pollo alle erbe e pomodoro (Mensa UniBo)",
@@ -3902,7 +4964,10 @@
     "fat": 5.6,
     "fiber": 0.6,
     "servingG": 150,
-    "servingLabel": "1 porzione (150 g)"
+    "servingLabel": "1 porzione (150 g)",
+    "sugars": 2.0,
+    "satFat": 1.3,
+    "sodiumMg": 340.0
   },
   {
     "name": "Carne mista con funghi e zucca (Mensa UniBo)",
@@ -3913,7 +4978,10 @@
     "fat": 8.6,
     "fiber": 0.9,
     "servingG": 180,
-    "servingLabel": "1 porzione (180 g)"
+    "servingLabel": "1 porzione (180 g)",
+    "sugars": 2.2,
+    "satFat": 2.6,
+    "sodiumMg": 370.0
   },
   {
     "name": "Spezzatino di tacchino, curcuma e peperoni (Mensa UniBo)",
@@ -3924,7 +4992,10 @@
     "fat": 4.9,
     "fiber": 0.9,
     "servingG": 180,
-    "servingLabel": "1 porzione (180 g)"
+    "servingLabel": "1 porzione (180 g)",
+    "sugars": 2.0,
+    "satFat": 1.2,
+    "sodiumMg": 330.0
   },
   {
     "name": "Spezzatino di manzo con funghi (Mensa UniBo)",
@@ -3935,7 +5006,10 @@
     "fat": 7.4,
     "fiber": 0.8,
     "servingG": 180,
-    "servingLabel": "1 porzione (180 g)"
+    "servingLabel": "1 porzione (180 g)",
+    "sugars": 1.4,
+    "satFat": 2.5,
+    "sodiumMg": 340.0
   },
   {
     "name": "Sovracosce di pollo alla paprika (Mensa UniBo)",
@@ -3946,7 +5020,10 @@
     "fat": 11.4,
     "fiber": 0.3,
     "servingG": 160,
-    "servingLabel": "1 porzione (160 g)"
+    "servingLabel": "1 porzione (160 g)",
+    "sugars": 0.5,
+    "satFat": 3.0,
+    "sodiumMg": 380.0
   },
   {
     "name": "Lonza mele e cipolle (Mensa UniBo)",
@@ -3957,7 +5034,10 @@
     "fat": 6.2,
     "fiber": 0.9,
     "servingG": 150,
-    "servingLabel": "1 porzione (150 g)"
+    "servingLabel": "1 porzione (150 g)",
+    "sugars": 4.6,
+    "satFat": 2.0,
+    "sodiumMg": 340.0
   },
   {
     "name": "Arrosto di lonza con crema di zucca (Mensa UniBo)",
@@ -3968,7 +5048,10 @@
     "fat": 6.4,
     "fiber": 0.8,
     "servingG": 150,
-    "servingLabel": "1 porzione (150 g)"
+    "servingLabel": "1 porzione (150 g)",
+    "sugars": 2.6,
+    "satFat": 2.0,
+    "sodiumMg": 350.0
   },
   {
     "name": "Lonza al latte (Mensa UniBo)",
@@ -3979,7 +5062,10 @@
     "fat": 7.8,
     "fiber": 0.1,
     "servingG": 150,
-    "servingLabel": "1 porzione (150 g)"
+    "servingLabel": "1 porzione (150 g)",
+    "sugars": 3.0,
+    "satFat": 3.0,
+    "sodiumMg": 340.0
   },
   {
     "name": "Carote brasate / al vapore con olio (Mensa UniBo)",
@@ -3990,7 +5076,10 @@
     "fat": 3.0,
     "fiber": 3.0,
     "servingG": 100,
-    "servingLabel": "1 contorno (100 g)"
+    "servingLabel": "1 contorno (100 g)",
+    "sugars": 4.6,
+    "satFat": 0.4,
+    "sodiumMg": 220.0
   },
   {
     "name": "Carote al sesamo (Mensa UniBo)",
@@ -4001,7 +5090,10 @@
     "fat": 3.8,
     "fiber": 3.2,
     "servingG": 120,
-    "servingLabel": "1 contorno (120 g)"
+    "servingLabel": "1 contorno (120 g)",
+    "sugars": 4.7,
+    "satFat": 0.5,
+    "sodiumMg": 230.0
   },
   {
     "name": "Fagiolini cotti con olio d'oliva (Mensa UniBo)",
@@ -4012,7 +5104,10 @@
     "fat": 3.3,
     "fiber": 3.3,
     "servingG": 150,
-    "servingLabel": "1 contorno (150 g)"
+    "servingLabel": "1 contorno (150 g)",
+    "sugars": 2.4,
+    "satFat": 0.5,
+    "sodiumMg": 200.0
   },
   {
     "name": "Fagiolini e patate lessi (Mensa UniBo)",
@@ -4023,7 +5118,10 @@
     "fat": 1.5,
     "fiber": 2.9,
     "servingG": 170,
-    "servingLabel": "1 contorno (170 g)"
+    "servingLabel": "1 contorno (170 g)",
+    "sugars": 1.4,
+    "satFat": 0.2,
+    "sodiumMg": 200.0
   },
   {
     "name": "Broccoli al vapore con olio (Mensa UniBo)",
@@ -4034,7 +5132,10 @@
     "fat": 2.1,
     "fiber": 3.0,
     "servingG": 118,
-    "servingLabel": "1 contorno (118 g)"
+    "servingLabel": "1 contorno (118 g)",
+    "sugars": 1.6,
+    "satFat": 0.3,
+    "sodiumMg": 200.0
   },
   {
     "name": "Broccoli gratinati con Grana Padano (Mensa UniBo)",
@@ -4045,7 +5146,10 @@
     "fat": 4.0,
     "fiber": 3.2,
     "servingG": 125,
-    "servingLabel": "1 contorno (125 g)"
+    "servingLabel": "1 contorno (125 g)",
+    "sugars": 1.6,
+    "satFat": 1.7,
+    "sodiumMg": 290.0
   },
   {
     "name": "Broccoli saltati con acciughe (Mensa UniBo)",
@@ -4056,7 +5160,10 @@
     "fat": 3.6,
     "fiber": 3.2,
     "servingG": 110,
-    "servingLabel": "1 contorno (110 g)"
+    "servingLabel": "1 contorno (110 g)",
+    "sugars": 1.4,
+    "satFat": 0.6,
+    "sodiumMg": 380.0
   },
   {
     "name": "Broccoli e cavolfiore con olio (Mensa UniBo)",
@@ -4067,7 +5174,10 @@
     "fat": 3.5,
     "fiber": 3.0,
     "servingG": 100,
-    "servingLabel": "1 contorno (100 g)"
+    "servingLabel": "1 contorno (100 g)",
+    "sugars": 1.8,
+    "satFat": 0.5,
+    "sodiumMg": 210.0
   },
   {
     "name": "Cavolfiore arrosto con olio (Mensa UniBo)",
@@ -4078,7 +5188,10 @@
     "fat": 3.6,
     "fiber": 2.7,
     "servingG": 110,
-    "servingLabel": "1 contorno (110 g)"
+    "servingLabel": "1 contorno (110 g)",
+    "sugars": 1.9,
+    "satFat": 0.5,
+    "sodiumMg": 220.0
   },
   {
     "name": "Cavolini di Bruxelles con aglio e peperoncino (Mensa UniBo)",
@@ -4089,7 +5202,10 @@
     "fat": 2.1,
     "fiber": 3.0,
     "servingG": 117,
-    "servingLabel": "1 contorno (117 g)"
+    "servingLabel": "1 contorno (117 g)",
+    "sugars": 2.2,
+    "satFat": 0.3,
+    "sodiumMg": 210.0
   },
   {
     "name": "Bieta coste al vapore / al burro (Mensa UniBo)",
@@ -4100,7 +5216,10 @@
     "fat": 3.5,
     "fiber": 3.0,
     "servingG": 100,
-    "servingLabel": "1 contorno (100 g)"
+    "servingLabel": "1 contorno (100 g)",
+    "sugars": 1.1,
+    "satFat": 1.4,
+    "sodiumMg": 320.0
   },
   {
     "name": "Misto legumi — fagioli, ceci e mais (Mensa UniBo)",
@@ -4111,7 +5230,10 @@
     "fat": 2.3,
     "fiber": 4.7,
     "servingG": 150,
-    "servingLabel": "1 contorno (150 g)"
+    "servingLabel": "1 contorno (150 g)",
+    "sugars": 2.0,
+    "satFat": 0.3,
+    "sodiumMg": 280.0
   },
   {
     "name": "Caponata di verdure (Mensa UniBo)",
@@ -4122,7 +5244,10 @@
     "fat": 4.6,
     "fiber": 3.1,
     "servingG": 130,
-    "servingLabel": "1 contorno (130 g)"
+    "servingLabel": "1 contorno (130 g)",
+    "sugars": 6.4,
+    "satFat": 0.6,
+    "sodiumMg": 340.0
   },
   {
     "name": "Zucca arrosto al timo (Mensa UniBo)",
@@ -4133,7 +5258,10 @@
     "fat": 2.1,
     "fiber": 1.7,
     "servingG": 120,
-    "servingLabel": "1 contorno (120 g)"
+    "servingLabel": "1 contorno (120 g)",
+    "sugars": 3.6,
+    "satFat": 0.3,
+    "sodiumMg": 190.0
   },
   {
     "name": "Zucca e patate (Mensa UniBo)",
@@ -4144,7 +5272,10 @@
     "fat": 2.4,
     "fiber": 2.2,
     "servingG": 140,
-    "servingLabel": "1 contorno (140 g)"
+    "servingLabel": "1 contorno (140 g)",
+    "sugars": 2.4,
+    "satFat": 0.4,
+    "sodiumMg": 200.0
   },
   {
     "name": "Verza stufata con olio (Mensa UniBo)",
@@ -4155,7 +5286,10 @@
     "fat": 2.7,
     "fiber": 2.7,
     "servingG": 150,
-    "servingLabel": "1 contorno (150 g)"
+    "servingLabel": "1 contorno (150 g)",
+    "sugars": 2.4,
+    "satFat": 0.4,
+    "sodiumMg": 210.0
   },
   {
     "name": "Finocchi all'olio d'oliva (Mensa UniBo)",
@@ -4166,7 +5300,10 @@
     "fat": 4.0,
     "fiber": 3.0,
     "servingG": 100,
-    "servingLabel": "1 contorno (100 g)"
+    "servingLabel": "1 contorno (100 g)",
+    "sugars": 2.4,
+    "satFat": 0.6,
+    "sodiumMg": 220.0
   },
   {
     "name": "Radicchio stufato / grigliato (Mensa UniBo)",
@@ -4177,7 +5314,10 @@
     "fat": 4.4,
     "fiber": 2.5,
     "servingG": 80,
-    "servingLabel": "1 contorno (80 g)"
+    "servingLabel": "1 contorno (80 g)",
+    "sugars": 1.0,
+    "satFat": 0.6,
+    "sodiumMg": 200.0
   },
   {
     "name": "Melanzane all'olio (Mensa UniBo)",
@@ -4188,7 +5328,10 @@
     "fat": 5.5,
     "fiber": 3.0,
     "servingG": 100,
-    "servingLabel": "1 contorno (100 g)"
+    "servingLabel": "1 contorno (100 g)",
+    "sugars": 3.0,
+    "satFat": 0.8,
+    "sodiumMg": 220.0
   },
   {
     "name": "Rape rosse con olio (Mensa UniBo)",
@@ -4199,7 +5342,10 @@
     "fat": 0.5,
     "fiber": 3.0,
     "servingG": 100,
-    "servingLabel": "1 contorno (100 g)"
+    "servingLabel": "1 contorno (100 g)",
+    "sugars": 7.0,
+    "satFat": 0.1,
+    "sodiumMg": 180.0
   },
   {
     "name": "Piselli brasati (Mensa UniBo)",
@@ -4210,7 +5356,10 @@
     "fat": 2.4,
     "fiber": 4.6,
     "servingG": 120,
-    "servingLabel": "1 contorno (120 g)"
+    "servingLabel": "1 contorno (120 g)",
+    "sugars": 4.0,
+    "satFat": 0.4,
+    "sodiumMg": 240.0
   },
   {
     "name": "Piselli con pancetta (Mensa UniBo)",
@@ -4221,7 +5370,10 @@
     "fat": 5.4,
     "fiber": 4.2,
     "servingG": 120,
-    "servingLabel": "1 contorno (120 g)"
+    "servingLabel": "1 contorno (120 g)",
+    "sugars": 3.6,
+    "satFat": 1.9,
+    "sodiumMg": 380.0
   },
   {
     "name": "Insalata saltata con aglio e olio (Mensa UniBo)",
@@ -4232,7 +5384,10 @@
     "fat": 3.4,
     "fiber": 2.4,
     "servingG": 110,
-    "servingLabel": "1 contorno (110 g)"
+    "servingLabel": "1 contorno (110 g)",
+    "sugars": 1.2,
+    "satFat": 0.5,
+    "sodiumMg": 240.0
   },
   {
     "name": "Patate arrosto / novelle al rosmarino (Mensa UniBo)",
@@ -4243,7 +5398,10 @@
     "fat": 4.2,
     "fiber": 2.4,
     "servingG": 150,
-    "servingLabel": "1 contorno (150 g)"
+    "servingLabel": "1 contorno (150 g)",
+    "sugars": 1.0,
+    "satFat": 0.6,
+    "sodiumMg": 260.0
   },
   {
     "name": "Patatine fritte (Mensa UniBo)",
@@ -4254,7 +5412,10 @@
     "fat": 12.8,
     "fiber": 3.2,
     "servingG": 120,
-    "servingLabel": "1 contorno (120 g)"
+    "servingLabel": "1 contorno (120 g)",
+    "sugars": 0.5,
+    "satFat": 1.6,
+    "sodiumMg": 280.0
   },
   {
     "name": "Insalatona Mensa (Mensa UniBo)",
@@ -4265,7 +5426,10 @@
     "fat": 5.2,
     "fiber": 2.6,
     "servingG": 300,
-    "servingLabel": "1 insalatona (300 g)"
+    "servingLabel": "1 insalatona (300 g)",
+    "sugars": 3.0,
+    "satFat": 1.6,
+    "sodiumMg": 250.0
   },
   {
     "name": "Pane integrale (Mensa UniBo)",
@@ -4276,7 +5440,10 @@
     "fat": 3.3,
     "fiber": 6.7,
     "servingG": 60,
-    "servingLabel": "1 porzione (60 g)"
+    "servingLabel": "1 porzione (60 g)",
+    "sugars": 2.6,
+    "satFat": 0.5,
+    "sodiumMg": 470.0
   },
   {
     "name": "Pane bianco (Mensa UniBo)",
@@ -4287,7 +5454,10 @@
     "fat": 1.7,
     "fiber": 3.3,
     "servingG": 60,
-    "servingLabel": "1 porzione (60 g)"
+    "servingLabel": "1 porzione (60 g)",
+    "sugars": 2.4,
+    "satFat": 0.3,
+    "sodiumMg": 500.0
   },
   {
     "name": "Yogurt intero biologico Vipiteno alla frutta (Mensa UniBo)",
@@ -4298,7 +5468,10 @@
     "fat": 3.9,
     "fiber": 0.0,
     "servingG": 125,
-    "servingLabel": "1 vasetto (125 g)"
+    "servingLabel": "1 vasetto (125 g)",
+    "sugars": 11.8,
+    "satFat": 2.5,
+    "sodiumMg": 45.0
   },
   {
     "name": "Yogurt intero biologico Vipiteno bianco (Mensa UniBo)",
@@ -4309,7 +5482,10 @@
     "fat": 3.6,
     "fiber": 0.0,
     "servingG": 125,
-    "servingLabel": "1 vasetto (125 g)"
+    "servingLabel": "1 vasetto (125 g)",
+    "sugars": 4.8,
+    "satFat": 2.4,
+    "sodiumMg": 48.0
   },
   {
     "name": "Baguette / Filone Rustico (Lidl / Coop Forno)",
@@ -4320,7 +5496,10 @@
     "fat": 1.8,
     "fiber": 2.8,
     "servingG": 120,
-    "servingLabel": "1/2 baguette (120 g)"
+    "servingLabel": "1/2 baguette (120 g)",
+    "sugars": 2.2,
+    "satFat": 0.3,
+    "sodiumMg": 560.0
   },
   {
     "name": "Ciabatta Italiana (Forno)",
@@ -4331,7 +5510,10 @@
     "fat": 3.5,
     "fiber": 2.6,
     "servingG": 80,
-    "servingLabel": "1 ciabatta (80 g)"
+    "servingLabel": "1 ciabatta (80 g)",
+    "sugars": 1.6,
+    "satFat": 0.5,
+    "sodiumMg": 560.0
   },
   {
     "name": "Rosetta / Michetta (Pane Soffiato)",
@@ -4342,7 +5524,10 @@
     "fat": 1.2,
     "fiber": 2.5,
     "servingG": 65,
-    "servingLabel": "1 rosetta (65 g)"
+    "servingLabel": "1 rosetta (65 g)",
+    "sugars": 1.8,
+    "satFat": 0.2,
+    "sodiumMg": 580.0
   },
   {
     "name": "Panino all'Olio / Tartaruga (Forno)",
@@ -4353,7 +5538,10 @@
     "fat": 6.0,
     "fiber": 2.4,
     "servingG": 65,
-    "servingLabel": "1 panino (65 g)"
+    "servingLabel": "1 panino (65 g)",
+    "sugars": 2.4,
+    "satFat": 0.9,
+    "sodiumMg": 560.0
   },
   {
     "name": "Panino ai Cereali e Semi (Lidl / Coop Forno)",
@@ -4364,7 +5552,10 @@
     "fat": 6.8,
     "fiber": 6.5,
     "servingG": 75,
-    "servingLabel": "1 panino (75 g)"
+    "servingLabel": "1 panino (75 g)",
+    "sugars": 2.0,
+    "satFat": 0.8,
+    "sodiumMg": 500.0
   },
   {
     "name": "Panino ai Semi di Zucca (Lidl Forno)",
@@ -4375,7 +5566,10 @@
     "fat": 8.2,
     "fiber": 5.8,
     "servingG": 80,
-    "servingLabel": "1 panino (80 g)"
+    "servingLabel": "1 panino (80 g)",
+    "sugars": 1.8,
+    "satFat": 1.3,
+    "sodiumMg": 490.0
   },
   {
     "name": "Pane Casereccio / Pugliese (Coop / Forno)",
@@ -4386,7 +5580,10 @@
     "fat": 1.0,
     "fiber": 3.2,
     "servingG": 60,
-    "servingLabel": "1 fetta (60 g)"
+    "servingLabel": "1 fetta (60 g)",
+    "sugars": 1.6,
+    "satFat": 0.2,
+    "sodiumMg": 540.0
   },
   {
     "name": "Pane di Segale / 5 Cereali (Lidl / Coop)",
@@ -4397,7 +5594,10 @@
     "fat": 3.2,
     "fiber": 7.4,
     "servingG": 60,
-    "servingLabel": "1 fetta (60 g)"
+    "servingLabel": "1 fetta (60 g)",
+    "sugars": 2.6,
+    "satFat": 0.5,
+    "sodiumMg": 480.0
   },
   {
     "name": "Brezel / Pretzel Salato (Lidl Forno)",
@@ -4408,7 +5608,10 @@
     "fat": 4.2,
     "fiber": 2.6,
     "servingG": 80,
-    "servingLabel": "1 brezel (80 g)"
+    "servingLabel": "1 brezel (80 g)",
+    "sugars": 2.4,
+    "satFat": 1.4,
+    "sodiumMg": 900.0
   },
   {
     "name": "Laugenstange / Brezel al Formaggio (Lidl Forno)",
@@ -4419,7 +5622,10 @@
     "fat": 9.6,
     "fiber": 2.4,
     "servingG": 95,
-    "servingLabel": "1 pezzo (95 g)"
+    "servingLabel": "1 pezzo (95 g)",
+    "sugars": 2.2,
+    "satFat": 4.6,
+    "sodiumMg": 850.0
   },
   {
     "name": "Pan Bauletto Bianco (Coop / In's / Mulino Bianco)",
@@ -4430,7 +5636,10 @@
     "fat": 4.4,
     "fiber": 3.0,
     "servingG": 50,
-    "servingLabel": "2 fette (50 g)"
+    "servingLabel": "2 fette (50 g)",
+    "sugars": 5.2,
+    "satFat": 0.6,
+    "sodiumMg": 480.0
   },
   {
     "name": "Pan Bauletto Integrale (Coop / In's)",
@@ -4441,7 +5650,10 @@
     "fat": 4.6,
     "fiber": 6.8,
     "servingG": 50,
-    "servingLabel": "2 fette (50 g)"
+    "servingLabel": "2 fette (50 g)",
+    "sugars": 5.0,
+    "satFat": 0.7,
+    "sodiumMg": 460.0
   },
   {
     "name": "Grissini Torinesi / Stirati (Forno / Dispensa)",
@@ -4452,7 +5664,10 @@
     "fat": 10.2,
     "fiber": 3.5,
     "servingG": 30,
-    "servingLabel": "1 pacchetto (30 g)"
+    "servingLabel": "1 pacchetto (30 g)",
+    "sugars": 3.0,
+    "satFat": 1.6,
+    "sodiumMg": 900.0
   },
   {
     "name": "Taralli Pugliesi all'Olio d'Oliva (Coop / In's)",
@@ -4463,7 +5678,10 @@
     "fat": 19.0,
     "fiber": 3.0,
     "servingG": 35,
-    "servingLabel": "1 porzione (35 g)"
+    "servingLabel": "1 porzione (35 g)",
+    "sugars": 2.2,
+    "satFat": 2.9,
+    "sodiumMg": 850.0
   },
   {
     "name": "Pizzetta Sfoglia al Pomodoro (Bar / Forno)",
@@ -4474,7 +5692,10 @@
     "fat": 16.8,
     "fiber": 2.0,
     "servingG": 75,
-    "servingLabel": "1 pizzetta (75 g)"
+    "servingLabel": "1 pizzetta (75 g)",
+    "sugars": 3.0,
+    "satFat": 7.6,
+    "sodiumMg": 560.0
   },
   {
     "name": "Pizzetta Margherita da Banco (Lidl / Coop / In's)",
@@ -4485,7 +5706,10 @@
     "fat": 9.2,
     "fiber": 2.2,
     "servingG": 110,
-    "servingLabel": "1 pizzetta (110 g)"
+    "servingLabel": "1 pizzetta (110 g)",
+    "sugars": 3.4,
+    "satFat": 3.8,
+    "sodiumMg": 520.0
   },
   {
     "name": "Focaccia Bianca al Rosmarino (Lidl / Coop / In's)",
@@ -4496,7 +5720,10 @@
     "fat": 9.4,
     "fiber": 2.3,
     "servingG": 100,
-    "servingLabel": "1 trancio (100 g)"
+    "servingLabel": "1 trancio (100 g)",
+    "sugars": 1.8,
+    "satFat": 1.5,
+    "sodiumMg": 720.0
   },
   {
     "name": "Focaccia con Pomodorini e Olive (Forno / Coop)",
@@ -4507,7 +5734,10 @@
     "fat": 8.8,
     "fiber": 2.5,
     "servingG": 110,
-    "servingLabel": "1 trancio (110 g)"
+    "servingLabel": "1 trancio (110 g)",
+    "sugars": 2.4,
+    "satFat": 1.3,
+    "sodiumMg": 700.0
   },
   {
     "name": "Fagottino / Rustico Würstel (Lidl / In's / Bar)",
@@ -4518,7 +5748,10 @@
     "fat": 21.5,
     "fiber": 1.4,
     "servingG": 90,
-    "servingLabel": "1 rustico (90 g)"
+    "servingLabel": "1 rustico (90 g)",
+    "sugars": 2.4,
+    "satFat": 9.4,
+    "sodiumMg": 780.0
   },
   {
     "name": "Sfoglia / Rustico Spinaci e Ricotta (Lidl / Forno)",
@@ -4529,7 +5762,10 @@
     "fat": 17.6,
     "fiber": 2.4,
     "servingG": 110,
-    "servingLabel": "1 sfoglia (110 g)"
+    "servingLabel": "1 sfoglia (110 g)",
+    "sugars": 1.8,
+    "satFat": 8.2,
+    "sodiumMg": 480.0
   },
   {
     "name": "Sfoglia Prosciutto e Formaggio (Lidl / Bar)",
@@ -4540,7 +5776,10 @@
     "fat": 19.8,
     "fiber": 1.5,
     "servingG": 100,
-    "servingLabel": "1 sfoglia (100 g)"
+    "servingLabel": "1 sfoglia (100 g)",
+    "sugars": 2.0,
+    "satFat": 9.2,
+    "sodiumMg": 640.0
   },
   {
     "name": "Calzone al Forno Prosciutto e Mozzarella (Forno / Bar)",
@@ -4551,7 +5790,10 @@
     "fat": 9.2,
     "fiber": 2.0,
     "servingG": 160,
-    "servingLabel": "1 calzone (160 g)"
+    "servingLabel": "1 calzone (160 g)",
+    "sugars": 2.2,
+    "satFat": 4.0,
+    "sodiumMg": 600.0
   },
   {
     "name": "Panzerotto Fritto Pomodoro e Mozzarella (Forno / Bar)",
@@ -4562,7 +5804,10 @@
     "fat": 13.2,
     "fiber": 1.9,
     "servingG": 150,
-    "servingLabel": "1 panzerotto (150 g)"
+    "servingLabel": "1 panzerotto (150 g)",
+    "sugars": 2.8,
+    "satFat": 4.2,
+    "sodiumMg": 480.0
   },
   {
     "name": "Schiacciata / Stirata Romana all'Olio (Forno / Coop)",
@@ -4573,7 +5818,10 @@
     "fat": 9.8,
     "fiber": 2.2,
     "servingG": 90,
-    "servingLabel": "1 porzione (90 g)"
+    "servingLabel": "1 porzione (90 g)",
+    "sugars": 1.6,
+    "satFat": 1.5,
+    "sodiumMg": 720.0
   },
   {
     "name": "Toast Classico Prosciutto Cotto e Formaggio (Bar)",
@@ -4584,7 +5832,10 @@
     "fat": 10.8,
     "fiber": 2.0,
     "servingG": 130,
-    "servingLabel": "1 toast (130 g)"
+    "servingLabel": "1 toast (130 g)",
+    "sugars": 3.4,
+    "satFat": 4.9,
+    "sodiumMg": 800.0
   },
   {
     "name": "Panino Caprese — Mozzarella e Pomodoro (Bar / Coop)",
@@ -4595,7 +5846,10 @@
     "fat": 8.6,
     "fiber": 1.8,
     "servingG": 170,
-    "servingLabel": "1 panino (170 g)"
+    "servingLabel": "1 panino (170 g)",
+    "sugars": 2.4,
+    "satFat": 4.2,
+    "sodiumMg": 430.0
   },
   {
     "name": "Cornetto / Brioche Integrale al Miele (Bar / Forno)",
@@ -4606,7 +5860,10 @@
     "fat": 16.5,
     "fiber": 4.6,
     "servingG": 65,
-    "servingLabel": "1 cornetto / brioche (65 g)"
+    "servingLabel": "1 cornetto / brioche (65 g)",
+    "sugars": 13.0,
+    "satFat": 8.0,
+    "sodiumMg": 360.0
   },
   {
     "name": "Cornetto / Brioche all'Albicocca / Marmellata (Bar / Lidl / In's)",
@@ -4617,7 +5874,10 @@
     "fat": 14.0,
     "fiber": 2.0,
     "servingG": 75,
-    "servingLabel": "1 cornetto / brioche (75 g)"
+    "servingLabel": "1 cornetto / brioche (75 g)",
+    "sugars": 21.0,
+    "satFat": 7.0,
+    "sodiumMg": 300.0
   },
   {
     "name": "Cornetto / Brioche Vegana ai Frutti di Bosco (Bar / Forno)",
@@ -4628,7 +5888,10 @@
     "fat": 12.2,
     "fiber": 2.4,
     "servingG": 75,
-    "servingLabel": "1 cornetto / brioche (75 g)"
+    "servingLabel": "1 cornetto / brioche (75 g)",
+    "sugars": 20.0,
+    "satFat": 3.6,
+    "sodiumMg": 300.0
   },
   {
     "name": "Pain au Chocolat / Saccottino al Cioccolato (Lidl / Coop / Bar)",
@@ -4639,7 +5902,10 @@
     "fat": 22.4,
     "fiber": 2.6,
     "servingG": 70,
-    "servingLabel": "1 pezzo (70 g)"
+    "servingLabel": "1 pezzo (70 g)",
+    "sugars": 15.0,
+    "satFat": 12.8,
+    "sodiumMg": 360.0
   },
   {
     "name": "Girella all'Uvetta / Pain aux Raisins (Lidl / Bar)",
@@ -4650,7 +5916,10 @@
     "fat": 12.6,
     "fiber": 2.2,
     "servingG": 90,
-    "servingLabel": "1 girella (90 g)"
+    "servingLabel": "1 girella (90 g)",
+    "sugars": 24.0,
+    "satFat": 6.8,
+    "sodiumMg": 300.0
   },
   {
     "name": "Treccia Noci Pecan e Acero (Lidl Forno)",
@@ -4661,7 +5930,10 @@
     "fat": 25.0,
     "fiber": 2.6,
     "servingG": 85,
-    "servingLabel": "1 treccia (85 g)"
+    "servingLabel": "1 treccia (85 g)",
+    "sugars": 16.0,
+    "satFat": 9.5,
+    "sodiumMg": 330.0
   },
   {
     "name": "Sfoglia alla Mela / Strudel Monoporzione (Lidl / Bar)",
@@ -4672,7 +5944,10 @@
     "fat": 13.2,
     "fiber": 2.4,
     "servingG": 100,
-    "servingLabel": "1 pezzo (100 g)"
+    "servingLabel": "1 pezzo (100 g)",
+    "sugars": 18.0,
+    "satFat": 6.4,
+    "sodiumMg": 220.0
   },
   {
     "name": "Ventaglio / Prussiana di Pasta Sfoglia (Forno / Bar)",
@@ -4683,7 +5958,10 @@
     "fat": 26.0,
     "fiber": 1.8,
     "servingG": 50,
-    "servingLabel": "1 ventaglio (50 g)"
+    "servingLabel": "1 ventaglio (50 g)",
+    "sugars": 22.0,
+    "satFat": 13.0,
+    "sodiumMg": 350.0
   },
   {
     "name": "Bombolone / Krapfen alla Crema (Bar / Lidl)",
@@ -4694,7 +5972,10 @@
     "fat": 16.0,
     "fiber": 1.4,
     "servingG": 90,
-    "servingLabel": "1 bombolone (90 g)"
+    "servingLabel": "1 bombolone (90 g)",
+    "sugars": 14.0,
+    "satFat": 5.6,
+    "sodiumMg": 260.0
   },
   {
     "name": "Bombolone / Krapfen al Cioccolato (Bar / Lidl)",
@@ -4705,7 +5986,10 @@
     "fat": 17.8,
     "fiber": 2.0,
     "servingG": 90,
-    "servingLabel": "1 bombolone (90 g)"
+    "servingLabel": "1 bombolone (90 g)",
+    "sugars": 16.0,
+    "satFat": 6.4,
+    "sodiumMg": 260.0
   },
   {
     "name": "Ciambella Fritta Zuccherata (Bar / Forno)",
@@ -4716,7 +6000,10 @@
     "fat": 17.5,
     "fiber": 1.4,
     "servingG": 75,
-    "servingLabel": "1 ciambella (75 g)"
+    "servingLabel": "1 ciambella (75 g)",
+    "sugars": 19.0,
+    "satFat": 6.8,
+    "sodiumMg": 250.0
   },
   {
     "name": "Donut Glassato al Cioccolato / Zucchero (Lidl / In's)",
@@ -4727,7 +6014,10 @@
     "fat": 24.0,
     "fiber": 1.6,
     "servingG": 56,
-    "servingLabel": "1 donut (56 g)"
+    "servingLabel": "1 donut (56 g)",
+    "sugars": 22.0,
+    "satFat": 11.0,
+    "sodiumMg": 330.0
   },
   {
     "name": "Muffin al Cioccolato / Gocce di Cioccolato (Lidl / Coop / Bar)",
@@ -4738,7 +6028,10 @@
     "fat": 20.4,
     "fiber": 2.2,
     "servingG": 90,
-    "servingLabel": "1 muffin (90 g)"
+    "servingLabel": "1 muffin (90 g)",
+    "sugars": 28.0,
+    "satFat": 5.0,
+    "sodiumMg": 310.0
   },
   {
     "name": "Muffin ai Mirtilli / Vaniglia (Lidl / Cafe)",
@@ -4749,7 +6042,10 @@
     "fat": 17.2,
     "fiber": 1.8,
     "servingG": 90,
-    "servingLabel": "1 muffin (90 g)"
+    "servingLabel": "1 muffin (90 g)",
+    "sugars": 26.0,
+    "satFat": 2.8,
+    "sodiumMg": 320.0
   },
   {
     "name": "Cookie Morbido con Gocce di Cioccolato (Lidl / Cafe)",
@@ -4760,7 +6056,10 @@
     "fat": 22.8,
     "fiber": 2.4,
     "servingG": 75,
-    "servingLabel": "1 cookie (75 g)"
+    "servingLabel": "1 cookie (75 g)",
+    "sugars": 34.0,
+    "satFat": 10.5,
+    "sodiumMg": 310.0
   },
   {
     "name": "Brownie al Cioccolato (Lidl / Cafe)",
@@ -4771,7 +6070,10 @@
     "fat": 22.5,
     "fiber": 3.0,
     "servingG": 75,
-    "servingLabel": "1 brownie (75 g)"
+    "servingLabel": "1 brownie (75 g)",
+    "sugars": 36.0,
+    "satFat": 8.0,
+    "sodiumMg": 230.0
   },
   {
     "name": "Cinnamon Roll / Girella alla Cannella (Lidl / Cafe)",
@@ -4782,7 +6084,10 @@
     "fat": 17.0,
     "fiber": 2.0,
     "servingG": 85,
-    "servingLabel": "1 roll (85 g)"
+    "servingLabel": "1 roll (85 g)",
+    "sugars": 24.0,
+    "satFat": 7.4,
+    "sodiumMg": 320.0
   },
   {
     "name": "Pastel de Nata (Lidl Forno)",
@@ -4793,7 +6098,10 @@
     "fat": 16.0,
     "fiber": 0.8,
     "servingG": 60,
-    "servingLabel": "1 pastel (60 g)"
+    "servingLabel": "1 pastel (60 g)",
+    "sugars": 19.0,
+    "satFat": 8.0,
+    "sodiumMg": 170.0
   },
   {
     "name": "Sfogliatella Riccia / Frolla (Pasticceria / Bar)",
@@ -4804,7 +6112,10 @@
     "fat": 15.2,
     "fiber": 1.6,
     "servingG": 95,
-    "servingLabel": "1 sfogliatella (95 g)"
+    "servingLabel": "1 sfogliatella (95 g)",
+    "sugars": 19.0,
+    "satFat": 7.2,
+    "sodiumMg": 120.0
   },
   {
     "name": "Cannolo Siciliano alla Ricotta (Pasticceria / Bar)",
@@ -4815,7 +6126,10 @@
     "fat": 16.2,
     "fiber": 1.2,
     "servingG": 100,
-    "servingLabel": "1 cannolo (100 g)"
+    "servingLabel": "1 cannolo (100 g)",
+    "sugars": 24.0,
+    "satFat": 7.4,
+    "sodiumMg": 110.0
   },
   {
     "name": "Crostata alla Marmellata (Bar / Coop / In's)",
@@ -4826,7 +6140,10 @@
     "fat": 13.4,
     "fiber": 2.0,
     "servingG": 80,
-    "servingLabel": "1 fetta (80 g)"
+    "servingLabel": "1 fetta (80 g)",
+    "sugars": 30.0,
+    "satFat": 6.6,
+    "sodiumMg": 180.0
   },
   {
     "name": "Crostata alla Nutella / Crema Nocciola (Bar / Forno)",
@@ -4837,7 +6154,10 @@
     "fat": 20.6,
     "fiber": 2.2,
     "servingG": 85,
-    "servingLabel": "1 fetta (85 g)"
+    "servingLabel": "1 fetta (85 g)",
+    "sugars": 28.0,
+    "satFat": 8.4,
+    "sodiumMg": 170.0
   },
   {
     "name": "Torta della Nonna — Crema e Pinoli (Bar / Pasticceria)",
@@ -4848,7 +6168,10 @@
     "fat": 16.5,
     "fiber": 1.4,
     "servingG": 110,
-    "servingLabel": "1 fetta (110 g)"
+    "servingLabel": "1 fetta (110 g)",
+    "sugars": 20.0,
+    "satFat": 7.6,
+    "sodiumMg": 120.0
   },
   {
     "name": "Torta di Mele / Ciambellone Casalingo (Bar / Coop)",
@@ -4859,7 +6182,10 @@
     "fat": 9.8,
     "fiber": 1.8,
     "servingG": 100,
-    "servingLabel": "1 fetta (100 g)"
+    "servingLabel": "1 fetta (100 g)",
+    "sugars": 24.0,
+    "satFat": 2.4,
+    "sodiumMg": 220.0
   },
   {
     "name": "Tiramisù Monoporzione (Bar / Coop / Lidl)",
@@ -4870,7 +6196,10 @@
     "fat": 17.8,
     "fiber": 0.6,
     "servingG": 110,
-    "servingLabel": "1 porzione (110 g)"
+    "servingLabel": "1 porzione (110 g)",
+    "sugars": 20.0,
+    "satFat": 10.4,
+    "sodiumMg": 70.0
   },
   {
     "name": "Bignè / Profiterole alla Crema (Pasticceria / Bar)",
@@ -4881,7 +6210,10 @@
     "fat": 17.8,
     "fiber": 0.8,
     "servingG": 50,
-    "servingLabel": "1 bignè (50 g)"
+    "servingLabel": "1 bignè (50 g)",
+    "sugars": 18.0,
+    "satFat": 9.0,
+    "sodiumMg": 130.0
   },
   {
     "name": "Plumcake allo Yogurt (Coop / In's / Bar)",
@@ -4892,7 +6224,10 @@
     "fat": 18.0,
     "fiber": 1.4,
     "servingG": 33,
-    "servingLabel": "1 merendina (33 g)"
+    "servingLabel": "1 merendina (33 g)",
+    "sugars": 25.0,
+    "satFat": 3.2,
+    "sodiumMg": 330.0
   },
   {
     "name": "Biscotti Frollini / Cantucci (Bar / Dispensa)",
@@ -4903,7 +6238,10 @@
     "fat": 17.0,
     "fiber": 3.2,
     "servingG": 35,
-    "servingLabel": "3 biscotti (35 g)"
+    "servingLabel": "3 biscotti (35 g)",
+    "sugars": 24.0,
+    "satFat": 6.4,
+    "sodiumMg": 260.0
   },
   {
     "name": "Raviola Bolognese alla Mostarda / Marmellata (Forno Bologna)",
@@ -4914,7 +6252,10 @@
     "fat": 12.8,
     "fiber": 2.4,
     "servingG": 70,
-    "servingLabel": "1 raviola (70 g)"
+    "servingLabel": "1 raviola (70 g)",
+    "sugars": 28.0,
+    "satFat": 6.0,
+    "sodiumMg": 180.0
   },
   {
     "name": "Cornetto / Brioche Bauli Classico (Confezionato)",
@@ -4925,7 +6266,10 @@
     "fat": 20.5,
     "fiber": 2.1,
     "servingG": 50.0,
-    "servingLabel": "1 cornetto / brioche (50 g)"
+    "servingLabel": "1 cornetto / brioche (50 g)",
+    "sugars": 14.0,
+    "satFat": 10.4,
+    "sodiumMg": 380.0
   },
   {
     "name": "Cereali al Miele / Honey Cheerios (Colazione)",
@@ -4936,7 +6280,10 @@
     "fat": 3.8,
     "fiber": 7.0,
     "servingG": 30.0,
-    "servingLabel": "1 ciotola (30 g)"
+    "servingLabel": "1 ciotola (30 g)",
+    "sugars": 28.0,
+    "satFat": 0.8,
+    "sodiumMg": 480.0
   },
   {
     "name": "Muesli Croccante ai Frutti di Bosco (Crispy Muesli & Berries)",
@@ -4947,7 +6294,10 @@
     "fat": 16.0,
     "fiber": 7.8,
     "servingG": 45.0,
-    "servingLabel": "1 porzione (45 g)"
+    "servingLabel": "1 porzione (45 g)",
+    "sugars": 22.0,
+    "satFat": 5.0,
+    "sodiumMg": 60.0
   },
   {
     "name": "Pan Bauletto 8 Cereali e Soia (Mulino Bianco / Lidl)",
@@ -4958,7 +6308,10 @@
     "fat": 6.2,
     "fiber": 5.6,
     "servingG": 24.0,
-    "servingLabel": "1 fetta (24 g)"
+    "servingLabel": "1 fetta (24 g)",
+    "sugars": 5.0,
+    "satFat": 0.8,
+    "sodiumMg": 470.0
   },
   {
     "name": "Cioccolato Fondente Perugina (70%)",
@@ -4969,7 +6322,10 @@
     "fat": 41.0,
     "fiber": 10.5,
     "servingG": 20.0,
-    "servingLabel": "2 quadretti (20 g)"
+    "servingLabel": "2 quadretti (20 g)",
+    "sugars": 29.0,
+    "satFat": 24.5,
+    "sodiumMg": 15.0
   },
   {
     "name": "Cioccolato al Latte Perugina",
@@ -4980,7 +6336,10 @@
     "fat": 31.5,
     "fiber": 2.2,
     "servingG": 20.0,
-    "servingLabel": "2 quadretti (20 g)"
+    "servingLabel": "2 quadretti (20 g)",
+    "sugars": 54.0,
+    "satFat": 19.0,
+    "sodiumMg": 90.0
   },
   {
     "name": "Barretta Cereali Frutta e Fibre (Fruit & Fibre Bar)",
@@ -4991,7 +6350,10 @@
     "fat": 11.5,
     "fiber": 8.5,
     "servingG": 30.0,
-    "servingLabel": "1 barretta (30 g)"
+    "servingLabel": "1 barretta (30 g)",
+    "sugars": 30.0,
+    "satFat": 5.0,
+    "sodiumMg": 130.0
   },
   {
     "name": "Biscotti Ripieni alla Marmellata (Jam-Filled Cookies)",
@@ -5002,7 +6364,10 @@
     "fat": 14.2,
     "fiber": 2.6,
     "servingG": 35.0,
-    "servingLabel": "2 biscotti (35 g)"
+    "servingLabel": "2 biscotti (35 g)",
+    "sugars": 30.0,
+    "satFat": 6.2,
+    "sodiumMg": 220.0
   },
   {
     "name": "Indomie Mi Goreng / Instant Noodles (Dry Pack)",
@@ -5013,7 +6378,10 @@
     "fat": 20.6,
     "fiber": 2.5,
     "servingG": 80.0,
-    "servingLabel": "1 pack (80 g)"
+    "servingLabel": "1 pack (80 g)",
+    "sugars": 7.5,
+    "satFat": 9.6,
+    "sodiumMg": 1250.0
   },
   {
     "name": "Isabgol / Psyllium Husk (Fibra Naturale)",
@@ -5024,7 +6392,10 @@
     "fat": 0.5,
     "fiber": 80.0,
     "servingG": 10.0,
-    "servingLabel": "1 tbsp (10 g)"
+    "servingLabel": "1 tbsp (10 g)",
+    "sugars": 0.5,
+    "satFat": 0.1,
+    "sodiumMg": 60.0
   },
   {
     "name": "Mango Fresco",
@@ -5035,7 +6406,10 @@
     "fat": 0.4,
     "fiber": 1.6,
     "servingG": 165.0,
-    "servingLabel": "1 cup / half mango (165 g)"
+    "servingLabel": "1 cup / half mango (165 g)",
+    "sugars": 13.7,
+    "satFat": 0.1,
+    "sodiumMg": 1.0
   },
   {
     "name": "Senape / Mustard (Classica)",
@@ -5046,6 +6420,9 @@
     "fat": 3.3,
     "fiber": 3.3,
     "servingG": 10.0,
-    "servingLabel": "1 tbsp (10 g)"
+    "servingLabel": "1 tbsp (10 g)",
+    "sugars": 0.9,
+    "satFat": 0.2,
+    "sodiumMg": 1100.0
   }
 ]

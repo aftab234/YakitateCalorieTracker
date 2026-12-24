@@ -130,6 +130,11 @@ fun TargetCalculatorDialog(
                         onClick = { sex = BiologicalSex.FEMALE },
                         label = { Text(s.sexFemale) }
                     )
+                    FilterChip(
+                        selected = sex == BiologicalSex.UNSPECIFIED,
+                        onClick = { sex = BiologicalSex.UNSPECIFIED },
+                        label = { Text(s.sexUnspecified) }
+                    )
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -10,7 +10,10 @@ import kotlin.math.round
 
 enum class BiologicalSex {
     MALE,
-    FEMALE
+    FEMALE,
+
+    /** Not given: the formula uses the middle of the two offsets and the higher calorie floor. */
+    UNSPECIFIED
 }
 
 enum class ActivityLevel(val multiplier: Double, val waterBonusMl: Int) {
@@ -73,12 +76,12 @@ data class CalculatedTargets(
 )
 
 /**
- * Deterministic, clinically grounded calorie & nutrient target calculator.
+ * Calorie & nutrient targets from published formulas: a starting point, not medical advice.
  *
  * Uses:
  * - Mifflin-St Jeor (1990) resting metabolic rate (BMR)
  * - Activity multipliers for total daily energy expenditure (TDEE)
- * - Clinical minimum daily intake floors (1,500 kcal male / 1,200 kcal female)
+ * - The app's lowest targets: 1,500 kcal (male or not given) and 1,200 kcal (female)
  * - ISSN protein guidelines, WHO/EFSA fat ranges, and Atwater carb remainder
  * - IOM/EFSA 14 g per 1,000 kcal fiber & 35 ml/kg + activity hydration baseline
  */
@@ -94,7 +97,11 @@ object NutritionTargetCalculator {
         if (!input.currentWeightKg.isFinite() || input.currentWeightKg !in 30.0..300.0) return null
         if (!input.goalWeightKg.isFinite() || input.goalWeightKg !in 30.0..300.0) return null
 
-        val sexOffset = if (input.sex == BiologicalSex.MALE) 5.0 else -161.0
+        val sexOffset = when (input.sex) {
+            BiologicalSex.MALE -> 5.0
+            BiologicalSex.FEMALE -> -161.0
+            BiologicalSex.UNSPECIFIED -> -78.0
+        }
         val rawBmr = 10.0 * input.currentWeightKg + 6.25 * input.heightCm - 5.0 * input.ageYears + sexOffset
         val bmrKcal = round(rawBmr).toInt().coerceAtLeast(800)
         val tdeeKcal = round(rawBmr * input.activityLevel.multiplier).toInt().coerceAtLeast(bmrKcal)
@@ -112,7 +119,7 @@ object NutritionTargetCalculator {
             GoalDirection.GAIN -> input.pace.gainKcalDelta
         }
 
-        val safetyFloor = if (input.sex == BiologicalSex.MALE) MALE_SAFETY_FLOOR_KCAL else FEMALE_SAFETY_FLOOR_KCAL
+        val safetyFloor = if (input.sex == BiologicalSex.FEMALE) FEMALE_SAFETY_FLOOR_KCAL else MALE_SAFETY_FLOOR_KCAL
         val rawTarget = tdeeKcal + dailyDelta
         val hitSafetyFloor = rawTarget < safetyFloor
         val targetKcal = if (hitSafetyFloor) {

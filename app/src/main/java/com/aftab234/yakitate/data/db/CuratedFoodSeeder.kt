@@ -1,6 +1,8 @@
 package com.aftab234.yakitate.data.db
 
 import android.content.Context
+import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -15,6 +17,10 @@ private data class CuratedFoodDto(
     val carbs: Double,
     val fat: Double,
     val fiber: Double = 0.0,
+    /** Typical values, estimated: the app marks built-in foods as estimates. */
+    val sugars: Double? = null,
+    val satFat: Double? = null,
+    val sodiumMg: Double? = null,
     val servingG: Double = 100.0,
     val servingLabel: String = "100 g"
 )
@@ -115,6 +121,11 @@ class CuratedFoodSeeder(
                     carbsPer100g = dto.carbs,
                     fatPer100g = dto.fat,
                     fiberPer100g = dto.fiber,
+                    sugarsPer100g = dto.sugars ?: 0.0,
+                    saturatedFatPer100g = dto.satFat ?: 0.0,
+                    saltPer100g = NutrientCatalog.sodiumMgToSaltGrams(dto.sodiumMg ?: 0.0),
+                    sodiumMgPer100g = dto.sodiumMg ?: 0.0,
+                    extraNutrientsJson = dto.knownZerosJson(),
                     servingSizeGrams = dto.servingG,
                     servingLabel = dto.servingLabel,
                     source = "CURATED",
@@ -125,7 +136,30 @@ class CuratedFoodSeeder(
         if (missing.isNotEmpty()) {
             dao.insertFoodsIgnore(missing)
         }
+        fillBuiltInNutrients(items)
     }
+
+    /** v1.11.0 added sugars, saturated fat and sodium to the built-in foods: fill them in once where they're still empty. */
+    private suspend fun fillBuiltInNutrients(items: List<CuratedFoodDto>) {
+        if (prefs.getInt(PREF_NUTRIENTS_VERSION, 0) >= CURRENT_NUTRIENTS_VERSION) return
+        dao.fillCuratedNutrients(
+            items.filter { it.sugars != null && it.satFat != null && it.sodiumMg != null }.map { dto ->
+                CuratedNutrients(
+                    name = dto.name,
+                    sugars = dto.sugars ?: 0.0,
+                    saturatedFat = dto.satFat ?: 0.0,
+                    sodiumMg = dto.sodiumMg ?: 0.0,
+                    saltG = NutrientCatalog.sodiumMgToSaltGrams(dto.sodiumMg ?: 0.0),
+                    knownZerosJson = dto.knownZerosJson()
+                )
+            }
+        )
+        prefs.edit().putInt(PREF_NUTRIENTS_VERSION, CURRENT_NUTRIENTS_VERSION).apply()
+    }
+
+    private fun CuratedFoodDto.knownZerosJson(): String = NutrientCatalog.encodeNutrientMap(
+        NutrientKnowledge.withKnownZeros(emptyMap(), NutrientKnowledge.readAsZero(sugars, satFat, sodiumMg))
+    )
 
     private suspend fun seedCuratedRecipes() {
         if (prefs.getInt(PREF_RECIPES_VERSION, 0) >= CURRENT_RECIPES_VERSION) return
@@ -173,5 +207,7 @@ class CuratedFoodSeeder(
         private const val PREF_RENAMED_FOODS = "renamed_curated_foods_v1"
         private const val PREF_RENAMED_RECIPES = "renamed_curated_recipes_v1"
         private const val CURRENT_RECIPES_VERSION = 6
+        private const val PREF_NUTRIENTS_VERSION = "curated_nutrients_version"
+        private const val CURRENT_NUTRIENTS_VERSION = 1
     }
 }

@@ -85,6 +85,7 @@ fun CalendarOverviewDialog(
     val totalCells = ((leadingBlanks + daysInMonth + 6) / 7) * 7
 
     val activeMonthDays = monthSummaries.values.filter { it.mealCount > 0 || it.totalKcal > 0.0 }
+    val hideNumbers = LocalWellness.current.hideNumbers
     val monthAvgKcal = if (activeMonthDays.isNotEmpty()) {
         (activeMonthDays.sumOf { it.totalKcal } / activeMonthDays.size).roundToInt()
     } else 0
@@ -136,7 +137,7 @@ fun CalendarOverviewDialog(
                 ) {
                     StatMiniPill(s.streakCurrent, "${streakStats.currentStreak}d", Modifier.weight(1f))
                     StatMiniPill(s.streakBest, "${streakStats.bestStreak}d", Modifier.weight(1f))
-                    StatMiniPill(s.monthAvg, "$monthAvgKcal kcal", Modifier.weight(1f))
+                    if (!hideNumbers) StatMiniPill(s.monthAvg, "$monthAvgKcal kcal", Modifier.weight(1f))
                 }
 
                 // Month Header
@@ -194,9 +195,9 @@ fun CalendarOverviewDialog(
                                     val summary = monthSummaries[cellIso]
                                     val hasLogs = summary != null && (summary.mealCount > 0 || summary.totalKcal > 0.0)
                                     val isFreezeProtected = !hasLogs && cellIso in streakStats.frozenDatesIso
-                                    val onTarget = hasLogs && summary != null &&
+                                    val onTarget = !hideNumbers && hasLogs && summary != null &&
                                         abs(summary.totalKcal - targetKcal) <= targetKcal * 0.15
-                                    val isOver = hasLogs && summary != null && summary.totalKcal > targetKcal * 1.15
+                                    val isOver = !hideNumbers && hasLogs && summary != null && summary.totalKcal > targetKcal * 1.15
 
                                     val cellBg = when {
                                         onTarget -> Color(0xFF2E7D4F).copy(alpha = 0.22f)
@@ -277,9 +278,9 @@ fun CalendarOverviewDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    LegendDot(Color(0xFF2E7D4F), s.legendOnTarget)
+                    if (!hideNumbers) LegendDot(Color(0xFF2E7D4F), s.legendOnTarget)
                     LegendDot(MaterialTheme.colorScheme.primary, s.legendLogged)
-                    LegendDot(MaterialTheme.colorScheme.tertiary, s.legendOverGoal)
+                    if (!hideNumbers) LegendDot(MaterialTheme.colorScheme.tertiary, s.legendOverGoal)
                 }
 
                 // Preview of tapped day
@@ -302,7 +303,8 @@ fun CalendarOverviewDialog(
                         if (daySummary != null && daySummary.mealCount > 0) {
                             val mealWord = if (s.isItalian) "pasti" else "meal(s)"
                             Text(
-                                "${daySummary.totalKcal.roundToInt()} kcal • ${daySummary.mealCount} $mealWord • " +
+                                if (hideNumbers) "${daySummary.mealCount} $mealWord"
+                                else "${daySummary.totalKcal.roundToInt()} kcal • ${daySummary.mealCount} $mealWord • " +
                                     "P ${daySummary.totalProtein.roundToInt()}g  " +
                                     "C ${daySummary.totalCarbs.roundToInt()}g  " +
                                     "F ${daySummary.totalFat.roundToInt()}g  " +

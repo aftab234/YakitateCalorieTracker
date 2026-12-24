@@ -31,6 +31,7 @@ import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.db.WeightEntryEntity
 import com.aftab234.yakitate.data.db.WorkoutLogEntity
 import com.aftab234.yakitate.data.remote.AppUpdateChecker
+import com.aftab234.yakitate.data.remote.PluginListClient
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.data.remote.UpdateCheckResult
@@ -43,11 +44,15 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.ocr.NutritionLabelParser
 import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.ocr.TextElementBox
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
+import com.aftab234.yakitate.domain.wellness.DayContext
+import com.aftab234.yakitate.domain.wellness.WellnessSettings
+import com.aftab234.yakitate.domain.wellness.WellnessState
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
 import com.aftab234.yakitate.domain.wellness.CoffeeDrinkSpec
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
@@ -101,7 +106,8 @@ data class LabelVerificationContext(
 @OptIn(ExperimentalCoroutinesApi::class)
 class YakitateViewModel(
     private val repository: FoodRepository,
-    private val updateChecker: AppUpdateChecker = AppUpdateChecker()
+    private val updateChecker: AppUpdateChecker = AppUpdateChecker(),
+    private val pluginListClient: PluginListClient = PluginListClient()
 ) : ViewModel() {
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
@@ -247,8 +253,20 @@ class YakitateViewModel(
     private val _aiSkills = MutableStateFlow(repository.loadAiSkills())
     val aiSkills: StateFlow<List<AiSkillPlugin>> = _aiSkills.asStateFlow()
 
-    private val _activeSkillId = MutableStateFlow(repository.loadActiveSkillId())
-    val activeSkillId: StateFlow<String?> = _activeSkillId.asStateFlow()
+    private val _activeSkillIds = MutableStateFlow(repository.loadActiveSkillIds(_aiSkills.value))
+    val activeSkillIds: StateFlow<Set<String>> = _activeSkillIds.asStateFlow()
+
+    private val _wellnessSettings = MutableStateFlow(repository.loadWellnessSettings())
+
+    /** A plugin file the user picked, waiting for them to see what it changes and confirm. */
+    private val _pendingPluginImport = MutableStateFlow<AiSkillPlugin?>(null)
+    val pendingPluginImport: StateFlow<AiSkillPlugin?> = _pendingPluginImport.asStateFlow()
+
+    private val _pluginCatalog = MutableStateFlow<List<AiSkillPlugin>>(emptyList())
+    val pluginCatalog: StateFlow<List<AiSkillPlugin>> = _pluginCatalog.asStateFlow()
+
+    private val _pluginListBusy = MutableStateFlow(false)
+    val pluginListBusy: StateFlow<Boolean> = _pluginListBusy.asStateFlow()
 
     private val _usageCountEnabled = MutableStateFlow(updateChecker.isUsageCountEnabled())
     val usageCountEnabled: StateFlow<Boolean> = _usageCountEnabled.asStateFlow()
@@ -262,6 +280,8 @@ class YakitateViewModel(
     val externalAiUrl: StateFlow<String> = _externalAiUrl.asStateFlow()
 
     init {
+        viewModelScope.launch { _pluginCatalog.value = repository.loadPluginCatalog() }
+        rescheduleReminders()
         checkForUpdates(manual = false)
         refreshHealthConnectStatus(syncIfConnected = true)
     }
@@ -334,6 +354,16 @@ class YakitateViewModel(
 
     val dailyGoal: StateFlow<DailyGoalEntity> = repository.observeDailyGoal()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DailyGoalEntity())
+
+    /** The user's own settings and every switched-on plugin, combined. */
+    val wellness: StateFlow<WellnessState> =
+        combine(_wellnessSettings, _aiSkills, _activeSkillIds, dailyGoal, weightEntries) { settings, skills, active, goal, weights ->
+            WellnessState.build(settings, skills, active, goal.kcalTarget, weights.firstOrNull()?.weightKg)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            WellnessState.build(_wellnessSettings.value, _aiSkills.value, _activeSkillIds.value, DailyGoalEntity().kcalTarget, null)
+        )
 
     val searchResults: StateFlow<List<FoodItemEntity>> = combine(_searchQuery, _verifiedOnly) { q, v ->
         q to v
@@ -624,7 +654,11 @@ class YakitateViewModel(
             repository.applyHalfwayCheck(updated, extras)
             val isIt = _appLanguage.value.isItalianResolved()
             val kcal = (updated.sumOf { it.kcal } + extras.sumOf { it.kcal }).roundToInt()
-            _statusBanner.value = if (isIt) "Controllo a metà applicato: ora $kcal kcal" else "Half-way check applied: now $kcal kcal"
+            _statusBanner.value = when {
+                _wellnessSettings.value.hideNumbers -> if (isIt) "Controllo a metà applicato" else "Half-way check applied"
+                isIt -> "Controllo a metà applicato: ora $kcal kcal"
+                else -> "Half-way check applied: now $kcal kcal"
+            }
         }
     }
 
@@ -717,6 +751,7 @@ class YakitateViewModel(
                         saturatedFat = item.totalSaturatedFat,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
+                        extraNutrientsJson = item.knownZerosJson,
                         loggedAtEpochMs = moment.epochMs(),
                         entryOrigin = origin,
                         mealGroupId = groupId,
@@ -792,6 +827,7 @@ class YakitateViewModel(
                         saturatedFat = item.totalSaturatedFat,
                         salt = item.totalSodiumMg / 400.0,
                         sodiumMg = item.totalSodiumMg,
+                        extraNutrientsJson = item.knownZerosJson,
                         loggedAtEpochMs = moment.epochMs(),
                         entryOrigin = origin,
                         mealGroupId = groupId,
@@ -951,8 +987,9 @@ class YakitateViewModel(
             val moment = momentFor(at, mealSlot)
             val baseServings = recipeWith.recipe.servings.coerceAtLeast(0.1)
             val ratio = servings / baseServings
+            suspend fun amount(key: String): Double? = repository.recipeAmount(recipeWith, key)?.times(ratio)
             repository.insertDirectLog(
-                FoodLogEntity(
+                NutrientKnowledge.withAmounts(FoodLogEntity(
                     dateIso = moment.dateIso,
                     mealSlot = mealSlot.name,
                     foodItemId = null,
@@ -965,6 +1002,10 @@ class YakitateViewModel(
                     fiber = recipeWith.totalFiber * ratio,
                     loggedAtEpochMs = moment.epochMs(),
                     entryOrigin = "RECIPE"
+                ),
+                    sugars = amount(NutrientKnowledge.SUGARS),
+                    saturatedFat = amount(NutrientKnowledge.SATURATED_FAT),
+                    sodiumMg = amount(NutrientKnowledge.SODIUM)
                 )
             )
             _statusBanner.value = "Logged ${recipeWith.recipe.name}${loggedDaySuffix(moment)}"
@@ -1218,7 +1259,9 @@ class YakitateViewModel(
                     saturatedFat = f.saturatedFatPer100g * factor,
                     salt = f.saltPer100g * factor,
                     sodiumMg = f.sodiumMgPer100g * factor,
-                    extraNutrientsJson = f.extraNutrientsJson
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
+                        NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(f.extraNutrientsJson), factor)
+                    )
                 )
             }
             repository.saveMealPreset(name, slot.name, items)
@@ -1332,12 +1375,10 @@ class YakitateViewModel(
     fun logPreviousFood(match: PreviousFoodMatch, grams: Double, mealSlot: MealSlot, at: LogMoment? = null) {
         val g = grams.coerceAtLeast(1.0)
         val factor = g / 100.0
-        val sodiumMg = match.sodiumMgPer100g * factor
-        val saltG = sodiumMg / 400.0
         viewModelScope.launch {
             val moment = momentFor(at, mealSlot)
             repository.insertDirectLog(
-                FoodLogEntity(
+                NutrientKnowledge.withAmounts(FoodLogEntity(
                     dateIso = moment.dateIso,
                     mealSlot = mealSlot.name,
                     foodItemId = null,
@@ -1348,10 +1389,15 @@ class YakitateViewModel(
                     carbs = match.carbsPer100g * factor,
                     fat = match.fatPer100g * factor,
                     fiber = match.fiberPer100g * factor,
-                    salt = saltG,
-                    sodiumMg = sodiumMg,
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
+                        NutrientCatalog.scaleNutrientMap(match.extrasPer100g, factor)
+                    ),
                     loggedAtEpochMs = moment.epochMs(),
                     entryOrigin = "PREVIOUS_REUSE"
+                ),
+                    sugars = match.sugarsPer100g?.times(factor),
+                    saturatedFat = match.saturatedFatPer100g?.times(factor),
+                    sodiumMg = match.knownSodiumMgPer100g?.times(factor)
                 )
             )
             _statusBanner.value = "Reused ${match.name} (${g.toInt()} g) in ${mealSlot.label}${loggedDaySuffix(moment)}"
@@ -1376,35 +1422,123 @@ class YakitateViewModel(
         systemInstructions: String,
         userPrompt: String,
         jpegBytes: ByteArray?
-    ): Result<SkillAssistantReply> =
-        repository.runSkillAssistant(systemInstructions, userPrompt, jpegBytes)
+    ): Result<SkillAssistantReply> {
+        val prompt = if (_wellnessSettings.value.shareDayWithSkills) {
+            val today = LocalDate.now().toString()
+            val day = DayContext.describe(
+                state = wellness.value,
+                logs = repository.getLogsForDateSnapshot(today),
+                waterMl = repository.getWaterForDateSnapshot(today),
+                kcalTarget = repository.getDailyGoalSnapshot().kcalTarget,
+                now = java.time.LocalDateTime.now()
+            )
+            "$userPrompt\n\n$day".trim()
+        } else {
+            userPrompt
+        }
+        return repository.runSkillAssistant(systemInstructions, prompt, jpegBytes)
+    }
 
+    /** Reads a plugin file and holds it for the user to look over: nothing changes until [confirmPluginImport]. */
     fun importAiSkillMarkdown(rawText: String, fileName: String) {
         val cleanFallback = fileName.substringBeforeLast('.').ifBlank { "Custom Skill" }
         val skill = AiSkillParser.parseMarkdown(rawText, fallbackName = cleanFallback)
-        val updated = (_aiSkills.value.filterNot { it.name.equals(skill.name, ignoreCase = true) } + skill)
-        _aiSkills.value = updated
-        _activeSkillId.value = skill.id
-        repository.saveAiSkills(updated)
-        repository.saveActiveSkillId(skill.id)
-        _statusBanner.value = "Imported AI Skill: ${skill.name}"
+        // A file counts as the user's own even if it was copied from the list, so its numbers rank first.
+        _pendingPluginImport.value = if (skill.isFromList) skill.copy(id = "file-${skill.id}", catalogId = "") else skill
     }
 
-    fun selectActiveSkill(id: String) {
-        _activeSkillId.value = id
-        repository.saveActiveSkillId(id)
+    fun cancelPluginImport() {
+        _pendingPluginImport.value = null
+    }
+
+    fun confirmPluginImport() {
+        val skill = _pendingPluginImport.value ?: return
+        _pendingPluginImport.value = null
+        val replaced = _aiSkills.value.filter { !it.isFromList && it.name.equals(skill.name, ignoreCase = true) }.map { it.id }.toSet()
+        saveSkills(
+            skills = _aiSkills.value.filterNot { it.id in replaced } + skill,
+            active = _activeSkillIds.value - replaced + skill.id
+        )
+        _statusBanner.value = if (isItalianUi()) "Plugin importato e attivo: ${skill.name}" else "Imported and switched on: ${skill.name}"
+    }
+
+    /** Installs or updates a plugin from the app's list and switches it on. */
+    fun installPlugin(plugin: AiSkillPlugin) {
+        val current = _aiSkills.value
+        val known = current.any { it.id == plugin.id }
+        saveSkills(
+            skills = if (known) current.map { if (it.id == plugin.id) plugin else it } else current + plugin,
+            active = if (known) _activeSkillIds.value else _activeSkillIds.value + plugin.id
+        )
+        val title = plugin.title(isItalianUi())
+        _statusBanner.value = when {
+            known -> if (isItalianUi()) "Plugin aggiornato: $title" else "Updated plugin: $title"
+            else -> if (isItalianUi()) "Plugin installato e attivo: $title" else "Installed and switched on: $title"
+        }
+    }
+
+    fun setSkillActive(id: String, active: Boolean) {
+        saveSkills(_aiSkills.value, if (active) _activeSkillIds.value + id else _activeSkillIds.value - id)
     }
 
     fun deleteAiSkill(id: String) {
-        val updated = _aiSkills.value.filterNot { it.id == id }
-        _aiSkills.value = updated
-        repository.saveAiSkills(updated)
-        if (_activeSkillId.value == id) {
-            val next = updated.firstOrNull()?.id
-            _activeSkillId.value = next
-            repository.saveActiveSkillId(next)
+        saveSkills(_aiSkills.value.filterNot { it.id == id }, _activeSkillIds.value - id)
+    }
+
+    private fun saveSkills(skills: List<AiSkillPlugin>, active: Set<String>) {
+        _aiSkills.value = skills
+        _activeSkillIds.value = active
+        repository.saveAiSkills(skills)
+        repository.saveActiveSkillIds(active)
+        rescheduleReminders()
+    }
+
+    fun checkForNewPlugins() {
+        if (_pluginListBusy.value) return
+        viewModelScope.launch {
+            _pluginListBusy.value = true
+            val before = _pluginCatalog.value.associate { it.catalogId to it.version }
+            val isIt = isItalianUi()
+            _statusBanner.value = pluginListClient.fetch().fold(
+                onSuccess = { raw ->
+                    if (raw != null) {
+                        repository.savePublishedPlugins(raw)
+                        _pluginCatalog.value = repository.loadPluginCatalog()
+                    }
+                    val fresh = _pluginCatalog.value.count { it.version > (before[it.catalogId] ?: 0) }
+                    when {
+                        fresh == 0 -> if (isIt) "Nessun plugin nuovo" else "No new plugins"
+                        isIt -> "$fresh plugin nuovi o aggiornati"
+                        else -> "$fresh new or updated plugin(s)"
+                    }
+                },
+                onFailure = { if (isIt) "Impossibile controllare i plugin: ${it.message}" else "Couldn't check for plugins: ${it.message}" }
+            )
+            _pluginListBusy.value = false
         }
     }
+
+    fun updateWellness(change: (WellnessSettings) -> WellnessSettings) {
+        val before = _wellnessSettings.value
+        val after = change(before)
+        if (after == before) return
+        _wellnessSettings.value = after
+        repository.saveWellnessSettings(after)
+        if (after.reminders != before.reminders || after.mutedPluginReminders != before.mutedPluginReminders) rescheduleReminders()
+    }
+
+    private fun rescheduleReminders() {
+        val state = WellnessState.build(_wellnessSettings.value, _aiSkills.value, _activeSkillIds.value, kcalTarget = 0, weightKg = null)
+        repository.scheduleCustomReminders(state.reminders)
+    }
+
+    /** Saves what a food contains, as corrected by the user. */
+    fun setFoodTags(food: FoodItemEntity, tags: String) {
+        if (food.id <= 0L) return
+        viewModelScope.launch { repository.setFoodTags(food, tags) }
+    }
+
+    private fun isItalianUi(): Boolean = _appLanguage.value.isItalianResolved()
 
     fun saveExternalAiUrl(url: String) {
         val clean = url.trim()
@@ -1418,7 +1552,11 @@ class YakitateViewModel(
             val moment = momentFor(at, MealSlot.BEVERAGES)
             val dateIso = moment.dateIso
             val extraJson = NutrientCatalog.encodeNutrientMap(
-                mapOf("caffeine_mg" to drink.caffeineMg)
+                NutrientKnowledge.withKnownZeros(
+                    mapOf("caffeine_mg" to drink.caffeineMg),
+                    // The drink itself is logged elsewhere, so this entry really adds nothing but caffeine.
+                    if (caffeineOnly) NutrientKnowledge.ambiguousZeroKeys.toSet() else emptySet()
+                )
             )
             val displayName = if (caffeineOnly) {
                 "${drink.name} (caffeine only)"
@@ -1439,6 +1577,9 @@ class YakitateViewModel(
                     carbs = if (caffeineOnly) 0.0 else drink.carbs + sugarLevel.carbsAdded,
                     fat = if (caffeineOnly) 0.0 else drink.fat,
                     sugars = if (caffeineOnly) 0.0 else drink.sugars + sugarLevel.sugarsAdded,
+                    saturatedFat = if (caffeineOnly) 0.0 else drink.saturatedFat,
+                    sodiumMg = if (caffeineOnly) 0.0 else drink.sodiumMg,
+                    salt = if (caffeineOnly) 0.0 else NutrientCatalog.sodiumMgToSaltGrams(drink.sodiumMg),
                     extraNutrientsJson = extraJson,
                     loggedAtEpochMs = moment.epochMs(),
                     entryOrigin = "COFFEE:${drink.category.id}"
@@ -1462,7 +1603,7 @@ class YakitateViewModel(
             val origin = if (asMensaTray) "MENSA_TRAY" else "AI_SKILL_IMPORT"
             dishes.forEach { dish ->
                 repository.insertDirectLog(
-                    FoodLogEntity(
+                    NutrientKnowledge.withAmounts(FoodLogEntity(
                         dateIso = dateIso,
                         mealSlot = mealSlot.name,
                         foodItemId = null,
@@ -1473,10 +1614,12 @@ class YakitateViewModel(
                         carbs = dish.carbs,
                         fat = dish.fat,
                         fiber = dish.fiber,
-                        salt = dish.sodiumMg / 400.0,
-                        sodiumMg = dish.sodiumMg,
                         loggedAtEpochMs = moment.epochMs(),
                         entryOrigin = origin
+                    ),
+                        sugars = dish.sugars,
+                        saturatedFat = dish.saturatedFat,
+                        sodiumMg = dish.sodiumMg.takeIf { it > 0.0 }
                     )
                 )
             }
@@ -1501,12 +1644,12 @@ class YakitateViewModel(
         }
     }
 
-    fun exportJsonBackupToUri(context: Context, uri: Uri) {
+    fun exportJsonBackupToUri(context: Context, uri: Uri, includePlugins: Boolean) {
         if (_exportBusy.value) return
         viewModelScope.launch {
             _exportBusy.value = true
             runCatching {
-                repository.exportFullBackupJson(context, uri)
+                repository.exportFullBackupJson(context, uri, includePlugins)
             }.onSuccess { count ->
                 _statusBanner.value = "Exported full backup ($count logs)"
             }.onFailure { err ->
@@ -1523,7 +1666,12 @@ class YakitateViewModel(
             runCatching {
                 repository.restoreFullBackupJson(context, uri)
             }.onSuccess { res ->
-                _statusBanner.value = "Restored ${res.restoredLogs} meal(s), ${res.restoredWorkouts} workout(s), ${res.restoredWeights} weight(s)"
+                _aiSkills.value = repository.loadAiSkills()
+                _activeSkillIds.value = repository.loadActiveSkillIds(_aiSkills.value)
+                _wellnessSettings.value = repository.loadWellnessSettings()
+                rescheduleReminders()
+                _statusBanner.value = "Restored ${res.restoredLogs} meal(s), ${res.restoredWorkouts} workout(s), ${res.restoredWeights} weight(s)" +
+                    if (res.restoredPlugins > 0) ", ${res.restoredPlugins} plugin(s), switched off until you turn them on" else ""
             }.onFailure { err ->
                 _statusBanner.value = "Backup restore failed: ${err.message}"
             }
@@ -1745,7 +1893,11 @@ class YakitateViewModel(
                 _pendingCelebration.value = MascotCelebrationEvent(
                     kind = MascotMomentKind.GOLDEN_CRUST_GOAL,
                     streakStats = stats,
-                    detailMetric = "${status.badgeLabel} • ${totalKcal.toInt()} / ${goal.kcalTarget} kcal"
+                    detailMetric = if (_wellnessSettings.value.hideNumbers) {
+                        status.badgeLabel
+                    } else {
+                        "${status.badgeLabel} • ${totalKcal.toInt()} / ${goal.kcalTarget} kcal"
+                    }
                 )
             }
         }

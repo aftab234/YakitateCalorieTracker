@@ -592,10 +592,11 @@ fun MensaTrayBuilderDialog(
                                             maxLines = 3
                                         )
                                         Text(
-                                            "${grams.roundToInt()} g • $kcal kcal",
+                                            "${grams.roundToInt()} g" + hideable(" • $kcal kcal"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                        FoodWarningChips(extra.name, extra.tags)
                                     }
                                 }
                             }
@@ -609,11 +610,11 @@ fun MensaTrayBuilderDialog(
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            "${s.traySummaryLabel} (${chosenItems.size}): $totalKcal kcal",
+                            "${s.traySummaryLabel} (${chosenItems.size})" + hideable(": $totalKcal kcal"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
+                        if (!LocalWellness.current.hideNumbers) Text(
                             "P ${totalP}g • C ${totalC}g • F ${totalF}g • ${s.fiber} ${totalFib}g",
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -638,7 +639,7 @@ fun MensaTrayBuilderDialog(
                 enabled = chosenItems.isNotEmpty(),
                 onClick = { onConfirmLogTray(chosenItems, mealSlot, logWhen.moment) }
             ) {
-                Text("${s.logMensaTrayBtn} ($totalKcal kcal)")
+                Text(s.logMensaTrayBtn + hideable(" ($totalKcal kcal)"))
             }
         },
         dismissButton = {
@@ -756,10 +757,11 @@ private fun MensaCourseSelectorCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        "$fullPortionHint (${g.roundToInt()} g) • $kcal kcal • P ${p}g",
+                        "$fullPortionHint (${g.roundToInt()} g)" + hideable(" • $kcal kcal • P ${p}g"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    FoodWarningChips(selected.name, selected.tags)
                 } else {
                     Text(
                         placeholder,
@@ -836,10 +838,11 @@ private fun MensaCoursePickerDialog(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    "${g.roundToInt()} g • $kcal kcal • P ${p}g",
+                                    "${g.roundToInt()} g" + hideable(" • $kcal kcal • P ${p}g"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                FoodWarningChips(food.name, food.tags)
                             }
                         }
                     }

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FolderOpen
@@ -59,10 +58,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,7 +85,6 @@ import com.aftab234.yakitate.data.db.SourceCount
 import com.aftab234.yakitate.data.remote.AppUpdateInfo
 import com.aftab234.yakitate.data.vision.ProviderConfig
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
-import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
 import com.aftab234.yakitate.ui.components.MascotVoiceClip
@@ -130,12 +130,8 @@ fun SettingsScreen(
     onSyncHealthConnect: () -> Unit = {},
     onToggleHcWriteEnabled: (Boolean) -> Unit = {},
     onToggleEatBackExerciseKcal: (Boolean) -> Unit = {},
-    aiSkills: List<AiSkillPlugin> = emptyList(),
-    activeSkillId: String? = null,
+    plugins: PluginsUi = PluginsUi(),
     externalAiUrl: String = "",
-    onImportAiSkillMarkdown: (String, String) -> Unit = { _, _ -> },
-    onSelectActiveSkill: (String) -> Unit = {},
-    onDeleteAiSkill: (String) -> Unit = {},
     onSaveExternalAiUrl: (String) -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTimeFormat: (TimeFormatPref) -> Unit = {},
@@ -147,7 +143,7 @@ fun SettingsScreen(
     onImportBundleUri: (android.net.Uri) -> Unit,
     onImportBitePalCsvUris: (List<android.net.Uri>) -> Unit,
     onExportCsvUri: (android.net.Uri) -> Unit,
-    onExportJsonBackupUri: (android.net.Uri) -> Unit,
+    onExportJsonBackupUri: (uri: android.net.Uri, includePlugins: Boolean) -> Unit,
     onRestoreJsonBackupUri: (android.net.Uri) -> Unit = {},
     onCheckForUpdates: () -> Unit,
     onDownloadUpdate: (AppUpdateInfo) -> Unit
@@ -188,7 +184,7 @@ fun SettingsScreen(
                     if (c.moveToFirst()) c.getString(0) else null
                 } ?: uri.lastPathSegment ?: "SKILL.md"
                 if (raw.isNotBlank()) {
-                    onImportAiSkillMarkdown(raw, fileName)
+                    plugins.onImportMarkdown(raw, fileName)
                 }
             }
         }
@@ -206,10 +202,17 @@ fun SettingsScreen(
         if (uri != null) onExportCsvUri(uri)
     }
 
+    var askAboutPluginsInBackup by remember { mutableStateOf(false) }
+    // Survives the app being closed while Android's file picker is open.
+    var backupWithPlugins by rememberSaveable { mutableStateOf(false) }
     val exportJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        if (uri != null) onExportJsonBackupUri(uri)
+        if (uri != null) onExportJsonBackupUri(uri, backupWithPlugins)
+    }
+    fun startJsonBackup(includePlugins: Boolean) {
+        backupWithPlugins = includePlugins
+        exportJsonLauncher.launch("yakitate-backup-${LocalDate.now()}.json")
     }
 
     val restoreJsonLauncher = rememberLauncherForActivityResult(
@@ -249,6 +252,32 @@ fun SettingsScreen(
     }
 
     val totalFoods = sourceCounts.sumOf { it.total }
+
+    if (askAboutPluginsInBackup) {
+        AlertDialog(
+            onDismissRequest = { askAboutPluginsInBackup = false },
+            title = { Text(if (s.isItalian) "Includere i plugin?" else "Include your plugins?") },
+            text = {
+                Text(
+                    if (s.isItalian) {
+                        "I tuoi file possono contenere informazioni sulla salute. Il backup non è cifrato: chi apre il file può leggerle. Limiti, cibi da evitare e promemoria sono sempre inclusi."
+                    } else {
+                        "Your own files may say things about your health. The backup isn't encrypted, so anyone who opens it can read them. Your limits, foods to avoid and reminders are always included."
+                    }
+                )
+            },
+            confirmButton = {
+                Button(onClick = { askAboutPluginsInBackup = false; startJsonBackup(true) }) {
+                    Text(if (s.isItalian) "Includi" else "Include")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askAboutPluginsInBackup = false; startJsonBackup(false) }) {
+                    Text(if (s.isItalian) "Lascia fuori" else "Leave out")
+                }
+            }
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -575,6 +604,14 @@ fun SettingsScreen(
         }
 
         item {
+            PluginsCard(plugins, onPickFile = { skillMdLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*")) })
+        }
+
+        item { LimitsCard() }
+
+        item { DisplayChoicesCard() }
+
+        item {
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -613,6 +650,7 @@ fun SettingsScreen(
                         checked = reminderSettings.streakNudgeEnabled,
                         onCheckedChange = { applyReminderUpdate(reminderSettings.copy(streakNudgeEnabled = it)) }
                     )
+                    CustomRemindersSection()
                 }
             }
         }
@@ -677,31 +715,21 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Text(
-                            if (s.isItalian) "Skill AI (SKILL.md) e Ponte Esterno" else "AI Skills (SKILL.md) & External AI Bridge",
+                            if (s.isItalian) "Usa un'altra app AI" else "Use another AI app",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Text(
                         if (s.isItalian) {
-                            "Importa file SKILL.md personali (con regole nutrizionali o mensa) per l'assistente BYOK, oppure copia il blocco di output Yakitate per condividere risposte da Gemini, ChatGPT o Claude senza API key."
+                            "Senza chiave API: copia il formato di risposta di Yakitate in Gemini, ChatGPT o Claude, poi condividi la risposta con Yakitate."
                         } else {
-                            "Import custom SKILL.md nutrition plugins for the in-app BYOK assistant, or copy Yakitate's output block into Gemini Skills / ChatGPT / Claude to Share → Yakitate with zero API keys."
+                            "No API key needed: copy Yakitate's answer format into Gemini, ChatGPT or Claude, then share the answer to Yakitate."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                skillMdLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*"))
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (s.isItalian) "Importa .md" else "Import SKILL.md")
-                        }
                         OutlinedButton(
                             onClick = {
                                 clipboard.setText(AnnotatedString(AiSkillParser.YAKITATE_SKILL_FORMAT_SNIPPET))
@@ -718,42 +746,6 @@ fun SettingsScreen(
                                     if (s.isItalian) "Copia Formato" else "Copy Format"
                                 }
                             )
-                        }
-                    }
-
-                    aiSkills.forEach { sk ->
-                        val isActive = sk.id == activeSkillId || (activeSkillId == null && sk == aiSkills.firstOrNull())
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(sk.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    if (sk.description.isNotBlank()) {
-                                        Text(
-                                            sk.description,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                if (!isActive) {
-                                    TextButton(onClick = { onSelectActiveSkill(sk.id) }) {
-                                        Text(if (s.isItalian) "Attiva" else "Use")
-                                    }
-                                }
-                                IconButton(onClick = { onDeleteAiSkill(sk.id) }) {
-                                    Icon(Icons.Default.DeleteOutline, contentDescription = s.delete)
-                                }
-                            }
                         }
                     }
 
@@ -961,7 +953,7 @@ fun SettingsScreen(
                     }
                     OutlinedButton(
                         enabled = !exportBusy,
-                        onClick = { exportJsonLauncher.launch("yakitate-backup-${LocalDate.now()}.json") },
+                        onClick = { if (plugins.installed.isEmpty()) startJsonBackup(false) else askAboutPluginsInBackup = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null)

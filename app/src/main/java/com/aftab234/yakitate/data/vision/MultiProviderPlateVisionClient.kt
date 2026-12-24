@@ -8,6 +8,7 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.ocr.AiLabelReader
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.DishGuess
@@ -752,7 +753,14 @@ class MultiProviderPlateVisionClient(
                 fiberPer100g = fiber100.coerceAtLeast(0.0),
                 sodiumMgPer100g = sodiumMg100.coerceAtLeast(0.0),
                 sugarsPer100g = sugars100.coerceAtLeast(0.0),
-                saturatedFatPer100g = satFat100.coerceAtLeast(0.0)
+                saturatedFatPer100g = satFat100.coerceAtLeast(0.0),
+                knownZeroKeys = NutrientKnowledge.readAsZero(
+                    sugars = sugars100.takeIf { sugars100Raw != null || sugarsTotal != null },
+                    saturatedFat = satFat100.takeIf { satFat100Raw != null || satFatTotal != null },
+                    sodiumMg = sodiumMg100.takeIf {
+                        listOf(naMg100Raw, naG100Raw, saltG100Raw, naMgTotal, naGTotal, saltGTotal).any { it != null }
+                    }
+                )
             )
         }
     }

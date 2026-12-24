@@ -72,12 +72,13 @@ fun CoffeeCounterDialog(
     val drinks = remember(selectedCategory) {
         CoffeeCaffeineCatalog.drinksForCategory(selectedCategory)
     }
-    val cafRatio = (summary.totalCaffeineMg / CoffeeCaffeineCatalog.DAILY_CAFFEINE_LIMIT_MG)
+    val limitMg = LocalWellness.current.caffeineLimitMg
+    val cafRatio = (summary.totalCaffeineMg / limitMg.coerceAtLeast(1.0))
         .toFloat()
         .coerceIn(0f, 1f)
     val gaugeColor = when {
-        summary.totalCaffeineMg > CoffeeCaffeineCatalog.DAILY_CAFFEINE_LIMIT_MG -> MaterialTheme.colorScheme.error
-        summary.totalCaffeineMg >= 300.0 -> Color(0xFFD97706)
+        summary.totalCaffeineMg > limitMg -> MaterialTheme.colorScheme.error
+        summary.totalCaffeineMg >= limitMg * 0.75 -> Color(0xFFD97706)
         else -> MaterialTheme.colorScheme.primary
     }
 
@@ -118,9 +119,9 @@ fun CoffeeCounterDialog(
                         ) {
                             Text(
                                 if (s.isItalian) {
-                                    "Oggi: ${summary.totalCaffeineMg.roundToInt()} / 400 mg"
+                                    "Oggi: ${summary.totalCaffeineMg.roundToInt()} / ${limitMg.roundToInt()} mg"
                                 } else {
-                                    "Today: ${summary.totalCaffeineMg.roundToInt()} / 400 mg"
+                                    "Today: ${summary.totalCaffeineMg.roundToInt()} / ${limitMg.roundToInt()} mg"
                                 },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,

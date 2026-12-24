@@ -225,4 +225,16 @@ class NutritionTargetCalculatorTest {
         assertEquals(burns.sorted(), burns)
         assertTrue(burns.all { it in 200..900 })
     }
+
+    @Test
+    fun withoutSexTheFormulaSitsInTheMiddleAndUsesTheHigherFloor() {
+        fun calc(sex: BiologicalSex, weight: Double = 70.0, goal: Double = 70.0) = NutritionTargetCalculator.calculateOrNull(
+            TargetCalculatorInput(sex, ageYears = 30, heightCm = 170.0, currentWeightKg = weight, goalWeightKg = goal, activityLevel = ActivityLevel.SEDENTARY)
+        )!!
+        val middle = (calc(BiologicalSex.MALE).bmrKcal + calc(BiologicalSex.FEMALE).bmrKcal) / 2.0
+        assertEquals(middle, calc(BiologicalSex.UNSPECIFIED).bmrKcal.toDouble(), 1.0)
+        val lowest = calc(BiologicalSex.UNSPECIFIED, weight = 55.0, goal = 45.0)
+        assertTrue(lowest.hitSafetyFloor)
+        assertEquals(1500, lowest.targetKcal)
+    }
 }

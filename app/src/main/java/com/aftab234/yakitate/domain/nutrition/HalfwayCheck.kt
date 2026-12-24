@@ -132,21 +132,29 @@ object HalfwayCheck {
         }
         val grams = mix(original.grams, halfway.estimatedGrams)
         val gramFactor = if (original.grams > 0.0) grams / original.grams else 1.0
-        val sodiumMg = mix(original.sodiumMg, halfway.totalSodiumMg)
-        return original.copy(
+        val second = extraAsLog(halfway, original)
+        // Averaging with an unknown 0 would halve the real number, so a known amount beats an unknown one.
+        fun mixKnown(key: String): Double? {
+            val was = NutrientKnowledge.amountOf(original, key)
+            val now = NutrientKnowledge.amountOf(second, key)
+            return if (was != null && now != null) mix(was, now) else now ?: was?.times(gramFactor)
+        }
+        val merged = original.copy(
             grams = grams,
             kcal = mix(original.kcal, halfway.totalKcal),
             protein = mix(original.protein, halfway.totalProtein),
             carbs = mix(original.carbs, halfway.totalCarbs),
             fat = mix(original.fat, halfway.totalFat),
             fiber = mix(original.fiber, halfway.totalFiber),
-            sugars = mix(original.sugars, halfway.totalSugars),
-            saturatedFat = mix(original.saturatedFat, halfway.totalSaturatedFat),
-            sodiumMg = sodiumMg,
-            salt = if (sodiumMg > 0.0) NutrientCatalog.sodiumMgToSaltGrams(sodiumMg) else original.salt * gramFactor,
             extraNutrientsJson = NutrientCatalog.encodeNutrientMap(
                 NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(original.extraNutrientsJson), gramFactor)
             )
+        )
+        return NutrientKnowledge.withAmounts(
+            merged,
+            sugars = mixKnown(NutrientKnowledge.SUGARS),
+            saturatedFat = mixKnown(NutrientKnowledge.SATURATED_FAT),
+            sodiumMg = mixKnown(NutrientKnowledge.SODIUM)
         )
     }
 
@@ -165,7 +173,7 @@ object HalfwayCheck {
         saturatedFat = item.totalSaturatedFat,
         sodiumMg = item.totalSodiumMg,
         salt = NutrientCatalog.sodiumMgToSaltGrams(item.totalSodiumMg),
-        extraNutrientsJson = "{}",
+        extraNutrientsJson = item.knownZerosJson,
         entryOrigin = EXTRA_ORIGIN
     )
 

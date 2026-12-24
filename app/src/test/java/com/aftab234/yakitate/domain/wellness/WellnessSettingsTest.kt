@@ -1,0 +1,89 @@
+package com.aftab234.yakitate.domain.wellness
+
+import com.aftab234.yakitate.data.db.DailyGoalEntity
+import com.aftab234.yakitate.data.db.FoodItemEntity
+import com.aftab234.yakitate.data.exporter.YakitateExporter
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+
+class WellnessSettingsTest {
+
+    private val settings = WellnessSettings(
+        limits = listOf(NutrientLimit("sodium_mg", max = 1800.0)),
+        avoid = setOf("nuts"),
+        reminders = listOf(CustomReminder("own-1", "Protein snack", 16, 0, setOf(1, 3))),
+        fastingEnabled = false,
+        hideNumbers = true
+    )
+
+    @Test
+    fun readsReminderLines() {
+        val r = CustomReminder.parse("09:05 (mon, Thursday) Fish today | Oggi pesce", "p")!!
+        assertEquals(listOf(9, 5), listOf(r.hour, r.minute))
+        assertEquals(setOf(1, 4), r.days)
+        assertEquals("Fish today" to "Oggi pesce", r.label(false) to r.label(true))
+        assertEquals("Snack", CustomReminder.parse("16:00 Snack", "p")!!.label(isItalian = true))
+        assertNull(CustomReminder.parse("25:00 Too late", "p"))
+        assertNull(CustomReminder.parse("12:00 (someday) Text", "p"))
+        assertNull(CustomReminder.parse("Lunch at noon", "p"))
+    }
+
+    @Test
+    fun theNextReminderIsStrictlyLaterAndOnAChosenDay() {
+        val thursdayNoon = LocalDateTime.of(2026, 12, 24, 12, 0)
+        val daily = CustomReminder("a", "x", 12, 0)
+        assertEquals(LocalDateTime.of(2026, 12, 25, 12, 0), daily.nextAfter(thursdayNoon))
+        assertEquals(LocalDateTime.of(2026, 12, 24, 12, 30), daily.copy(minute = 30).nextAfter(thursdayNoon))
+        assertEquals(LocalDateTime.of(2026, 12, 28, 12, 0), daily.copy(days = setOf(1)).nextAfter(thursdayNoon))
+        assertEquals(LocalDateTime.of(2026, 12, 31, 12, 0), daily.copy(days = setOf(4)).nextAfter(thursdayNoon))
+    }
+
+    @Test
+    fun settingsSurviveSavingAndBadData() {
+        assertEquals(settings, WellnessSettings.decode(settings.encode()))
+        assertEquals(WellnessSettings(), WellnessSettings.decode(null))
+        assertEquals(WellnessSettings(), WellnessSettings.decode("not json"))
+        assertTrue(WellnessSettings().fastingEnabled)
+        assertFalse(WellnessSettings().shareDayWithSkills)
+    }
+
+    @Test
+    fun aRestoredBackupAddsButNeverReplaces() {
+        val here = WellnessSettings(limits = listOf(NutrientLimit("sodium_mg", max = 2300.0)))
+        val merged = here.mergedWith(settings.copy(limits = settings.limits + NutrientLimit("fiber_g", min = 30.0)))
+        assertEquals(2300.0, merged.limits.first { it.key == "sodium_mg" }.max!!, 0.0)
+        assertEquals(30.0, merged.limits.first { it.key == "fiber_g" }.min!!, 0.0)
+        assertEquals(1, merged.mergedWith(settings).reminders.size)
+        assertTrue("hidden numbers stay hidden on the next phone", merged.hideNumbers)
+        assertFalse(merged.fastingEnabled)
+        assertFalse(here.mergedWith(WellnessSettings(shareDayWithSkills = true)).shareDayWithSkills)
+    }
+
+    @Test
+    fun backupsCarryPluginsOnlyWhenAskedAndOldBackupsStillOpen() {
+        val plugin = AiSkillPlugin(id = "p", name = "Mine", instructions = "Private rule", updatedAtEpochMs = 1L, limits = settings.limits)
+        val food = FoodItemEntity(
+            name = "Focaccia", kcalPer100g = 270.0, proteinPer100g = 8.0, carbsPer100g = 45.0, fatPer100g = 6.0, tags = "gluten,not:milk"
+        )
+        fun backup(plugins: List<AiSkillPlugin>) = YakitateExporter.buildFullBackupJson(
+            goal = DailyGoalEntity(), logs = emptyList(), waterLogs = emptyList(), weightEntries = emptyList(),
+            userFoods = listOf(food), recipes = emptyList(), wellness = settings, plugins = plugins
+        )
+        val without = backup(emptyList())
+        assertFalse(without.contains("Private rule"))
+        assertEquals(settings, YakitateExporter.parseFullBackupJson(without).wellness)
+
+        val restored = YakitateExporter.parseFullBackupJson(backup(listOf(plugin)))
+        assertEquals(plugin, restored.plugins.single())
+        assertEquals("gluten,not:milk", restored.pantryFoods.single().tags)
+
+        val old = without.replace(Regex(""""wellness": \{.*\n {4}\}""", RegexOption.DOT_MATCHES_ALL), "\"ignored\": 1")
+        val opened = YakitateExporter.parseFullBackupJson(old)
+        assertNull(opened.wellness)
+        assertTrue(opened.plugins.isEmpty())
+    }
+}

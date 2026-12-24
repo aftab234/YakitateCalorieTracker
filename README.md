@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.10.7-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.11.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -76,7 +76,7 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
     </td>
     <td width="50%" valign="top">
       <h3>☕ Beverages Slot, Coffee Counter &amp; AI Skills</h3>
-      Dedicated <strong>Beverages</strong> slot, categorized <strong>32-Drink Coffee &amp; Caffeine Counter</strong> (Beans, Decaf, Orzo, Ginseng, Hot Chocolate + Sugar levels &amp; <code>400 mg</code> gauge), and dual-mode <strong><code>SKILL.md</code> Plugins &amp; Share → Yakitate</strong> with <code>Total:</code> checksum validation.
+      Dedicated <strong>Beverages</strong> slot, categorized <strong>32-Drink Coffee &amp; Caffeine Counter</strong> (Beans, Decaf, Orzo, Ginseng, Hot Chocolate + Sugar levels &amp; <code>400 mg</code> gauge), and <strong>18 optional Plugins</strong> (or your own <code>SKILL.md</code>) &amp; <strong>Share → Yakitate</strong> with <code>Total:</code> checksum validation.
     </td>
   </tr>
   <tr>
@@ -206,12 +206,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.10.7` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.11.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.10.7` |
+| Area | Status in `v1.11.0` |
 |---|---|
+| **`v1.11.0` Features &amp; Fixes** | ✅ **🧩 Plugins** — 18 optional ones in Settings (lower salt, halal, vegan, Ramadan meals, more fibre…), several at once with the stricter limit winning, plus your own from a file • **📏 Daily limits** for any nutrient • **❔ Unknown instead of 0** for sugars, saturated fat and sodium nobody has read, with "at least" totals • **⚠️ Food warnings** for pork, alcohol, meat and the 14 EU allergens (not an allergy check) • **🔔 Your own reminders** • **🙈 Hide calories and macros**, or turn off the fasting timer |
 | **`v1.10.7` Fix** | ✅ **No Google cloud backup of your diary** — Android's automatic backup no longer copies app data to your Google account; moving directly to a new phone (Android 12+) still works |
 | **`v1.10.6` Features &amp; Fixes** | ✅ **✏️ Rename foods, recipes and diary entries** — a pencil in Kitchen &amp; Pantry and a Name field in Edit Log, with a checkbox to rename every logged entry too • **Sturdier AI replies** — malformed JSON is repaired and complete items kept; a temporary 503 is retried once • **Plain-words AI errors** with Show details |
 | **`v1.10.5` Features &amp; Fixes** | ✅ **✨ Inaccurate? Read with AI** — read a label photo with your own AI provider (1 request), with differences from offline OCR listed and an optional "Always read labels with AI" • **Small decimals in label OCR** — "0,7" no longer becomes 7 when the zero is read as O, the zero or comma is missed, or the number is split at the comma • **Anonymous active-user count** (`daily=1` / `monthly=1`, no ID, can be turned off) |
@@ -243,18 +244,19 @@ YakitateCalorieTracker/
 ├── app/src/main/
 │   ├── assets/
 │   │   ├── curated_foods.json              # 459 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
+│   │   ├── plugins/                        # 18 optional plugins (text only, EN/IT)
 │   │   └── curated_recipes.json            # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
-│   │   ├── data/db/                        # Room v6 (MIGRATION_1_2..5_6), FTS4 search, presets, workouts & wellness DAOs
+│   │   ├── data/db/                        # Room v7 (MIGRATION_1_2..6_7), FTS4 search, presets, workouts & wellness DAOs
 │   │   ├── data/exporter/                  # RFC-4180 CSV, full JSON v2 backup/restore & A4 PDF nutrition report
 │   │   ├── data/health/                    # Two-way on-device Google Health Connect bridge & permissions
 │   │   ├── data/importer/                  # RFC-4180 External CSV parser & deduplicating importer
-│   │   ├── data/remote/                    # Open Food Facts, Recipe URL JSON-LD importer & Update Checker
+│   │   ├── data/remote/                    # Open Food Facts, Recipe URL JSON-LD importer, Update Checker & plugin list
 │   │   ├── data/security/                  # AndroidKeyStore AES-256-GCM encrypted BYOK store
 │   │   ├── data/vision/                    # Multi-provider Vision AI client (OpenRouter/Cloudflare/Groq/Gemini)
 │   │   ├── domain/nutrition/               # NutrientCatalog, NutrientExtrapolator & NutritionTargetCalculator
 │   │   ├── domain/ocr/                     # Row/column OCR parser, Atwater validator & DB diff engine
-│   │   ├── domain/wellness/                # Baker Companion, Meal Planner, Trends Analyzer & sentence parser
+│   │   ├── domain/wellness/                # Baker Companion, Meal Planner, plugins, daily limits & sentence parser
 │   │   ├── work/                           # Offline WorkManager smart meal, hydration & fasting reminders
 │   │   └── ui/                             # Jetpack Compose M3 screens, home widget, EN/IT i18n & calculators
 │   └── res/                                # Adaptive + mipmap anime mascot launcher, WebP UI icons & raw/ OGG voice cheers
@@ -279,7 +281,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (187/187)
+# Run all JUnit unit tests (223/223)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs
@@ -306,11 +308,13 @@ APK outputs:
 ## 🔒 Privacy & Credentials
 - All food logs, custom pantry items, recipes, and cached barcodes stay **100% locally on-device** in Room SQLite (`yakitate.db`). Since `v1.10.7` nothing is included in Android's Google cloud backup either; moving directly from an old phone to a new one (Android 12+) still copies it.
 - No ads, accounts, or user-data servers. The only background request is the release check against `https://anunfatediteration.me/yakitate_version.json`. Its first check of each UTC day adds `daily=1` (and of each UTC month `monthly=1`) so active users can be counted: no ID, no device data, nothing from your diary. Turn it off in **Settings → App version & updates**.
+- **Settings → Plugins → Check for new plugins** downloads the whole plugin list from the same site, only when you tap it. The request doesn't say which plugins you use.
+- When you ask a question under **AI Skills**, the text of your active plugins goes to your own AI provider. Today's totals, your limits and the foods you avoid are added only if you tick **Include my day**. A JSON backup asks before including plugins.
 - Optional Plate AI BYOK keys are encrypted on-device with **AndroidKeyStore (`AES-256-GCM`)** and never stored in GitHub.
 
 ---
 
 ## ⚕️ Health Disclaimer (EU)
 - Yakitate is a general food-logging and wellness app. It is **not intended to diagnose, prevent, monitor, predict, treat or alleviate any disease, injury or disability**, and is not offered as a medical device under [Regulation (EU) 2017/745 (MDR)](https://eur-lex.europa.eu/eli/reg/2017/745/oj). It has no CE marking and has not been assessed by any health authority.
-- Nutrition values, calorie targets, label scans and AI estimates can be wrong. **Don't use them to work out a dose of insulin or any other medicine**, or to decide whether a food is safe for an allergy or coeliac disease: check the packaging or ask whoever made the food.
-- Nothing in the app, its AI answers or imported `SKILL.md` files is medical advice. If you have a health condition, take medicines, are pregnant, or have or have had an eating disorder, talk to a doctor, dietitian or pharmacist before changing how you eat.
+- Nutrition values, calorie targets, label scans and AI estimates can be wrong, and the sugars, saturated fat and sodium of the built-in foods are estimates. **Don't use them to work out a dose of insulin or any other medicine**, or to decide whether a food is safe for an allergy or coeliac disease (a missing warning doesn't mean it is): check the packaging or ask whoever made the food.
+- Nothing in the app, its AI answers, plugins or imported `SKILL.md` files is medical advice. A plugin's note on a type of medicine is general information, not a check of the medicines you take. If you have a health condition, take medicines, are pregnant, or have or have had an eating disorder, talk to a doctor, dietitian or pharmacist before changing how you eat.

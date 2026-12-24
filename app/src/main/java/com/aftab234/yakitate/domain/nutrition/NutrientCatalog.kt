@@ -397,7 +397,9 @@ object NutrientCatalog {
     }
 
     fun encodeNutrientMap(map: Map<String, Double>): String {
-        val clean = map.filterValues { it.isFinite() && it > 0.0 }
+        // A 0 is kept only for sugars, saturated fat and sodium, where it means "really none" (see
+        // [NutrientKnowledge]); without it, those columns' 0 means "not known".
+        val clean = map.filter { (key, v) -> v.isFinite() && (v > 0.0 || (v == 0.0 && key in dedicatedColumnKeys)) }
         if (clean.isEmpty()) return "{}"
         return json.encodeToString(clean)
     }

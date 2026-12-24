@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -24,10 +25,14 @@ import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.data.db.YakitateDatabase
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
+import com.aftab234.yakitate.domain.wellness.CustomReminder
+import com.aftab234.yakitate.domain.wellness.WellnessSettings
 import com.aftab234.yakitate.ui.MainActivity
 import com.aftab234.yakitate.ui.i18n.AppLanguage
 import com.aftab234.yakitate.ui.i18n.isItalianResolved
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
@@ -38,12 +43,26 @@ class YakitateReminderWorker(
 
     override suspend fun doWork(): Result {
         val kind = inputData.getString(KEY_KIND) ?: return Result.success()
+        // Line up the next one first, so a missing permission or a failed notification can't end the series.
+        if (kind == KIND_CUSTOM) YakitateReminderScheduler.scheduleNextOf(applicationContext, inputData)
         if (!hasNotificationPermission(applicationContext)) {
             return Result.success()
         }
 
         val prefs = applicationContext.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
         val isIt = AppLanguage.fromCode(prefs.getString("app_language", null)).isItalianResolved()
+        if (kind == KIND_CUSTOM) {
+            val english = inputData.getString(KEY_CUSTOM_TEXT).orEmpty()
+            val italian = inputData.getString(KEY_CUSTOM_TEXT_IT).orEmpty()
+            postNotification(
+                id = CUSTOM_ID_BASE + (inputData.getString(KEY_CUSTOM_ID).hashCode() and 0xFFFF),
+                title = "Yakitate",
+                body = if (isIt && italian.isNotBlank()) italian else english
+            )
+            return Result.success()
+        }
+
+        val hideNumbers = WellnessSettings.load(prefs).hideNumbers
         val dao = YakitateDatabase.getInstance(applicationContext).dao()
         val today = LocalDate.now().toString()
         val goal = dao.getDailyGoalSnapshot() ?: DailyGoalEntity()
@@ -71,7 +90,9 @@ class YakitateReminderWorker(
                 postNotification(
                     id = 2002,
                     title = if (isIt) "Yakitate — Ora di Cena" else "Yakitate — Dinner Reminder",
-                    body = if (isIt) {
+                    body = if (hideNumbers) {
+                        if (isIt) "Registra la cena per completare la giornata!" else "Log dinner to round off your day!"
+                    } else if (isIt) {
                         "Hai ancora ~$left kcal nel tuo budget di oggi. Registra la cena per completare la giornata!"
                     } else {
                         "~$left kcal left in today's target. Log dinner to keep your daily streak going!"
@@ -87,7 +108,9 @@ class YakitateReminderWorker(
                 postNotification(
                     id = 2003,
                     title = if (isIt) "Yakitate — Pausa Acqua" else "Yakitate — Hydration Nudge",
-                    body = if (isIt) {
+                    body = if (hideNumbers) {
+                        if (isIt) "Bevi un bicchiere d'acqua!" else "Time for a glass of water!"
+                    } else if (isIt) {
                         "Acqua oggi: $water / ${goal.waterTargetMl} ml. Bevi un bicchiere (+250 ml)!"
                     } else {
                         "Water today: $water / ${goal.waterTargetMl} ml. Grab a glass (+250 ml)!"
@@ -96,6 +119,7 @@ class YakitateReminderWorker(
             }
 
             KIND_FASTING -> {
+                if (!WellnessSettings.load(prefs).fastingEnabled) return Result.success()
                 val activeFast = dao.getActiveFastSnapshot() ?: return Result.success()
                 postNotification(
                     id = 2004,
@@ -149,6 +173,8 @@ class YakitateReminderWorker(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(openPending)
             .setAutoCancel(true)
+            // Meals and the user's own reminder texts can be personal: a locked screen shows only that one is due.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .build()
 
         runCatching {
@@ -163,6 +189,14 @@ class YakitateReminderWorker(
         const val KIND_HYDRATION = "hydration"
         const val KIND_FASTING = "fasting"
         const val KIND_STREAK_NUDGE = "streak_nudge"
+        const val KIND_CUSTOM = "custom"
+        const val KEY_CUSTOM_ID = "custom_id"
+        const val KEY_CUSTOM_TEXT = "custom_text"
+        const val KEY_CUSTOM_TEXT_IT = "custom_text_it"
+        const val KEY_CUSTOM_HOUR = "custom_hour"
+        const val KEY_CUSTOM_MINUTE = "custom_minute"
+        const val KEY_CUSTOM_DAYS = "custom_days"
+        private const val CUSTOM_ID_BASE = 100_000
 
         fun hasNotificationPermission(context: Context): Boolean {
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -179,6 +213,8 @@ class YakitateReminderWorker(
 
 object YakitateReminderScheduler {
     const val CHANNEL_ID = "yakitate_reminders"
+    private const val CUSTOM_PREFIX = "yakitate_custom_"
+    private const val PREF_SCHEDULED = "scheduled_custom_reminders_v1"
     private const val WORK_LUNCH = "yakitate_lunch_reminder"
     private const val WORK_DINNER = "yakitate_dinner_reminder"
     private const val WORK_HYDRATION = "yakitate_hydration_reminder"
@@ -271,6 +307,52 @@ object YakitateReminderScheduler {
             .setInputData(workDataOf(YakitateReminderWorker.KEY_KIND to YakitateReminderWorker.KIND_FASTING))
             .build()
         wm.enqueueUniqueWork(WORK_FASTING, ExistingWorkPolicy.REPLACE, req)
+    }
+
+    fun applyCustomReminders(context: Context, reminders: List<CustomReminder>) {
+        val wm = WorkManager.getInstance(context.applicationContext)
+        val wanted = reminders.filter { it.enabled && it.text.isNotBlank() }.associateBy { CUSTOM_PREFIX + it.id }
+        val prefs = context.applicationContext.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
+        val scheduled = prefs.getStringSet(PREF_SCHEDULED, emptySet()).orEmpty()
+        (scheduled - wanted.keys).forEach { wm.cancelUniqueWork(it) }
+        wanted.forEach { (workName, reminder) ->
+            wm.enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, customRequest(reminder))
+        }
+        prefs.edit().putStringSet(PREF_SCHEDULED, wanted.keys.toSet()).apply()
+    }
+
+    /** Called by a custom reminder as it fires: one-off jobs, each lining up the next, keep to the clock better than a repeating one. */
+    internal fun scheduleNextOf(context: Context, fired: androidx.work.Data) {
+        val reminder = CustomReminder(
+            id = fired.getString(YakitateReminderWorker.KEY_CUSTOM_ID) ?: return,
+            text = fired.getString(YakitateReminderWorker.KEY_CUSTOM_TEXT).orEmpty(),
+            hour = fired.getInt(YakitateReminderWorker.KEY_CUSTOM_HOUR, 12),
+            minute = fired.getInt(YakitateReminderWorker.KEY_CUSTOM_MINUTE, 0),
+            days = fired.getIntArray(YakitateReminderWorker.KEY_CUSTOM_DAYS)?.toSet().orEmpty(),
+            textIt = fired.getString(YakitateReminderWorker.KEY_CUSTOM_TEXT_IT).orEmpty()
+        )
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            CUSTOM_PREFIX + reminder.id, ExistingWorkPolicy.APPEND_OR_REPLACE, customRequest(reminder)
+        )
+    }
+
+    private fun customRequest(reminder: CustomReminder): OneTimeWorkRequest {
+        val now = LocalDateTime.now()
+        val delayMs = Duration.between(now, reminder.nextAfter(now)).toMillis().coerceAtLeast(1_000)
+        return OneTimeWorkRequestBuilder<YakitateReminderWorker>()
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .setInputData(
+                workDataOf(
+                    YakitateReminderWorker.KEY_KIND to YakitateReminderWorker.KIND_CUSTOM,
+                    YakitateReminderWorker.KEY_CUSTOM_ID to reminder.id,
+                    YakitateReminderWorker.KEY_CUSTOM_TEXT to reminder.text.take(300),
+                    YakitateReminderWorker.KEY_CUSTOM_TEXT_IT to reminder.textIt.take(300),
+                    YakitateReminderWorker.KEY_CUSTOM_HOUR to reminder.hour,
+                    YakitateReminderWorker.KEY_CUSTOM_MINUTE to reminder.minute,
+                    YakitateReminderWorker.KEY_CUSTOM_DAYS to reminder.days.toIntArray()
+                )
+            )
+            .build()
     }
 
     fun cancelFastingCompletion(context: Context) {

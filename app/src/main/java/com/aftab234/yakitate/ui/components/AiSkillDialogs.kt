@@ -79,6 +79,7 @@ import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
 import com.aftab234.yakitate.data.vision.SkillAssistantReply
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
+import com.aftab234.yakitate.domain.wellness.SkillStack
 import com.aftab234.yakitate.domain.wellness.ParsedDishLine
 import com.aftab234.yakitate.domain.wellness.StructuredMealBlockParser
 import com.aftab234.yakitate.domain.wellness.StructuredMealParseResult
@@ -348,12 +349,12 @@ fun StructuredParseSummaryCard(
 @Composable
 fun AiSkillsHubDialog(
     skills: List<AiSkillPlugin>,
-    activeSkillId: String?,
+    activeSkillIds: Set<String>,
     externalAiUrl: String,
     hasReadyAiProvider: Boolean,
     defaultMealSlot: MealSlot,
     onSaveExternalAiUrl: (String) -> Unit,
-    onSelectActiveSkill: (String) -> Unit,
+    onSetSkillActive: (id: String, active: Boolean) -> Unit,
     onOpenSettings: () -> Unit,
     onRunSkillAssistant: suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>,
     onOpenPasteImport: (String) -> Unit,
@@ -370,9 +371,10 @@ fun AiSkillsHubDialog(
     var copiedSnippet by remember { mutableStateOf(false) }
     var urlDraft by remember(externalAiUrl) { mutableStateOf(externalAiUrl) }
 
-    val activeSkill = remember(skills, activeSkillId) {
-        skills.firstOrNull { it.id == activeSkillId } ?: skills.firstOrNull()
-    }
+    val activeSkills = remember(skills, activeSkillIds) { skills.filter { it.id in activeSkillIds } }
+    val instructions = remember(activeSkills) { SkillStack.combineInstructions(activeSkills) }
+    val shareDay = LocalWellness.current.settings.shareDayWithSkills
+    val wellnessActions = LocalWellnessActions.current
     var userPrompt by remember { mutableStateOf("") }
     var attachedJpeg by remember { mutableStateOf<ByteArray?>(null) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
@@ -447,7 +449,7 @@ fun AiSkillsHubDialog(
                         onClick = { selectedTab = 1 },
                         text = {
                             Text(
-                                "SKILL.md (BYOK)",
+                                if (s.isItalian) "Plugin" else "Plugins",
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -565,9 +567,9 @@ fun AiSkillsHubDialog(
                             ) {
                                 Text(
                                     if (s.isItalian) {
-                                        "Nessun file SKILL.md importato. Importa il tuo file .md dalle Impostazioni per eseguire regole nutrizionali personalizzate in app!"
+                                        "Nessun plugin installato. Scegline uno dall'elenco nelle Impostazioni, oppure importa il tuo file."
                                     } else {
-                                        "No SKILL.md file imported yet. Import your own .md skill file in Settings to run personalized meal rules right inside Yakitate!"
+                                        "No plugins yet. Pick one from the list in Settings, or import your own file."
                                     },
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -578,13 +580,13 @@ fun AiSkillsHubDialog(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(if (s.isItalian) "Importa in Impostazioni" else "Import SKILL.md in Settings")
+                                    Text(if (s.isItalian) "Apri Impostazioni" else "Open Settings")
                                 }
                             }
                         }
                     } else {
                         Text(
-                            if (s.isItalian) "Skill Attiva:" else "Active Skill:",
+                            if (s.isItalian) "Plugin da usare insieme:" else "Plugins to use together:",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -596,17 +598,29 @@ fun AiSkillsHubDialog(
                         ) {
                             skills.forEach { sk ->
                                 FilterChip(
-                                    selected = sk.id == activeSkill?.id,
-                                    onClick = { onSelectActiveSkill(sk.id) },
-                                    label = { Text(sk.name, maxLines = 1) }
+                                    selected = sk.id in activeSkillIds,
+                                    onClick = { onSetSkillActive(sk.id, sk.id !in activeSkillIds) },
+                                    label = { Text(sk.title(s.isItalian), maxLines = 1) }
                                 )
                             }
                         }
-                        activeSkill?.description?.takeIf { it.isNotBlank() }?.let { desc ->
+                        Text(
+                            when {
+                                activeSkills.isEmpty() ->
+                                    if (s.isItalian) "Nessuno attivo: l'AI risponde senza le tue regole." else "None switched on: the AI answers without your rules."
+                                activeSkills.size == 1 -> activeSkills.single().summary(s.isItalian)
+                                else ->
+                                    if (s.isItalian) "Se due regole non vanno d'accordo, vale la più severa." else "Where two rules disagree, the stricter one applies."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (instructions.length > SkillStack.LONG_TEXT_CHARS) {
                             Text(
-                                desc,
+                                if (s.isItalian) "Il testo è molto lungo: l'AI può trascurare qualche regola e ogni richiesta costa di più. Prova a spegnere un plugin."
+                                else "That's a lot of text: the AI may miss some rules, and each request costs more. Try switching one off.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -657,7 +671,7 @@ fun AiSkillsHubDialog(
                     OutlinedTextField(
                         value = userPrompt,
                         onValueChange = { userPrompt = it },
-                        label = { Text(if (s.isItalian) "Richiesta alla Skill" else "Prompt for AI Skill") },
+                        label = { Text(if (s.isItalian) "Cosa vuoi chiedere?" else "What do you want to ask?") },
                         placeholder = {
                             Text(
                                 if (s.isItalian) "es. Analizza menu di oggi / vassoio Mensa" else "e.g. Analyze today's canteen menu or tray",
@@ -669,14 +683,25 @@ fun AiSkillsHubDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = shareDay,
+                            onCheckedChange = { on -> wellnessActions.update { it.copy(shareDayWithSkills = on) } }
+                        )
+                        Text(
+                            if (s.isItalian) "Includi la mia giornata (totali, limiti e cibi da evitare vanno al tuo provider AI)"
+                            else "Include my day (totals, limits and foods I avoid go to your AI provider)",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
                     Button(
                         enabled = hasReadyAiProvider && !busy && (userPrompt.isNotBlank() || attachedJpeg != null),
                         onClick = {
                             scope.launch {
                                 busy = true
                                 aiError = null
-                                val sys = activeSkill?.instructions.orEmpty()
-                                onRunSkillAssistant(sys, userPrompt, attachedJpeg)
+                                onRunSkillAssistant(instructions, userPrompt, attachedJpeg)
                                     .onSuccess { aiReply = it }
                                     .onFailure { aiError = it.message ?: "AI error" }
                                 busy = false
@@ -688,7 +713,7 @@ fun AiSkillsHubDialog(
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
                         }
-                        Text(if (s.isItalian) "Esegui Skill AI" else "Run AI Skill")
+                        Text(if (s.isItalian) "Chiedi all'AI" else "Ask the AI")
                     }
 
                     if (!hasReadyAiProvider) {
