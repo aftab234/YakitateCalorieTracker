@@ -189,6 +189,8 @@ fun SettingsScreen(
             }
         }
     }
+    val pickSkillFile = { skillMdLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*")) }
+    PluginImportDialog(plugins)
 
     val bitePalCsvLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -604,7 +606,7 @@ fun SettingsScreen(
         }
 
         item {
-            PluginsCard(plugins, onPickFile = { skillMdLauncher.launch(arrayOf("text/markdown", "text/plain", "*/*")) })
+            PluginsCard(plugins, onPickFile = pickSkillFile)
         }
 
         item { LimitsCard() }
@@ -715,21 +717,34 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Text(
-                            if (s.isItalian) "Usa un'altra app AI" else "Use another AI app",
+                            if (s.isItalian) "Incolla pasti da un'altra AI (SKILL.md)" else "Paste meals from another AI (SKILL.md)",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Text(
                         if (s.isItalian) {
-                            "Senza chiave API: copia il formato di risposta di Yakitate in Gemini, ChatGPT o Claude, poi condividi la risposta con Yakitate."
+                            "Senza chiave API:\n" +
+                                "1. Copia il formato e aggiungilo al tuo SKILL.md in Gemini, ChatGPT o Claude.\n" +
+                                "2. Descrivi o fotografa il pasto a quella AI.\n" +
+                                "3. Condividi la risposta con Yakitate, oppure copiala e tocca Incolla Pasto AI nel Diario.\n\n" +
+                                "Importa SKILL.md serve invece a usare la tua skill dentro Yakitate, con la tua chiave API."
                         } else {
-                            "No API key needed: copy Yakitate's answer format into Gemini, ChatGPT or Claude, then share the answer to Yakitate."
+                            "No API key needed:\n" +
+                                "1. Copy the format and add it to your SKILL.md in Gemini, ChatGPT or Claude.\n" +
+                                "2. Describe your meal to that AI, or send it a photo.\n" +
+                                "3. Share its reply to Yakitate, or copy it and tap Paste AI Meal on the Diary.\n\n" +
+                                "Import SKILL.md is for using your skill inside Yakitate, with your own API key."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = pickSkillFile, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (s.isItalian) "Importa SKILL.md" else "Import SKILL.md")
+                        }
                         OutlinedButton(
                             onClick = {
                                 clipboard.setText(AnnotatedString(AiSkillParser.YAKITATE_SKILL_FORMAT_SNIPPET))

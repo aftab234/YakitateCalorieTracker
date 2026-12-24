@@ -95,6 +95,24 @@ class PluginsUi(
     val onCheckForNew: () -> Unit = {}
 )
 
+/** Shows what a picked file changes before it's imported. Two cards can start an import, so it belongs to the whole screen. */
+@Composable
+fun PluginImportDialog(ui: PluginsUi) {
+    val isIt = LocalAppStrings.current.isItalian
+    val askNotifications = rememberNotificationAsk()
+    ui.pendingImport?.let { plugin ->
+        PluginDetailsDialog(
+            plugin = plugin,
+            confirmLabel = if (isIt) "Importa e attiva" else "Import and switch on",
+            onConfirm = {
+                ui.onConfirmImport()
+                if (plugin.reminders.isNotEmpty()) askNotifications()
+            },
+            onDismiss = ui.onCancelImport
+        )
+    }
+}
+
 /** Asks for Android's notification permission if it's missing; reminders need it. */
 @Composable
 private fun rememberNotificationAsk(): () -> Unit {
@@ -199,17 +217,6 @@ fun PluginsCard(ui: PluginsUi, onPickFile: () -> Unit) {
                 details = null
             },
             onDismiss = { details = null }
-        )
-    }
-    ui.pendingImport?.let { plugin ->
-        PluginDetailsDialog(
-            plugin = plugin,
-            confirmLabel = if (isIt) "Importa e attiva" else "Import and switch on",
-            onConfirm = {
-                ui.onConfirmImport()
-                if (plugin.reminders.isNotEmpty()) askNotifications()
-            },
-            onDismiss = ui.onCancelImport
         )
     }
     removing?.let { plugin ->

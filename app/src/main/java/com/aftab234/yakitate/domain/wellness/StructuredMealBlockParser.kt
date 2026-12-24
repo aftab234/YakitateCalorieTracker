@@ -56,6 +56,8 @@ object StructuredMealBlockParser {
     private val FIBER_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*g?\s*(?:fiber|fibre|fibra|fib)|(?:fiber|fibre|fibra|fib)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*g?\b)""", RegexOption.IGNORE_CASE)
     private val SODIUM_MG_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*mg\s*(?:sodium|sodio|na\b)|(?:sodium|sodio)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mg\b)""", RegexOption.IGNORE_CASE)
 
+    private val THOUSANDS_REGEX = Regex("""[1-9]\d{0,2}[.,]\d{3}""")
+
     private val SUGARS_REGEX = Regex("""(\d+(?:[.,]\d+)?)\s*g?\s*(?:sugars?|zuccheri)\b""", RegexOption.IGNORE_CASE)
     private val SATURATES_REGEX = Regex(
         """(\d+(?:[.,]\d+)?)\s*g?\s*(?:saturates|saturated(?:\s+fats?)?|sat\.?\s*fats?|(?:grassi\s+)?saturi)\b""",
@@ -77,14 +79,14 @@ object StructuredMealBlockParser {
             val rhs = cleaned.substring(colonIdx + 1).trim()
             if (rhs.isEmpty() || !KCAL_REGEX.containsMatchIn(rhs)) return@forEach
 
-            val kcal = extractNumber(KCAL_REGEX, rhs) ?: return@forEach
+            val kcal = extractWholeNumber(KCAL_REGEX, rhs) ?: return@forEach
             val protein = extractNumber(PROTEIN_REGEX, rhs)
             val carbs = extractNumber(CARBS_REGEX, rhs)
             val saturatedFat = extractNumber(SATURATES_REGEX, rhs)
             val fat = extractNumber(FAT_REGEX, SATURATES_REGEX.replace(rhs, " "))
             val sugars = extractNumber(SUGARS_REGEX, rhs)
             val fiber = extractNumber(FIBER_REGEX, rhs)
-            val sodiumMg = extractNumber(SODIUM_MG_REGEX, rhs) ?: 0.0
+            val sodiumMg = extractWholeNumber(SODIUM_MG_REGEX, rhs) ?: 0.0
 
             val normalizedLhs = lhs.replace("*", "").trim()
             if (TOTAL_PREFIX_REGEX.containsMatchIn(normalizedLhs)) {
@@ -181,7 +183,7 @@ object StructuredMealBlockParser {
     private fun cleanMarkdownLine(line: String): String {
         var s = line.trim()
         s = s.replace(Regex("""^(?:[-*•]+|\d+[.)])\s+"""), "")
-        s = s.replace("**", "").replace("__", "")
+        s = s.replace("**", "").replace("__", "").replace("`", "")
         return s.trim()
     }
 
@@ -193,11 +195,17 @@ object StructuredMealBlockParser {
         return name.ifBlank { lhs.trim() } to grams
     }
 
-    private fun extractNumber(regex: Regex, text: String): Double? {
+    private fun extractNumber(regex: Regex, text: String): Double? =
+        extractRaw(regex, text)?.replace(',', '.')?.toDoubleOrNull()
+
+    /** For kcal and mg: nobody writes three decimals there, so "1,240" and "1.240" both mean 1240. Grams never use this. */
+    private fun extractWholeNumber(regex: Regex, text: String): Double? {
+        val raw = extractRaw(regex, text) ?: return null
+        return if (THOUSANDS_REGEX.matches(raw)) raw.filter { it.isDigit() }.toDouble() else raw.replace(',', '.').toDoubleOrNull()
+    }
+
+    private fun extractRaw(regex: Regex, text: String): String? {
         val m = regex.find(text) ?: return null
-        val raw = (1 until m.groupValues.size)
-            .firstNotNullOfOrNull { idx -> m.groupValues[idx].takeIf { it.isNotBlank() } }
-            ?: return null
-        return raw.replace(',', '.').toDoubleOrNull()
+        return (1 until m.groupValues.size).firstNotNullOfOrNull { idx -> m.groupValues[idx].takeIf { it.isNotBlank() } }
     }
 }

@@ -4,6 +4,11 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.11.1`
+- **📋 Paste meals from another AI:** clearer steps and Import SKILL.md back on that Settings card; "1,240 kcal" in a pasted reply is read as 1240.
+
+---
+
 ## ✅ Shipped in `v1.11.0`
 - **🧩 Plugins:** 18 optional ones in Settings, several at once with the stricter limit winning, your own limits first, plus import from file.
 - **📏 Daily limits:** a minimum or maximum for any nutrient, with progress on the Diary.

@@ -72,4 +72,34 @@ class StructuredMealBlockParserTest {
         assertEquals(null, silent.sugars)
         assertEquals(null, silent.saturatedFat)
     }
+
+    @Test
+    fun thousandsSeparatorsInCaloriesAndSodiumAreNotDecimals() {
+        val items = StructuredMealBlockParser.parse(
+            """
+            Pizza 450 g: 1,240 kcal, 45,5 g protein, 150 g carbs, 48 g fat, 2,150 mg sodium
+            Kebab 400 g: 1.050 kcal, 52.5 g protein, 80 g carbs, 55 g fat, 1.900 mg sodium
+            Mela 150 g: 78,5 kcal, 0,4 g protein, 20 g carbs, 0,3 g fat, 1,5 mg sodium
+            """.trimIndent()
+        ).items
+        assertEquals(listOf(1240.0, 1050.0, 78.5), items.map { it.kcal })
+        assertEquals(listOf(2150.0, 1900.0, 1.5), items.map { it.sodiumMg })
+        assertEquals(listOf(45.5, 52.5, 0.4), items.map { it.protein })
+    }
+
+    @Test
+    fun linesInBackticksKeepTheTotalOutOfTheDishes() {
+        val tick = "`"
+        val lines = listOf("Riso 200 g: 260 kcal, 5 g protein, 57 g carbs, 1 g fat", "Total: 260 kcal, 5 g protein, 57 g carbs, 1 g fat")
+        listOf(
+            lines.joinToString("\n") { tick + it + tick },
+            lines.joinToString("\n") { "- $tick$it$tick" },
+            "$tick$tick$tick\n" + lines.joinToString("\n") + "\n$tick$tick$tick"
+        ).forEach { reply ->
+            val parsed = StructuredMealBlockParser.parse(reply)
+            assertEquals(listOf("Riso"), parsed.items.map { it.name })
+            assertEquals(260.0, parsed.reportedTotal!!.kcal, 0.001)
+            assertFalse(parsed.hasMismatch)
+        }
+    }
 }

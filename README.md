@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.11.0-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.11.1-1B6B3A?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
@@ -206,12 +206,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.11.0` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.11.1` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.11.0` |
+| Area | Status in `v1.11.1` |
 |---|---|
+| **`v1.11.1` Fixes** | ✅ **📋 Paste meals from another AI** — clearer steps for adding Yakitate's format to your Gemini, ChatGPT or Claude `SKILL.md`, with Import SKILL.md back on that card • **Thousands separators** in pasted replies ("1,240 kcal") are read correctly, and a total line in backticks is no longer logged as a dish |
 | **`v1.11.0` Features &amp; Fixes** | ✅ **🧩 Plugins** — 18 optional ones in Settings (lower salt, halal, vegan, Ramadan meals, more fibre…), several at once with the stricter limit winning, plus your own from a file • **📏 Daily limits** for any nutrient • **❔ Unknown instead of 0** for sugars, saturated fat and sodium nobody has read, with "at least" totals • **⚠️ Food warnings** for pork, alcohol, meat and the 14 EU allergens (not an allergy check) • **🔔 Your own reminders** • **🙈 Hide calories and macros**, or turn off the fasting timer |
 | **`v1.10.7` Fix** | ✅ **No Google cloud backup of your diary** — Android's automatic backup no longer copies app data to your Google account; moving directly to a new phone (Android 12+) still works |
 | **`v1.10.6` Features &amp; Fixes** | ✅ **✏️ Rename foods, recipes and diary entries** — a pencil in Kitchen &amp; Pantry and a Name field in Edit Log, with a checkbox to rename every logged entry too • **Sturdier AI replies** — malformed JSON is repaired and complete items kept; a temporary 503 is retried once • **Plain-words AI errors** with Show details |
@@ -281,7 +282,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (223/223)
+# Run all JUnit unit tests (225/225)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

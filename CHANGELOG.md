@@ -4,6 +4,15 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.11.1` — Paste Meals from Another AI, Clearly Explained
+- **📋 "Paste meals from another AI (SKILL.md)" (Settings):** the card says what it's for again. Add Yakitate's format to your `SKILL.md` in Gemini, ChatGPT or Claude, ask that AI about your meal, then share its reply to Yakitate or tap **Paste AI Meal** on the Diary. No API key needed.
+- **Import SKILL.md is back on that card,** next to Copy Format. v1.11.0 had moved it to the Plugins card, where it also stays.
+- **"1,240 kcal" pasted from an AI was logged as 1.24 kcal:** calories and sodium written with a thousands comma or point are now read correctly. Decimals in grams ("45,5 g") are unchanged.
+- **Pasted lines in backticks:** the total line was counted as a dish, so the meal was logged twice. It no longer is.
+- **Tests:** thousands separators and backticks in pasted meals.
+
+---
+
 ## `v1.11.0` — Plugins, Daily Limits, Food Warnings & Honest Unknowns
 - **🧩 Plugins (`Settings → Plugins`, `PluginCatalog`, `SkillStack`):** 18 ready-made plugins, all off until you install them: less added sugar and saturated fat, lower salt, more fibre and water, caffeine under 200 mg, Ramadan meals, iron-rich foods, gluten-free label check, less lactose, vegan, vegetarian, halal, calcium and vitamin D foods, protein after 65, small meals with protein, Mediterranean-style, more water, fewer decisions, and the Bologna university canteen.
   - **Several at once:** turn on as many as you like. When two disagree, the stricter limit counts; a minimum above a maximum is shown as a conflict.
