@@ -4,6 +4,19 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.12.2` — 4-Tier Limit Priority (`Your limits` Overrides Imported Files)
+- **🎯 Fixed Priority Between `Your limits`, Daily Target & Imported Files (`LimitTier`, `LimitStacker`, `WellnessState`):**
+  - Previously, limits typed in **Settings → Your limits** and limits from an imported `SKILL.md` file shared the same tier, so a higher minimum in an imported file (e.g. `1750 kcal`) beat your custom minimum or blocked your daily weight-goal target from acting as `min`.
+  - Priority is now **`Your limits` > Daily weight-goal target > Imported plugin files > Built-in catalog plugins**.
+  - **Option A behavior:**
+    - When you set `Calories` in **Your limits** (even max-only above your daily target), it overrides the imported file's calorie limit and uses your daily weight-goal target as `min` (or no `min` if `max <= daily target`).
+    - When you leave `Calories` out of **Your limits**, an active imported file's calorie rule applies as written.
+    - Imported plugin files still win over built-in catalog plugins when **Your limits** doesn't define that nutrient.
+- **Settings UI Clarity (`LimitsCard`):** Both the active range/source line (e.g. `Calories: 1640–2000 kcal (daily target)`) and the `"asks for a stricter limit. Yours applies."` warning now show together when relevant instead of hiding one another.
+- **Tests:** Expanded `PlanLimitsTest` covering all 6 tier combinations (**`249/249`** passing).
+
+---
+
 ## `v1.12.1` — Personal Calorie Limits on Home & Daily Target as Minimum
 - **🎯 Your Limits Now Drive the Home Page & Widget (`WellnessState.applyLimitsToGoal`):**
   - Setting a personal or plugin limit for **Calories**, **Protein**, **Carbs**, **Fat**, **Fiber**, or **Water** in **Settings → Your limits** now immediately updates the Home **Calorie Arc Gauge**, macro progress tiles, hydration row, **Baker Companion**, **Meal Planner**, **Calendar**, **Insights**, and **Home Widget**.

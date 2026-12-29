@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-1E2A5A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%86%20View%20Changelog-v1.12.1-D4AF37?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%86%20View%20Changelog-v1.12.2-D4AF37?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-A85428?style=for-the-badge" alt="Roadmap" />
@@ -208,12 +208,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.12.1` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.12.2` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.12.1` |
+| Area | Status in `v1.12.2` |
 |---|---|
+| **`v1.12.2` Fix** | ✅ **4-Tier Limit Priority (`Your limits > Daily target > Imported file > Catalog plugin`)** — setting a nutrient in **Your limits** now always overrides an imported `SKILL.md` file (Option A: if you set only a calorie `max` above your daily weight-goal target, that daily target becomes `min`; if you leave `Calories` out of **Your limits**, your imported file's calorie rule applies as written) |
 | **`v1.12.1` Fixes** | ✅ **🎯 Personal Calorie &amp; Macro Limits Sync with Home &amp; Widget** (limits in **Your limits** now drive the Home gauge, macro tiles, hydration card, Baker Companion, Meal Planner, Calendar, Insights &amp; Widget, plus `% of calories` limits) • **Weight-Goal Daily Target as Minimum** (setting a calorie `max` above your daily weight-goal target automatically uses that target as `min` with a gauge tick mark; setting a lower `max` works cleanly with no conflict) |
 | **`v1.12.0` Features &amp; Fixes** | ✅ **🎆 New Year Theme &amp; Icon Pack** (launcher icon, nav icons, hero/pantry banners, `New Year / Classic Bakery` switcher &amp; `New Year Celebration` outfit) • **📏 `ml` / `g` Units Everywhere** • **✨ Estimate Missing Sugars, Sat. Fat &amp; Sodium** (respects unknown `?` vs explicit `0`) • **☕ Auto-Detect Caffeine** (scans, pasted AI, EU label notices + manual 1-tap add in Edit Log) • **🌍 More Food Databases (Option C)** (live OFF Italy/India/Global + USDA search with EU carb conversion, `107` bundled IT/IN foods, upgraded `build_offline_food_db.py`) • **🍽️ Group Pasted/Shared AI Meals** • **💧 Water Tracking Toggle** (independent reminders) • **⚖️ Fixed Base Portions** in Edit Log |
 | **`v1.11.2` Fixes** | ✅ **🍽️ Only the dishes from an AI's reply** — notes and menu advice are no longer logged as food, and the preview names what it left out • **Longer AI Skills answers** |
@@ -288,7 +289,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (248/248)
+# Run all JUnit unit tests (249/249)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

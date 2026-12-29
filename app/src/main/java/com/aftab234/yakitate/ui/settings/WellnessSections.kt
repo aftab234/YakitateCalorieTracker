@@ -470,17 +470,18 @@ fun LimitsCard() {
             val name = LimitCatalog.find(limit.key)?.label(isIt) ?: limit.key
             if (limit.isConflict) {
                 Text("$name: ${conflictText(limit, isIt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            } else if (limit.stricterThanOwn != null) {
-                Text(
-                    if (isIt) "$name: “${limitSourceLabel(limit.stricterThanOwn)}” chiede un limite più severo. Vale il tuo."
-                    else "$name: “${limitSourceLabel(limit.stricterThanOwn)}” asks for a stricter limit. Yours applies.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AmberText
-                )
             } else {
                 val from = listOfNotNull(limit.minFrom, limit.maxFrom).distinct().filter { it != WellnessState.OWN_SOURCE }
                 if (from.isNotEmpty()) {
                     Hint("$name: ${LimitTracker.range(limit.min, limit.max, isIt)} ${LimitCatalog.find(limit.key)?.unit.orEmpty()} (${from.map { limitSourceLabel(it) }.joinToString()})")
+                }
+                if (limit.stricterThanOwn != null) {
+                    Text(
+                        if (isIt) "$name: “${limitSourceLabel(limit.stricterThanOwn)}” chiede un limite più severo. Vale il tuo."
+                        else "$name: “${limitSourceLabel(limit.stricterThanOwn)}” asks for a stricter limit. Yours applies.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AmberText
+                    )
                 }
             }
         }

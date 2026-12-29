@@ -96,8 +96,16 @@ object LimitExpression {
     }
 }
 
-/** Limits from one place: the user's own list, an imported file, or a plugin from the app's list. */
-data class LimitSource(val name: String, val isPersonal: Boolean, val limits: List<NutrientLimit>)
+/** Priority order: Your limits > Daily weight-goal target > Imported plugin files > Built-in catalog plugins. */
+enum class LimitTier { OWN_LIMITS, DAILY_TARGET, IMPORTED_FILE, CATALOG_PLUGIN }
+
+/** Limits from one place: the user's own list, the daily weight-goal target, an imported file, or a plugin from the app's list. */
+data class LimitSource(
+    val name: String,
+    val isPersonal: Boolean,
+    val limits: List<NutrientLimit>,
+    val tier: LimitTier = if (isPersonal) LimitTier.OWN_LIMITS else LimitTier.CATALOG_PLUGIN
+)
 
 /** One nutrient's limit after stacking everything that is switched on. */
 data class StackedLimit(
@@ -143,18 +151,52 @@ object LimitStacker {
         }
 
         val stacked = entries.groupBy { it.key }.map { (key, all) ->
-            val (own, listed) = all.partition { it.source.isPersonal }
-            val ownMin = own.filter { it.min != null }.maxByOrNull { it.min!! }
-            val ownMax = own.filter { it.max != null }.minByOrNull { it.max!! }
-            val listedMin = listed.filter { it.min != null }.maxByOrNull { it.min!! }
-            val listedMax = listed.filter { it.max != null }.minByOrNull { it.max!! }
-            val min = ownMin ?: listedMin
-            val max = ownMax ?: listedMax
-            val stricter = when {
-                ownMax != null && listedMax != null && listedMax.max!! < ownMax.max!! - EPS -> listedMax.source.name
-                ownMin != null && listedMin != null && listedMin.min!! > ownMin.min!! + EPS -> listedMin.source.name
-                else -> null
+            val own = all.filter { it.source.tier == LimitTier.OWN_LIMITS }
+            val dailyTarget = all.filter { it.source.tier == LimitTier.DAILY_TARGET }
+            val imported = all.filter { it.source.tier == LimitTier.IMPORTED_FILE }
+            val catalog = all.filter { it.source.tier == LimitTier.CATALOG_PLUGIN }
+
+            val targetMin = dailyTarget.filter { it.min != null }.maxByOrNull { it.min!! }
+            val catMin = catalog.filter { it.min != null }.maxByOrNull { it.min!! }
+            val catMax = catalog.filter { it.max != null }.minByOrNull { it.max!! }
+
+            val min: Entry?
+            val max: Entry?
+            val stricter: String?
+
+            when {
+                own.isNotEmpty() -> {
+                    val ownMin = own.filter { it.min != null }.maxByOrNull { it.min!! }
+                    val ownMax = own.filter { it.max != null }.minByOrNull { it.max!! }
+                    min = ownMin ?: targetMin
+                    max = ownMax
+                    val lower = imported + catalog
+                    val lowerMax = lower.filter { it.max != null }.minByOrNull { it.max!! }
+                    val lowerMin = lower.filter { it.min != null }.maxByOrNull { it.min!! }
+                    stricter = when {
+                        max != null && lowerMax != null && lowerMax.max!! < max.max!! - EPS -> lowerMax.source.name
+                        min != null && lowerMin != null && lowerMin.min!! > min.min!! + EPS -> lowerMin.source.name
+                        else -> null
+                    }
+                }
+                imported.isNotEmpty() -> {
+                    val impMin = imported.filter { it.min != null }.maxByOrNull { it.min!! }
+                    val impMax = imported.filter { it.max != null }.minByOrNull { it.max!! }
+                    min = impMin ?: targetMin ?: catMin
+                    max = impMax ?: catMax
+                    stricter = when {
+                        impMax != null && catMax != null && catMax.max!! < impMax.max!! - EPS -> catMax.source.name
+                        impMin != null && catMin != null && catMin.min!! > impMin.min!! + EPS -> catMin.source.name
+                        else -> null
+                    }
+                }
+                else -> {
+                    min = catMin ?: targetMin
+                    max = catMax
+                    stricter = null
+                }
             }
+
             StackedLimit(
                 key = key,
                 min = min?.min,

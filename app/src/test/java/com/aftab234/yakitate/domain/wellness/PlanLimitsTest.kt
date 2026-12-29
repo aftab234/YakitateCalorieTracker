@@ -13,7 +13,7 @@ class PlanLimitsTest {
     private fun list(name: String, vararg limits: String) =
         LimitSource(name, isPersonal = false, limits = limits.map { LimitExpression.parse(it)!! })
 
-    private fun mine(name: String, vararg limits: String) = list(name, *limits).copy(isPersonal = true)
+    private fun mine(name: String, vararg limits: String) = list(name, *limits).copy(isPersonal = true, tier = LimitTier.OWN_LIMITS)
 
     private fun log(sodium: Double = 0.0, carbs: Double = 30.0, sugars: Double = 0.0) = FoodLogEntity(
         dateIso = "2026-12-24", mealSlot = "LUNCH", name = "Dish", grams = 100.0, kcal = 200.0, protein = 20.0,
@@ -172,5 +172,104 @@ class PlanLimitsTest {
         val none = WellnessState.build(WellnessSettings(), emptyList(), emptySet(), goal.kcalTarget, weightKg = 68.0)
         assertTrue(none.limits.limits.isEmpty())
         assertNull(none.calorieMinKcal)
+    }
+
+    @Test
+    fun yourLimitsOverrideImportedFilesAndDailyTargetRanksSecond() {
+        val goal = DailyGoalEntity(kcalTarget = 1640)
+        val imported = AiSkillPlugin(
+            id = "file-rules",
+            name = "My Food Rules",
+            instructions = "Rules",
+            updatedAtEpochMs = 1L,
+            catalogId = "",
+            limits = listOf(
+                NutrientLimit("kcal", min = 1750.0, max = 2100.0),
+                NutrientLimit("sodium_mg", max = 1800.0)
+            )
+        )
+        val catalog = AiSkillPlugin(
+            id = "list-lower-salt",
+            name = "Lower salt",
+            instructions = "Less salt",
+            updatedAtEpochMs = 1L,
+            catalogId = "lower-salt",
+            limits = listOf(NutrientLimit("sodium_mg", max = 2000.0))
+        )
+
+        // 1. Your limits max-only (<= 2000) overrides imported file (1750-2100) -> daily target (1640) becomes min
+        val ownMaxHigher = WellnessState.build(
+            WellnessSettings(limits = listOf(NutrientLimit("kcal", max = 2000.0))),
+            listOf(imported),
+            setOf(imported.id),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(2000, ownMaxHigher.applyLimitsToGoal(goal).kcalTarget)
+        assertEquals(1640, ownMaxHigher.calorieMinKcal)
+        assertEquals(WellnessState.GOAL_TARGET_SOURCE, ownMaxHigher.limits["kcal"]!!.minFrom)
+        assertEquals(WellnessState.OWN_SOURCE, ownMaxHigher.limits["kcal"]!!.maxFrom)
+        assertEquals(imported.name, ownMaxHigher.limits["kcal"]!!.stricterThanOwn)
+        assertFalse(ownMaxHigher.limits["kcal"]!!.isConflict)
+
+        // 2. Your limits explicit range (1500-2000) overrides imported file's 1750 min
+        val ownRange = WellnessState.build(
+            WellnessSettings(limits = listOf(NutrientLimit("kcal", min = 1500.0, max = 2000.0))),
+            listOf(imported),
+            setOf(imported.id),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(1500, ownRange.calorieMinKcal)
+        assertEquals(WellnessState.OWN_SOURCE, ownRange.limits["kcal"]!!.minFrom)
+        assertEquals(imported.name, ownRange.limits["kcal"]!!.stricterThanOwn)
+
+        // 3. Your limits max below daily target (<= 1500) clears min cleanly with no conflict
+        val ownLowerMax = WellnessState.build(
+            WellnessSettings(limits = listOf(NutrientLimit("kcal", max = 1500.0))),
+            listOf(imported),
+            setOf(imported.id),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(1500, ownLowerMax.applyLimitsToGoal(goal).kcalTarget)
+        assertNull(ownLowerMax.calorieMinKcal)
+        assertFalse(ownLowerMax.limits["kcal"]!!.isConflict)
+
+        // 4. Option A: no Calories in Your limits -> imported plugin's 1750 min applies as written
+        val noOwnKcal = WellnessState.build(
+            WellnessSettings(),
+            listOf(imported),
+            setOf(imported.id),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(1750, noOwnKcal.calorieMinKcal)
+        assertEquals(imported.name, noOwnKcal.limits["kcal"]!!.minFrom)
+
+        // 5. Your limits sodium (<= 2200) overrides imported file (<= 1800)
+        val ownSodium = WellnessState.build(
+            WellnessSettings(limits = listOf(NutrientLimit("sodium_mg", max = 2200.0))),
+            listOf(imported),
+            setOf(imported.id),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(2200.0, ownSodium.limits["sodium_mg"]!!.max!!, 0.0)
+        assertEquals(WellnessState.OWN_SOURCE, ownSodium.limits["sodium_mg"]!!.maxFrom)
+        assertEquals(imported.name, ownSodium.limits["sodium_mg"]!!.stricterThanOwn)
+
+        // 6. Imported file (<= 2200) still beats catalog plugin (<= 2000) when Your limits has no sodium entry
+        val importedSodium = imported.copy(limits = listOf(NutrientLimit("sodium_mg", max = 2200.0)))
+        val impOverCatalog = WellnessState.build(
+            WellnessSettings(),
+            listOf(importedSodium, catalog),
+            setOf(importedSodium.id, catalog.id),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(2200.0, impOverCatalog.limits["sodium_mg"]!!.max!!, 0.0)
+        assertEquals(importedSodium.name, impOverCatalog.limits["sodium_mg"]!!.maxFrom)
+        assertEquals(catalog.name, impOverCatalog.limits["sodium_mg"]!!.stricterThanOwn)
     }
 }

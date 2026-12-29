@@ -4,6 +4,11 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.12.2`
+- **🎯 4-Tier Limit Priority (`Your limits > Daily target > Imported file > Catalog plugin`):** Custom entries in **Your limits** now always override imported `SKILL.md` files (Option A: daily weight-goal target fills `min` when you set only a higher calorie `max`; imported file calorie rules apply as written when `Calories` isn't in **Your limits**).
+
+---
+
 ## ✅ Shipped in `v1.12.1`
 - **🎯 Your Limits Sync with Home & Widget:** Personal/plugin limits for Calories, Protein, Carbs, Fat, Fiber, and Water now drive the Home gauge, macro tiles, hydration card, Baker Companion, Meal Planner, Calendar, Insights, and Home Widget (plus `% of calories` limits).
 - **🎯 Daily Weight-Goal Target as Minimum:** Setting only a calorie `max` above your daily weight-goal target automatically uses that target as `min` (gauge tick mark + `min` indicator + Baker Companion range accuracy); setting a lower `max` works cleanly without conflict.
@@ -194,7 +199,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.12.1`)
+## 🚀 Upcoming (Post-`v1.12.2`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.
 - **Downloadable Regional Offline DB Packs:** One-tap optional SQLite bundle downloads built from open datasets (OFF Italy/India, USDA, IFCT/INDB, Swiss FSVO, CIQUAL).

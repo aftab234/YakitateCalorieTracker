@@ -107,8 +107,15 @@ data class WellnessState(
             weightKg: Double?
         ): WellnessState {
             val active = skills.filter { it.id in activeIds }
-            val baseSources = listOf(LimitSource(OWN_SOURCE, isPersonal = true, limits = settings.limits)) +
-                active.map { LimitSource(it.name, isPersonal = !it.isFromList, limits = it.limits) }
+            val baseSources = listOf(LimitSource(OWN_SOURCE, isPersonal = true, limits = settings.limits, tier = LimitTier.OWN_LIMITS)) +
+                active.map {
+                    LimitSource(
+                        it.name,
+                        isPersonal = !it.isFromList,
+                        limits = it.limits,
+                        tier = if (it.isFromList) LimitTier.CATALOG_PLUGIN else LimitTier.IMPORTED_FILE
+                    )
+                }
 
             val preStack = LimitStacker.stack(baseSources, kcalTarget, weightKg)
             val preKcalLimit = preStack[NutrientKnowledge.KCAL]
@@ -135,7 +142,8 @@ data class WellnessState(
                 baseSources + LimitSource(
                     GOAL_TARGET_SOURCE,
                     isPersonal = false,
-                    limits = listOf(NutrientLimit(NutrientKnowledge.KCAL, min = kcalTarget.toDouble()))
+                    limits = listOf(NutrientLimit(NutrientKnowledge.KCAL, min = kcalTarget.toDouble())),
+                    tier = LimitTier.DAILY_TARGET
                 )
             } else {
                 baseSources
