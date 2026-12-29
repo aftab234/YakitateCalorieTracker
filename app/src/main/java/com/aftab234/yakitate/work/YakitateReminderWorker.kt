@@ -103,6 +103,15 @@ class YakitateReminderWorker(
             KIND_HYDRATION -> {
                 val hour = LocalTime.now().hour
                 if (hour !in 9..21) return Result.success()
+                val waterTrackingEnabled = WellnessSettings.load(prefs).waterTrackingEnabled
+                if (!waterTrackingEnabled) {
+                    postNotification(
+                        id = 2003,
+                        title = if (isIt) "Yakitate — Pausa Acqua" else "Yakitate — Hydration Nudge",
+                        body = if (isIt) "Ricordati di bere un bicchiere d'acqua!" else "Time for a glass of water!"
+                    )
+                    return Result.success()
+                }
                 val water = dao.getWaterForDate(today)?.totalMl ?: 0
                 if (water >= goal.waterTargetMl) return Result.success()
                 postNotification(

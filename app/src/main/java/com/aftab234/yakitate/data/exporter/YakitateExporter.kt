@@ -55,7 +55,9 @@ private data class BackupFoodLogDto(
     val loggedAtEpochMs: Long,
     val entryOrigin: String,
     val mealGroupId: String? = null,
-    val mealGroupTitle: String? = null
+    val mealGroupTitle: String? = null,
+    val unit: String = "g",
+    val servingSizeGrams: Double = 0.0
 )
 
 @Serializable
@@ -88,6 +90,7 @@ private data class BackupPantryFoodDto(
     val extraNutrientsJson: String,
     val servingSizeGrams: Double,
     val servingLabel: String,
+    val unit: String = "g",
     val source: String,
     val isVerifiedPantry: Boolean,
     val tags: String = ""
@@ -235,7 +238,9 @@ object YakitateExporter {
                     loggedAtEpochMs = it.loggedAtEpochMs,
                     entryOrigin = it.entryOrigin,
                     mealGroupId = it.mealGroupId,
-                    mealGroupTitle = it.mealGroupTitle
+                    mealGroupTitle = it.mealGroupTitle,
+                    unit = it.unit,
+                    servingSizeGrams = it.servingSizeGrams
                 )
             },
             waterLogs = waterLogs.map { BackupWaterDto(dateIso = it.dateIso, totalMl = it.totalMl) },
@@ -259,6 +264,7 @@ object YakitateExporter {
                     extraNutrientsJson = it.extraNutrientsJson,
                     servingSizeGrams = it.servingSizeGrams,
                     servingLabel = it.servingLabel,
+                    unit = it.unit,
                     source = it.source,
                     isVerifiedPantry = it.isVerifiedPantry,
                     tags = it.tags
@@ -337,7 +343,9 @@ object YakitateExporter {
                 loggedAtEpochMs = it.loggedAtEpochMs,
                 entryOrigin = it.entryOrigin,
                 mealGroupId = it.mealGroupId,
-                mealGroupTitle = it.mealGroupTitle
+                mealGroupTitle = it.mealGroupTitle,
+                unit = it.unit,
+                servingSizeGrams = it.servingSizeGrams
             )
         }
         val water = dto.waterLogs.map { WaterLogEntity(dateIso = it.dateIso, totalMl = it.totalMl) }
@@ -361,6 +369,7 @@ object YakitateExporter {
                 extraNutrientsJson = it.extraNutrientsJson,
                 servingSizeGrams = it.servingSizeGrams,
                 servingLabel = it.servingLabel,
+                unit = it.unit,
                 source = it.source,
                 isVerifiedPantry = it.isVerifiedPantry,
                 tags = it.tags

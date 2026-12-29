@@ -220,4 +220,38 @@ class CuratedAssetsTest {
             assertTrue(name, num("sodiumMg") in 0.0..40_000.0)
         }
     }
+
+    @Test
+    fun regionalReferenceFoodsAreUniqueNonOverlappingAndValid() {
+        val curatedNames = Json.parseToJsonElement(resolveAsset("curated_foods.json").readText(Charsets.UTF_8))
+            .jsonArray
+            .map { it.jsonObject["name"]!!.jsonPrimitive.content.trim().lowercase() }
+            .toSet()
+
+        val regional = Json.parseToJsonElement(resolveAsset("regional_reference_foods.json").readText(Charsets.UTF_8))
+            .jsonArray
+            .map { it.jsonObject }
+
+        assertTrue("Expected >= 100 regional reference foods, got ${regional.size}", regional.size >= 100)
+        val seen = mutableSetOf<String>()
+        regional.forEach { f ->
+            val name = f["name"]!!.jsonPrimitive.content.trim()
+            val key = name.lowercase()
+            assertTrue("Blank name in regional_reference_foods.json", name.isNotBlank())
+            assertTrue("Duplicate regional food: $name", seen.add(key))
+            assertTrue("Regional food overlaps curated_foods.json: $name", key !in curatedNames)
+
+            val unit = f["unit"]?.jsonPrimitive?.content.orEmpty()
+            assertTrue("Invalid unit '$unit' in $name", unit == "g" || unit == "ml")
+
+            val source = f["source"]?.jsonPrimitive?.content.orEmpty()
+            assertTrue("Invalid source '$source' in $name", source == "ITALY_REF" || source == "INDIA_REF")
+
+            assertTrue("Negative kcal in $name", f["kcal"]!!.jsonPrimitive.double >= 0.0)
+            assertTrue("Negative protein in $name", f["protein"]!!.jsonPrimitive.double >= 0.0)
+            assertTrue("Negative carbs in $name", f["carbs"]!!.jsonPrimitive.double >= 0.0)
+            assertTrue("Negative fat in $name", f["fat"]!!.jsonPrimitive.double >= 0.0)
+            assertTrue("Invalid servingG in $name", f["servingG"]!!.jsonPrimitive.double > 0.0)
+        }
+    }
 }

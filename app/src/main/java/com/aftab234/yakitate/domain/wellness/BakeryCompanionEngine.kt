@@ -22,6 +22,14 @@ enum class CompanionOutfit(
         accentHex = 0xFFC46D3B,
         description = "Warm oven-fresh cream apron"
     ),
+    NEW_YEAR(
+        id = "new_year",
+        label = "New Year Gala",
+        emoji = "🎆",
+        requiredLoggedDays = 0,
+        accentHex = 0xFF1E3A7A,
+        description = "Midnight-indigo & champagne-gold New Year scarf"
+    ),
     CHRISTMAS(
         id = "christmas",
         label = "Christmas Toque",
@@ -240,11 +248,12 @@ object BakeryCompanionEngine {
         streak: StreakStats,
         isItalian: Boolean = false,
         sodiumLimitMg: Double = DEFAULT_SODIUM_LIMIT_MG,
-        hideNumbers: Boolean = false
+        hideNumbers: Boolean = false,
+        waterTrackingEnabled: Boolean = true
     ): CompanionStatus {
         if (totalKcal <= 0.0) {
             val streakPart = if (streak.currentStreak > 0) " • 🔥 ${streak.currentStreak}d" else ""
-            return if (waterMl > 0) {
+            return if (waterTrackingEnabled && waterMl > 0) {
                 CompanionStatus(
                     balanceScore = 0,
                     moodTitle = if (isItalian) "Idratazione avviata!" else "Hydration Started!",
@@ -271,7 +280,7 @@ object BakeryCompanionEngine {
 
         // No score or target here: a score is a number about how much was eaten, too.
         if (hideNumbers) {
-            val thirsty = waterMl < goal.waterTargetMl * 0.4
+            val thirsty = waterTrackingEnabled && waterMl < goal.waterTargetMl * 0.4
             return CompanionStatus(
                 balanceScore = 0,
                 moodTitle = when {
@@ -299,11 +308,16 @@ object BakeryCompanionEngine {
         }
 
         val rawScore = (
-            calorieAccuracy * 35.0 +
-                proteinPct * 35.0 +
-                fiberPct * 15.0 +
-                waterPct * 15.0 -
-                sodiumPenalty
+            if (waterTrackingEnabled) {
+                calorieAccuracy * 35.0 +
+                    proteinPct * 35.0 +
+                    fiberPct * 15.0 +
+                    waterPct * 15.0
+            } else {
+                calorieAccuracy * 40.0 +
+                    proteinPct * 40.0 +
+                    fiberPct * 20.0
+            } - sodiumPenalty
             ).roundToInt().coerceIn(5, 100)
 
         val (moodTitle, message) = if (isItalian) {
@@ -315,9 +329,17 @@ object BakeryCompanionEngine {
                 }
                 kcalRatio > 1.15 -> "Porzione Abbondante" to "Calorie un po' sopra il target: uno spuntino leggero o una passeggiata aiutano."
                 proteinPct < 0.55 -> "Servono più Proteine" to "Aggiungi yogurt greco, uova, pollo, paneer o trota/legumi in Mensa (${goal.proteinTarget}g target)."
-                totalSodiumMg > sodiumLimitMg -> "Attenzione al Sodio" to "Sodio oltre ${totalSodiumMg.roundToInt()} mg oggi: bevi più acqua (${waterMl} ml finora)."
-                waterPct < 0.4 -> "Resta Idratato" to "Macro stabili! Tocca +250 ml per tenere il passo con l'acqua."
-                else -> "Lievitazione Perfetta" to "Bilancio equilibrato finora — continua a registrare pasti e acqua."
+                totalSodiumMg > sodiumLimitMg -> "Attenzione al Sodio" to if (waterTrackingEnabled) {
+                    "Sodio oltre ${totalSodiumMg.roundToInt()} mg oggi: bevi più acqua (${waterMl} ml finora)."
+                } else {
+                    "Sodio oltre ${totalSodiumMg.roundToInt()} mg oggi: scegli un pasto più leggero."
+                }
+                waterTrackingEnabled && waterPct < 0.4 -> "Resta Idratato" to "Macro stabili! Tocca +250 ml per tenere il passo con l'acqua."
+                else -> "Lievitazione Perfetta" to if (waterTrackingEnabled) {
+                    "Bilancio equilibrato finora — continua a registrare pasti e acqua."
+                } else {
+                    "Bilancio equilibrato finora — continua così!"
+                }
             }
         } else {
             when {
@@ -328,9 +350,17 @@ object BakeryCompanionEngine {
                 }
                 kcalRatio > 1.15 -> "Hearty Portion" to "Calories ran a bit above target—a lighter snack or evening walk helps balance."
                 proteinPct < 0.55 -> "Protein Boost Helpful" to "Add Greek yogurt, eggs, chicken, paneer, or Mensa trota/legumi to hit ${goal.proteinTarget}g."
-                totalSodiumMg > sodiumLimitMg -> "Watch Sodium" to "Sodium passed ${totalSodiumMg.roundToInt()} mg today—pair meals with extra water (${waterMl} ml so far)."
-                waterPct < 0.4 -> "Stay Hydrated" to "Macros look steady! Tap +250 ml water to keep hydration on pace."
-                else -> "Rising Smoothly" to "Balanced intake so far—keep logging meals & water to finish strong."
+                totalSodiumMg > sodiumLimitMg -> "Watch Sodium" to if (waterTrackingEnabled) {
+                    "Sodium passed ${totalSodiumMg.roundToInt()} mg today—pair meals with extra water (${waterMl} ml so far)."
+                } else {
+                    "Sodium passed ${totalSodiumMg.roundToInt()} mg today—aim for a lighter next meal."
+                }
+                waterTrackingEnabled && waterPct < 0.4 -> "Stay Hydrated" to "Macros look steady! Tap +250 ml water to keep hydration on pace."
+                else -> "Rising Smoothly" to if (waterTrackingEnabled) {
+                    "Balanced intake so far—keep logging meals & water to finish strong."
+                } else {
+                    "Balanced intake so far—keep up the steady logging!"
+                }
             }
         }
 

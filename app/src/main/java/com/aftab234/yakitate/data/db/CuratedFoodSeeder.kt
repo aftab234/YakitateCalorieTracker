@@ -1,6 +1,7 @@
 package com.aftab234.yakitate.data.db
 
 import android.content.Context
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +23,9 @@ private data class CuratedFoodDto(
     val satFat: Double? = null,
     val sodiumMg: Double? = null,
     val servingG: Double = 100.0,
-    val servingLabel: String = "100 g"
+    val servingLabel: String = "100 g",
+    val unit: String? = null,
+    val source: String? = null
 )
 
 @Serializable
@@ -104,14 +107,25 @@ class CuratedFoodSeeder(
             newName = "Bologna Bar Breakfast (Cappuccino & Cornetto / Brioche)"
         )
 
+        val assetList = context.assets.list("")?.toSet().orEmpty()
         val raw = context.assets.open("curated_foods.json").bufferedReader().use { it.readText() }
-        val items = json.decodeFromString<List<CuratedFoodDto>>(raw)
+        val curatedItems = json.decodeFromString<List<CuratedFoodDto>>(raw)
+        val regionalItems = if (assetList.contains("regional_reference_foods.json")) {
+            val regRaw = context.assets.open("regional_reference_foods.json").bufferedReader().use { it.readText() }
+            json.decodeFromString<List<CuratedFoodDto>>(regRaw)
+        } else {
+            emptyList()
+        }
+        val items = curatedItems + regionalItems
         val existingNames = dao.getCuratedFoodNames().toHashSet()
         val renamedAway = prefs.getStringSet(PREF_RENAMED_FOODS, emptySet()).orEmpty()
         val now = System.currentTimeMillis()
         val missing = items
             .filter { it.name !in existingNames && it.name !in renamedAway }
+            .distinctBy { it.name.lowercase() }
             .map { dto ->
+                val resolvedUnit = dto.unit?.let { MeasurementUnit.normalize(it) }
+                    ?: MeasurementUnit.inferFromLabelOrName(dto.servingLabel, dto.name)
                 FoodItemEntity(
                     barcode = null,
                     name = dto.name,
@@ -128,7 +142,8 @@ class CuratedFoodSeeder(
                     extraNutrientsJson = dto.knownZerosJson(),
                     servingSizeGrams = dto.servingG,
                     servingLabel = dto.servingLabel,
-                    source = "CURATED",
+                    unit = resolvedUnit,
+                    source = dto.source?.takeIf { it.isNotBlank() } ?: "CURATED",
                     isVerifiedPantry = false,
                     updatedAtEpochMs = now
                 )
@@ -136,7 +151,7 @@ class CuratedFoodSeeder(
         if (missing.isNotEmpty()) {
             dao.insertFoodsIgnore(missing)
         }
-        fillBuiltInNutrients(items)
+        fillBuiltInNutrients(curatedItems)
     }
 
     /** v1.11.0 added sugars, saturated fat and sodium to the built-in foods: fill them in once where they're still empty. */

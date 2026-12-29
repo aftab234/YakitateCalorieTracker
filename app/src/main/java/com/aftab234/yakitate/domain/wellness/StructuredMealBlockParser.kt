@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.domain.wellness
 
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -14,7 +15,9 @@ data class ParsedDishLine(
     val sodiumMg: Double,
     /** Null when the reply didn't say. */
     val sugars: Double? = null,
-    val saturatedFat: Double? = null
+    val saturatedFat: Double? = null,
+    val unit: String = MeasurementUnit.GRAMS,
+    val caffeineMg: Double? = null
 )
 
 data class ParsedTotalLine(
@@ -57,6 +60,7 @@ object StructuredMealBlockParser {
     private val FAT_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*g?\s*(?:fat|fats|grassi|lipidi|f\b)|(?:\bf|fat|grassi)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*g?\b)""", RegexOption.IGNORE_CASE)
     private val FIBER_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*g?\s*(?:fiber|fibre|fibra|fib)|(?:fiber|fibre|fibra|fib)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*g?\b)""", RegexOption.IGNORE_CASE)
     private val SODIUM_MG_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*mg\s*(?:sodium|sodio|na\b)|(?:sodium|sodio)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mg\b)""", RegexOption.IGNORE_CASE)
+    private val CAFFEINE_MG_REGEX = Regex("""(?:(\d+(?:[.,]\d+)?)\s*mg\s*(?:caffeine|caffeina)\b|(?:caffeine|caffeina)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mg\b)""", RegexOption.IGNORE_CASE)
 
     private val KCAL_RANGE_REGEX = Regex("""\d\s*(?:-|–|—|to|a)\s*\d+(?:[.,]\d+)?\s*(?:kcal|cal|calorie|calories)\b""", RegexOption.IGNORE_CASE)
     private val THOUSANDS_REGEX = Regex("""[1-9]\d{0,2}[.,]\d{3}""")
@@ -97,6 +101,7 @@ object StructuredMealBlockParser {
             val sugars = extractNumber(SUGARS_REGEX, rhs)
             val fiber = extractNumber(FIBER_REGEX, rhs)
             val sodiumMg = extractWholeNumber(SODIUM_MG_REGEX, rhs) ?: 0.0
+            val caffeineMg = extractWholeNumber(CAFFEINE_MG_REGEX, rhs)?.coerceAtLeast(0.0)
 
             val normalizedLhs = lhs.replace("*", "").trim()
             if (TOTAL_PREFIX_REGEX.containsMatchIn(normalizedLhs)) {
@@ -104,7 +109,7 @@ object StructuredMealBlockParser {
                 return@forEachIndexed
             }
 
-            val (dishName, grams) = extractDishNameAndWeight(normalizedLhs)
+            val (dishName, grams, unit) = extractDishNameAndWeight(normalizedLhs)
             if (dishName.isBlank()) return@forEachIndexed
 
             candidates += Candidate(
@@ -118,7 +123,9 @@ object StructuredMealBlockParser {
                     fiber = (fiber ?: 0.0).coerceAtLeast(0.0),
                     sodiumMg = sodiumMg.coerceAtLeast(0.0),
                     sugars = sugars?.coerceAtLeast(0.0),
-                    saturatedFat = saturatedFat?.coerceAtLeast(0.0)
+                    saturatedFat = saturatedFat?.coerceAtLeast(0.0),
+                    unit = unit,
+                    caffeineMg = caffeineMg
                 ),
                 index = index,
                 inFence = inFence,
@@ -232,12 +239,20 @@ object StructuredMealBlockParser {
         return s.trim()
     }
 
-    private fun extractDishNameAndWeight(lhs: String): Pair<String, Double> {
-        val m = TRAILING_WEIGHT_REGEX.find(lhs) ?: return lhs.trim() to 100.0
+    private fun extractDishNameAndWeight(lhs: String): Triple<String, Double, String> {
+        val m = TRAILING_WEIGHT_REGEX.find(lhs)
+            ?: return Triple(lhs.trim(), 100.0, MeasurementUnit.inferFromLabelOrName(name = lhs))
         val name = m.groupValues[1].trim().trimEnd('-', '•', ',')
         val numStr = m.groupValues[2].ifBlank { m.groupValues[4] }
+        val unitStr = m.groupValues[3].ifBlank { m.groupValues[5] }
         val grams = numStr.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(1.0) ?: 100.0
-        return name.ifBlank { lhs.trim() } to grams
+        val resolvedName = name.ifBlank { lhs.trim() }
+        val unit = if (unitStr.equals("ml", ignoreCase = true)) {
+            MeasurementUnit.ML
+        } else {
+            MeasurementUnit.inferFromLabelOrName(name = resolvedName)
+        }
+        return Triple(resolvedName, grams, unit)
     }
 
     private fun extractNumber(regex: Regex, text: String): Double? =

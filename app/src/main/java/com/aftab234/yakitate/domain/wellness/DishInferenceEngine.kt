@@ -18,6 +18,9 @@ data class DishGuess(
     val fatPer100g: Double,
     val fiberPer100g: Double = 0.0,
     val sodiumMgPer100g: Double = 0.0,
+    val sugarsPer100g: Double = 0.0,
+    val saturatedFatPer100g: Double = 0.0,
+    val unit: String = "g",
     val isAiGuess: Boolean = false
 )
 

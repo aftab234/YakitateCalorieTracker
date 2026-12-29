@@ -28,6 +28,12 @@ object FoodLogBuilder {
         val extraJson = NutrientCatalog.encodeNutrientMap(
             NutrientCatalog.scaleNutrientMap(NutrientCatalog.decodeNutrientMap(food.extraNutrientsJson), ratio)
         )
+        val resolvedUnit = if (food.unit.equals(MeasurementUnit.ML, ignoreCase = true)) {
+            MeasurementUnit.ML
+        } else {
+            MeasurementUnit.inferFromLabelOrName(food.servingLabel, food.name, mealSlot, origin)
+        }
+        val baseServing = food.servingSizeGrams.takeIf { it > 0.0 } ?: 100.0
         return FoodLogEntity(
             dateIso = dateIso,
             mealSlot = mealSlot,
@@ -45,7 +51,9 @@ object FoodLogBuilder {
             sodiumMg = sodiumMgPer100g * ratio,
             extraNutrientsJson = extraJson,
             loggedAtEpochMs = loggedAtEpochMs,
-            entryOrigin = origin
+            entryOrigin = origin,
+            unit = resolvedUnit,
+            servingSizeGrams = baseServing
         )
     }
 
@@ -57,6 +65,8 @@ object FoodLogBuilder {
         fromFood(food, grams, log.dateIso, log.mealSlot, log.entryOrigin, log.loggedAtEpochMs).copy(
             id = log.id,
             mealGroupId = log.mealGroupId,
-            mealGroupTitle = log.mealGroupTitle
+            mealGroupTitle = log.mealGroupTitle,
+            unit = if (food.unit.equals(MeasurementUnit.ML, ignoreCase = true)) MeasurementUnit.ML else log.unit,
+            servingSizeGrams = food.servingSizeGrams.takeIf { it > 0.0 } ?: log.servingSizeGrams
         )
 }

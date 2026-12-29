@@ -56,14 +56,24 @@ import com.aftab234.yakitate.ui.pantry.PantryRecipesScreen
 import com.aftab234.yakitate.ui.scanner.ScannerScreen
 import com.aftab234.yakitate.ui.settings.PluginsUi
 import com.aftab234.yakitate.ui.settings.SettingsScreen
+import com.aftab234.yakitate.ui.theme.AppThemeStyle
+import com.aftab234.yakitate.ui.theme.LocalAppThemeStyle
 import com.aftab234.yakitate.ui.widget.YakitateWidgetProvider
 import java.util.Locale
 
-enum class TopRoute(val route: String, @DrawableRes val iconRes: Int) {
-    DIARY("diary", R.drawable.icon_nav_diary),
-    SCAN("scan", R.drawable.icon_nav_scan),
-    PANTRY("pantry", R.drawable.icon_nav_pantry),
-    SETTINGS("settings", R.drawable.icon_nav_settings);
+enum class TopRoute(
+    val route: String,
+    @DrawableRes val iconRes: Int,
+    @DrawableRes val newYearIconRes: Int
+) {
+    DIARY("diary", R.drawable.icon_nav_diary, R.drawable.icon_nav_diary_new_year),
+    SCAN("scan", R.drawable.icon_nav_scan, R.drawable.icon_nav_scan_new_year),
+    PANTRY("pantry", R.drawable.icon_nav_pantry, R.drawable.icon_nav_pantry_new_year),
+    SETTINGS("settings", R.drawable.icon_nav_settings, R.drawable.icon_nav_settings_new_year);
+
+    @DrawableRes
+    fun iconFor(themeStyle: AppThemeStyle): Int =
+        if (themeStyle == AppThemeStyle.NEW_YEAR) newYearIconRes else iconRes
 
     fun localizedLabel(s: YakitateStrings): String = when (this) {
         DIARY -> s.navDiary
@@ -146,6 +156,7 @@ fun YakitateNavHost(
 
     val diaryDate by viewModel.selectedDate.collectAsState()
     val wellness by viewModel.wellness.collectAsState()
+    val themeStyle = LocalAppThemeStyle.current
     val wellnessActions = remember(viewModel) {
         WellnessActions(update = viewModel::updateWellness, setFoodTags = viewModel::setFoodTags)
     }
@@ -174,7 +185,7 @@ fun YakitateNavHost(
                                 onClick = { navigateTop(tab) },
                                 icon = {
                                     AnimeStickerIcon(
-                                        resId = tab.iconRes,
+                                        resId = tab.iconFor(themeStyle),
                                         contentDescription = tabLabel,
                                         size = 30.dp,
                                         selected = selected
@@ -410,6 +421,9 @@ fun YakitateNavHost(
                     val mealSlot by viewModel.selectedMealSlot.collectAsState()
                     val mensaFoods by viewModel.mensaFoods.collectAsState()
                     val providers by viewModel.visionProviders.collectAsState()
+                    val onlineSearchResults by viewModel.onlineSearchResults.collectAsState()
+                    val onlineSearchBusy by viewModel.onlineSearchBusy.collectAsState()
+                    val onlineSearchError by viewModel.onlineSearchError.collectAsState()
 
                     PantryRecipesScreen(
                         searchQuery = query,
@@ -419,6 +433,12 @@ fun YakitateNavHost(
                         mensaFoods = mensaFoods,
                         defaultMealSlot = mealSlot,
                         hasReadyVisionProvider = providers.any { it.isReady() },
+                        onlineSearchResults = onlineSearchResults,
+                        onlineSearchBusy = onlineSearchBusy,
+                        onlineSearchError = onlineSearchError,
+                        onSearchOnlineFoods = viewModel::searchOnlineFoods,
+                        onClearOnlineSearch = viewModel::clearOnlineSearch,
+                        onCacheOnlineFood = viewModel::cacheOnlineFood,
                         onSearchQueryChange = viewModel::setSearchQuery,
                         onVerifiedOnlyChange = viewModel::setVerifiedOnly,
                         onLogFood = viewModel::logFood,
@@ -469,6 +489,7 @@ fun YakitateNavHost(
                     val hcSyncBusy by viewModel.hcSyncBusy.collectAsState()
                     val hcWriteEnabled by viewModel.hcWriteEnabled.collectAsState()
                     val eatBackExerciseKcal by viewModel.eatBackExerciseKcal.collectAsState()
+                    val usdaApiKey by viewModel.usdaApiKey.collectAsState()
 
                     SettingsScreen(
                         dailyGoal = goal,
@@ -517,6 +538,8 @@ fun YakitateNavHost(
                         ),
                         externalAiUrl = externalAiUrl,
                         onSaveExternalAiUrl = viewModel::saveExternalAiUrl,
+                        usdaApiKey = usdaApiKey,
+                        onSaveUsdaApiKey = viewModel::saveUsdaApiKey,
                         onSelectLanguage = viewModel::setAppLanguage,
                         onSelectTimeFormat = viewModel::setTimeFormat,
                         onUpdateReminderSettings = viewModel::updateReminderSettings,
@@ -616,8 +639,8 @@ fun YakitateNavHost(
                 initialText = sharedBlock,
                 defaultMealSlot = currentSlot,
                 onDismiss = { pendingSharedMealBlock = null },
-                onConfirmLog = { dishes, slot, asMensa, at ->
-                    viewModel.logStructuredMealDishes(dishes, slot, asMensa, at = at)
+                onConfirmLog = { dishes, slot, asMensa, at, groupTitle ->
+                    viewModel.logStructuredMealDishes(dishes, slot, asMensa, at = at, groupTitle = groupTitle)
                     pendingSharedMealBlock = null
                 }
             )

@@ -160,4 +160,24 @@ class BakeryCompanionEngineTest {
             }
         }
     }
+
+    @Test
+    fun newYearOutfitUnlockedAndWaterTrackingCanBeDisabled() {
+        assertTrue(CompanionOutfit.NEW_YEAR.isUnlocked(0))
+        val goal = DailyGoalEntity(kcalTarget = 2000, proteinTarget = 140, fiberTarget = 28, waterTargetMl = 2500)
+        val streak = StreakStats(currentStreak = 3, bestStreak = 3, totalLoggedDays = 3)
+        val status = BakeryCompanionEngine.evaluateDailyCompanion(
+            totalKcal = 1950.0,
+            totalProtein = 145.0,
+            totalFiber = 28.0,
+            totalSodiumMg = 1600.0,
+            waterMl = 0,
+            goal = goal,
+            streak = streak,
+            waterTrackingEnabled = false
+        )
+        // With water tracking disabled, 0 ml water must not drag score down or prompt hydration
+        assertTrue("Expected high score without water penalty, got ${status.balanceScore}", status.balanceScore >= 90)
+        assertFalse(status.moodTitle.contains("Hydrat", ignoreCase = true))
+    }
 }

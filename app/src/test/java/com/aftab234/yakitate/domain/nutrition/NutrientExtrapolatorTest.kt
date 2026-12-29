@@ -74,4 +74,32 @@ class NutrientExtrapolatorTest {
         assertEquals(6.0, applied.fiber, 0.01)
         assertTrue(applied.sodiumMg > 0.0)
     }
+
+    @Test
+    fun detectsAndProposesMissingSugarsAndSaturatedFatRespectingKnownZeros() {
+        val current = MajorNutrientsPer100g(
+            kcal = 480.0,
+            protein = 7.0,
+            carbs = 62.0,
+            fat = 22.0,
+            fiber = 3.0,
+            sugars = 0.0,
+            saturatedFat = 0.0,
+            sodiumMg = 320.0
+        )
+        val missing = NutrientExtrapolator.detectMissingMajorKeys("Chocolate Biscuit", current)
+        assertTrue(MajorNutrientKey.SUGARS in missing)
+        assertTrue(MajorNutrientKey.SATURATED_FAT in missing)
+
+        val missingWithKnownZero = NutrientExtrapolator.detectMissingMajorKeys(
+            "Sugar-Free Biscuit",
+            current.copy(knownZeroKeys = setOf(MajorNutrientKey.SUGARS, MajorNutrientKey.SATURATED_FAT))
+        )
+        assertFalse(MajorNutrientKey.SUGARS in missingWithKnownZero)
+        assertFalse(MajorNutrientKey.SATURATED_FAT in missingWithKnownZero)
+
+        val proposal = NutrientExtrapolator.proposeOffline("Chocolate Biscuit", current)
+        assertTrue(proposal.fields.any { it.key == MajorNutrientKey.SUGARS && it.proposedValue > 0.0 })
+        assertTrue(proposal.fields.any { it.key == MajorNutrientKey.SATURATED_FAT && it.proposedValue > 0.0 })
+    }
 }

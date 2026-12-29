@@ -86,4 +86,19 @@ class WellnessSettingsTest {
         assertNull(opened.wellness)
         assertTrue(opened.plugins.isEmpty())
     }
+
+    @Test
+    fun waterTrackingAndAppThemeSurviveRoundTripAndMerge() {
+        val custom = WellnessSettings(waterTrackingEnabled = false, appTheme = "classic")
+        val decoded = WellnessSettings.decode(custom.encode())
+        assertFalse(decoded.waterTrackingEnabled)
+        assertEquals("classic", decoded.appTheme)
+
+        val merged = WellnessSettings(waterTrackingEnabled = true, appTheme = "").mergedWith(custom)
+        assertFalse(merged.waterTrackingEnabled)
+        assertEquals("classic", merged.appTheme)
+
+        assertTrue(WellnessSettings().waterTrackingEnabled)
+        assertEquals("new_year", WellnessSettings().appTheme)
+    }
 }

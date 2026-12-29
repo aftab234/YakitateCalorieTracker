@@ -29,6 +29,7 @@ data class FoodItemEntity(
     val extraNutrientsJson: String = "{}",
     val servingSizeGrams: Double = 100.0,
     val servingLabel: String = "100 g",
+    val unit: String = "g",
     val source: String = "MANUAL", // CURATED, OFF_LIVE, OFF_BUNDLE, LABEL_OCR, MANUAL
     val isVerifiedPantry: Boolean = false,
     /** What it contains, as [com.aftab234.yakitate.domain.nutrition.FoodFlags] ids; blank = not known. */

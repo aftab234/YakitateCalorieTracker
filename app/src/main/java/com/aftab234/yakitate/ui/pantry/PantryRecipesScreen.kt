@@ -37,6 +37,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -63,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.FoodItemEntity
 import com.aftab234.yakitate.data.db.MealSlot
@@ -70,9 +72,11 @@ import com.aftab234.yakitate.data.db.RecipeEntity
 import com.aftab234.yakitate.data.db.RecipeIngredientEntity
 import com.aftab234.yakitate.data.db.RecipeWithIngredients
 import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
+import com.aftab234.yakitate.data.repository.OnlineFoodSource
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.wellness.MensaTrayGuess
 import com.aftab234.yakitate.ui.components.AnimeHeroHeader
 import com.aftab234.yakitate.ui.components.MacroChipRow
@@ -83,6 +87,8 @@ import com.aftab234.yakitate.ui.components.LocalWellness
 import com.aftab234.yakitate.ui.components.hideable
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
+import com.aftab234.yakitate.ui.theme.AppThemeStyle
+import com.aftab234.yakitate.ui.theme.LocalAppThemeStyle
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -226,6 +232,12 @@ fun PantryRecipesScreen(
     mensaFoods: List<FoodItemEntity>,
     defaultMealSlot: MealSlot,
     hasReadyVisionProvider: Boolean = false,
+    onlineSearchResults: List<FoodItemEntity> = emptyList(),
+    onlineSearchBusy: Boolean = false,
+    onlineSearchError: String? = null,
+    onSearchOnlineFoods: (String, OnlineFoodSource) -> Unit = { _, _ -> },
+    onClearOnlineSearch: () -> Unit = {},
+    onCacheOnlineFood: suspend (FoodItemEntity) -> FoodItemEntity = { it },
     onSearchQueryChange: (String) -> Unit,
     onVerifiedOnlyChange: (Boolean) -> Unit,
     onLogFood: (FoodItemEntity, Double, MealSlot, String, LogMoment) -> Unit,
@@ -248,6 +260,9 @@ fun PantryRecipesScreen(
 ) {
     val s = LocalAppStrings.current
     val hideNumbers = LocalWellness.current.hideNumbers
+    val themeStyle = LocalAppThemeStyle.current
+    val scope = rememberCoroutineScope()
+    var selectedOnlineSource by remember { mutableStateOf(OnlineFoodSource.OFF_ITALY) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var foodCuisineFilter by remember { mutableStateOf(FoodCuisineFilter.ALL) }
     var canteenCourseFilter by remember { mutableStateOf(CanteenCourseFilter.ALL) }
@@ -363,7 +378,11 @@ fun PantryRecipesScreen(
         ) {
             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 AnimeHeroHeader(
-                    bannerRes = R.drawable.pantry_recipes_banner,
+                    bannerRes = if (themeStyle == AppThemeStyle.NEW_YEAR) {
+                        R.drawable.pantry_recipes_banner_new_year
+                    } else {
+                        R.drawable.pantry_recipes_banner
+                    },
                     title = s.pantryTitle,
                     subtitle = s.pantrySubtitle,
                     height = 114.dp
@@ -406,12 +425,135 @@ fun PantryRecipesScreen(
                 ) {
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = onSearchQueryChange,
+                        onValueChange = { next ->
+                            onSearchQueryChange(next)
+                            if (next.trim().length < 2 && (onlineSearchResults.isNotEmpty() || onlineSearchError != null)) {
+                                onClearOnlineSearch()
+                            }
+                        },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         label = { Text(s.searchPantryHint) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    if (searchQuery.trim().length >= 2) {
+                        Card(
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        if (s.isItalian) "Cerca Online" else "Search Online",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        if (onlineSearchResults.isNotEmpty() || onlineSearchError != null) {
+                                            TextButton(onClick = onClearOnlineSearch) {
+                                                Text(if (s.isItalian) "Pulisci" else "Clear")
+                                            }
+                                        }
+                                        Button(
+                                            enabled = !onlineSearchBusy,
+                                            onClick = { onSearchOnlineFoods(searchQuery, selectedOnlineSource) },
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                        ) {
+                                            if (onlineSearchBusy) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(16.dp),
+                                                    strokeWidth = 2.dp
+                                                )
+                                            } else {
+                                                Text(if (s.isItalian) "Cerca" else "Search")
+                                            }
+                                        }
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    OnlineFoodSource.entries.forEach { src ->
+                                        FilterChip(
+                                            selected = selectedOnlineSource == src,
+                                            onClick = { selectedOnlineSource = src },
+                                            label = { Text(if (s.isItalian) src.labelIt else src.labelEn) }
+                                        )
+                                    }
+                                }
+                                onlineSearchError?.let { err ->
+                                    Text(
+                                        err,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                                if (onlineSearchResults.isNotEmpty()) {
+                                    onlineSearchResults.take(8).forEach { onlineFood ->
+                                        Card(
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    scope.launch {
+                                                        val cached = onCacheOnlineFood(onlineFood)
+                                                        selectedFoodForLog = cached
+                                                    }
+                                                }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(onlineFood.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                                    val meta = buildList {
+                                                        if (onlineFood.brand.isNotBlank()) add(onlineFood.brand)
+                                                        if (!hideNumbers) add("${onlineFood.kcalPer100g.roundToInt()} kcal / 100${onlineFood.unit}")
+                                                    }
+                                                    if (meta.isNotEmpty()) {
+                                                        Text(
+                                                            meta.joinToString(" • "),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                                Surface(
+                                                    shape = RoundedCornerShape(999.dp),
+                                                    color = MaterialTheme.colorScheme.primaryContainer
+                                                ) {
+                                                    Text(
+                                                        onlineFood.source,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     Row(
                         modifier = Modifier
@@ -525,7 +667,7 @@ fun PantryRecipesScreen(
                                         }
                                         val labelParts = buildList {
                                             if (food.brand.isNotBlank()) add(food.brand)
-                                            if (!hideNumbers) add("${food.kcalPer100g.roundToInt()} kcal / 100g")
+                                            if (!hideNumbers) add("${food.kcalPer100g.roundToInt()} kcal / 100${food.unit}")
                                         }
                                         if (labelParts.isNotEmpty()) Text(
                                             labelParts.joinToString(" • "),
@@ -833,6 +975,8 @@ private fun CreateFoodDialog(
     var f by remember { mutableStateOf("0") }
     var basisG by remember { mutableStateOf("100") }
     var servingG by remember { mutableStateOf("100") }
+    var unitChoice by remember { mutableStateOf(MeasurementUnit.GRAMS) }
+    val unitSuffix = unitChoice
 
     val basisVal = basisG.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 } ?: 100.0
     val pvPreview = p.replace(',', '.').toDoubleOrNull() ?: 0.0
@@ -848,11 +992,30 @@ private fun CreateFoodDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(if (s.isItalian) "Nome" else "Name") }, singleLine = true)
                 OutlinedTextField(value = brand, onValueChange = { brand = it }, label = { Text(if (s.isItalian) "Marca (opzionale)" else "Brand (optional)") }, singleLine = true)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (s.isItalian) "Unità:" else "Unit:",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    FilterChip(
+                        selected = unitChoice == MeasurementUnit.GRAMS,
+                        onClick = { unitChoice = MeasurementUnit.GRAMS },
+                        label = { Text("g") }
+                    )
+                    FilterChip(
+                        selected = unitChoice == MeasurementUnit.ML,
+                        onClick = { unitChoice = MeasurementUnit.ML },
+                        label = { Text("ml") }
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = basisG,
                         onValueChange = { basisG = it },
-                        label = { Text(if (s.isItalian) "Valori per (g/ml)" else "Values per (g/ml)") },
+                        label = { Text(if (s.isItalian) "Valori per ($unitSuffix)" else "Values per ($unitSuffix)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -860,7 +1023,7 @@ private fun CreateFoodDialog(
                     OutlinedTextField(
                         value = servingG,
                         onValueChange = { servingG = it },
-                        label = { Text(if (s.isItalian) "Porzione (g)" else "Serving (g)") },
+                        label = { Text(if (s.isItalian) "Porzione ($unitSuffix)" else "Serving ($unitSuffix)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -871,8 +1034,8 @@ private fun CreateFoodDialog(
                     onValueChange = { kcal = it },
                     label = {
                         Text(
-                            if (kotlin.math.abs(basisVal - 100.0) <= 0.01) "kcal / 100g"
-                            else "kcal / ${basisG.trim().ifBlank { "100" }} g/ml"
+                            if (kotlin.math.abs(basisVal - 100.0) <= 0.01) "kcal / 100$unitSuffix"
+                            else "kcal / ${basisG.trim().ifBlank { "100" }} $unitSuffix"
                         )
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -908,9 +1071,9 @@ private fun CreateFoodDialog(
                 if (kotlin.math.abs(basisVal - 100.0) > 0.01) {
                     Text(
                         if (s.isItalian) {
-                            "→ Per 100g: ${(kvPreview * scalePreview).roundToInt()} kcal • P ${(pvPreview * scalePreview).roundToInt()}g • C ${(cvPreview * scalePreview).roundToInt()}g • G ${(fvPreview * scalePreview).roundToInt()}g"
+                            "→ Per 100$unitSuffix: ${(kvPreview * scalePreview).roundToInt()} kcal • P ${(pvPreview * scalePreview).roundToInt()}g • C ${(cvPreview * scalePreview).roundToInt()}g • G ${(fvPreview * scalePreview).roundToInt()}g"
                         } else {
-                            "→ Per 100g: ${(kvPreview * scalePreview).roundToInt()} kcal • P ${(pvPreview * scalePreview).roundToInt()}g • C ${(cvPreview * scalePreview).roundToInt()}g • F ${(fvPreview * scalePreview).roundToInt()}g"
+                            "→ Per 100$unitSuffix: ${(kvPreview * scalePreview).roundToInt()} kcal • P ${(pvPreview * scalePreview).roundToInt()}g • C ${(cvPreview * scalePreview).roundToInt()}g • F ${(fvPreview * scalePreview).roundToInt()}g"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
@@ -937,7 +1100,8 @@ private fun CreateFoodDialog(
                             carbsPer100g = cv * factor,
                             fatPer100g = fv * factor,
                             servingSizeGrams = sg,
-                            servingLabel = "${sg.roundToInt()} g",
+                            servingLabel = "${sg.roundToInt()} $unitSuffix",
+                            unit = unitSuffix,
                             source = "MANUAL",
                             isVerifiedPantry = true
                         )

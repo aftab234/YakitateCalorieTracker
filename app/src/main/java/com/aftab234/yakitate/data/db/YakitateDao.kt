@@ -97,7 +97,7 @@ interface YakitateDao {
     @Query("UPDATE food_items SET tags = :tags WHERE name = :name AND tags = ''")
     suspend fun fillMissingFoodTags(name: String, tags: String)
 
-    @Query("SELECT name FROM food_items WHERE source = 'CURATED'")
+    @Query("SELECT name FROM food_items WHERE source IN ('CURATED', 'ITALY_REF', 'INDIA_REF')")
     suspend fun getCuratedFoodNames(): List<String>
 
     @Query("SELECT name FROM food_items")

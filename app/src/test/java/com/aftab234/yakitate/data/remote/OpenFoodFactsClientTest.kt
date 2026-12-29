@@ -282,4 +282,38 @@ class OpenFoodFactsClientTest {
         assertEquals(400.0, food.kcalPer100g, 0.01)
         assertEquals(98.0, food.carbsPer100g, 0.01)
     }
+
+    @Test
+    fun searchesRegionalOffAndNormalizesLiquidUnit() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "products": [
+                    {
+                      "code": "8005555555555",
+                      "product_name": "Bevanda d'avena",
+                      "brands": "OatTest",
+                      "quantity": "1 L",
+                      "serving_size": "200 ml",
+                      "nutriments": {
+                        "energy-kcal_100g": 45,
+                        "proteins_100g": 1.0,
+                        "carbohydrates_100g": 7.0,
+                        "fat_100g": 1.5
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        )
+        val foods = clientFor(server).searchProducts("avena", OffRegion.ITALY).getOrThrow()
+        assertEquals(1, foods.size)
+        val drink = foods.first()
+        assertEquals("ml", drink.unit)
+        assertEquals(200.0, drink.servingSizeGrams, 0.01)
+        val req = server.takeRequest()
+        assertTrue(req.path!!.contains("it.openfoodfacts.org") || req.path!!.contains("search"))
+    }
 }

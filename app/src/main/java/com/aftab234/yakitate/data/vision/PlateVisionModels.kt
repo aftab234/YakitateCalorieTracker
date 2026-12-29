@@ -115,11 +115,23 @@ data class PlateEstimateItem(
     val sodiumMgPer100g: Double = 0.0,
     val sugarsPer100g: Double = 0.0,
     val saturatedFatPer100g: Double = 0.0,
+    val caffeineMgPer100g: Double = 0.0,
+    val unit: String = "g",
     /** Sugars / saturated fat / sodium the AI explicitly gave as 0, rather than leaving out. */
-    val knownZeroKeys: Set<String> = emptySet()
+    val knownZeroKeys: Set<String> = emptySet(),
+    val sugarsKnown: Boolean = false,
+    val saturatedFatKnown: Boolean = false,
+    val sodiumKnown: Boolean = false
 ) {
     val knownZerosJson: String
-        get() = NutrientCatalog.encodeNutrientMap(NutrientKnowledge.withKnownZeros(emptyMap(), knownZeroKeys))
+        get() {
+            val base = NutrientKnowledge.withKnownZeros(emptyMap(), knownZeroKeys)
+            return if (totalCaffeineMg > 0.0) {
+                NutrientCatalog.encodeNutrientMap(base + ("caffeine_mg" to totalCaffeineMg))
+            } else {
+                NutrientCatalog.encodeNutrientMap(base)
+            }
+        }
 
     val totalKcal: Double get() = kcalPer100g * estimatedGrams / 100.0
     val totalProtein: Double get() = proteinPer100g * estimatedGrams / 100.0
@@ -129,6 +141,7 @@ data class PlateEstimateItem(
     val totalSodiumMg: Double get() = sodiumMgPer100g * estimatedGrams / 100.0
     val totalSugars: Double get() = sugarsPer100g * estimatedGrams / 100.0
     val totalSaturatedFat: Double get() = saturatedFatPer100g * estimatedGrams / 100.0
+    val totalCaffeineMg: Double get() = caffeineMgPer100g * estimatedGrams / 100.0
 }
 
 data class PlateVisionResult(

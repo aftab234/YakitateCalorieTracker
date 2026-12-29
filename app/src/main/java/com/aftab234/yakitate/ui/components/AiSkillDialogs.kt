@@ -79,6 +79,7 @@ import com.aftab234.yakitate.data.vision.MultiProviderPlateVisionClient
 import com.aftab234.yakitate.data.vision.SkillAssistantReply
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
+import com.aftab234.yakitate.domain.wellness.CaffeineEstimator
 import com.aftab234.yakitate.domain.wellness.SkillStack
 import com.aftab234.yakitate.domain.wellness.ParsedDishLine
 import com.aftab234.yakitate.domain.wellness.StructuredMealBlockParser
@@ -96,7 +97,7 @@ fun ImportAiMealBlockDialog(
     defaultMealSlot: MealSlot,
     defaultAsMensaTray: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirmLog: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment) -> Unit
+    onConfirmLog: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment, String?) -> Unit
 ) {
     val s = LocalAppStrings.current
     @Suppress("DEPRECATION")
@@ -106,9 +107,28 @@ fun ImportAiMealBlockDialog(
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     val logWhen = rememberLogWhenState(mealSlot)
     var asMensaTray by remember { mutableStateOf(defaultAsMensaTray) }
+    var groupAsOneMeal by remember { mutableStateOf(true) }
+    var groupTitle by remember(initialText) { mutableStateOf("") }
+    var includeAutoCaffeine by remember(initialText) { mutableStateOf(true) }
 
     val parsed = remember(rawText, s.isItalian) {
         StructuredMealBlockParser.parse(rawText, isItalian = s.isItalian)
+    }
+    val enrichedDishes = remember(parsed.items, includeAutoCaffeine) {
+        if (!includeAutoCaffeine) {
+            parsed.items
+        } else {
+            parsed.items.map { d ->
+                if (d.caffeineMg != null && d.caffeineMg > 0.0) d
+                else {
+                    val est = CaffeineEstimator.estimate(d.name, d.grams, d.unit)?.caffeineMg
+                    if (est != null && est > 0.0) d.copy(caffeineMg = est) else d
+                }
+            }
+        }
+    }
+    val totalAutoCaffeine = remember(parsed.items) {
+        parsed.items.sumOf { d -> d.caffeineMg ?: CaffeineEstimator.estimate(d.name, d.grams, d.unit)?.caffeineMg ?: 0.0 }
     }
 
     AlertDialog(
@@ -182,6 +202,49 @@ fun ImportAiMealBlockDialog(
 
                 if (parsed.items.isNotEmpty()) {
                     StructuredParseSummaryCard(parsed = parsed, isItalian = s.isItalian)
+                    if (totalAutoCaffeine > 0.0) {
+                        FilterChip(
+                            selected = includeAutoCaffeine,
+                            onClick = { includeAutoCaffeine = !includeAutoCaffeine },
+                            label = {
+                                Text(
+                                    if (s.isItalian) "☕ ~${totalAutoCaffeine.roundToInt()} mg caffeina rilevata"
+                                    else "☕ ~${totalAutoCaffeine.roundToInt()} mg caffeine detected"
+                                )
+                            }
+                        )
+                    }
+                    if (parsed.items.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = groupAsOneMeal,
+                                onCheckedChange = { groupAsOneMeal = it }
+                            )
+                            Text(
+                                if (s.isItalian) "Raggruppa come un unico pasto" else "Group as one meal",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (groupAsOneMeal) {
+                            val defaultTitle = if (asMensaTray) {
+                                if (s.isItalian) "Vassoio Mensa" else "Mensa Tray"
+                            } else {
+                                parsed.items.first().name.take(36)
+                            }
+                            OutlinedTextField(
+                                value = groupTitle,
+                                onValueChange = { groupTitle = it },
+                                label = { Text(if (s.isItalian) "Nome gruppo pasto" else "Meal group name") },
+                                placeholder = { Text(defaultTitle) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                 } else if (rawText.trim().length > 10) {
                     Text(
                         if (s.isItalian) {
@@ -225,7 +288,19 @@ fun ImportAiMealBlockDialog(
         confirmButton = {
             Button(
                 enabled = parsed.items.isNotEmpty(),
-                onClick = { onConfirmLog(parsed.items, mealSlot, asMensaTray, logWhen.moment) }
+                onClick = {
+                    val effectiveGroupTitle = if (parsed.items.size > 1 && groupAsOneMeal) {
+                        groupTitle.trim().takeIf { it.isNotBlank() }
+                            ?: if (asMensaTray) {
+                                if (s.isItalian) "Vassoio Mensa" else "Mensa Tray"
+                            } else {
+                                parsed.items.first().name.take(36)
+                            }
+                    } else {
+                        null
+                    }
+                    onConfirmLog(enrichedDishes, mealSlot, asMensaTray, logWhen.moment, effectiveGroupTitle)
+                }
             ) {
                 Text(
                     if (s.isItalian) {
@@ -336,13 +411,14 @@ fun StructuredParseSummaryCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    val cafPart = dish.caffeineMg?.takeIf { it > 0.0 }?.let { " • ☕ ${it.roundToInt()}mg" }.orEmpty()
                     Text(
-                        "${dish.name} (${dish.grams.roundToInt()} g)",
+                        "${dish.name} (${dish.grams.roundToInt()} ${dish.unit})",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "${dish.kcal.roundToInt()} kcal • P ${dish.protein.roundToInt()}g • C ${dish.carbs.roundToInt()}g • F ${dish.fat.roundToInt()}g • Fib ${dish.fiber.roundToInt()}g",
+                        "${dish.kcal.roundToInt()} kcal • P ${dish.protein.roundToInt()}g • C ${dish.carbs.roundToInt()}g • F ${dish.fat.roundToInt()}g • Fib ${dish.fiber.roundToInt()}g$cafPart",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -365,7 +441,7 @@ fun AiSkillsHubDialog(
     onOpenSettings: () -> Unit,
     onRunSkillAssistant: suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>,
     onOpenPasteImport: (String) -> Unit,
-    onLogStructuredDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment) -> Unit,
+    onLogStructuredDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment, String?) -> Unit,
     onDismiss: () -> Unit
 ) {
     val s = LocalAppStrings.current
@@ -391,6 +467,9 @@ fun AiSkillsHubDialog(
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     val logWhen = rememberLogWhenState(mealSlot)
     var asMensaTray by remember { mutableStateOf(false) }
+    var groupAsOneMeal by remember { mutableStateOf(true) }
+    var groupTitle by remember(aiReply) { mutableStateOf("") }
+    var includeAutoCaffeine by remember(aiReply) { mutableStateOf(true) }
 
     val parsedFromReply = remember(aiReply, s.isItalian) {
         aiReply?.let { StructuredMealBlockParser.parse(it.content, isItalian = s.isItalian) }
@@ -756,7 +835,41 @@ fun AiSkillsHubDialog(
                     }
 
                     if (parsedFromReply != null && parsedFromReply.items.isNotEmpty()) {
+                        val replyCaffeine = parsedFromReply.items.sumOf { d ->
+                            d.caffeineMg ?: CaffeineEstimator.estimate(d.name, d.grams, d.unit)?.caffeineMg ?: 0.0
+                        }
                         StructuredParseSummaryCard(parsed = parsedFromReply, isItalian = s.isItalian)
+                        if (replyCaffeine > 0.0) {
+                            FilterChip(
+                                selected = includeAutoCaffeine,
+                                onClick = { includeAutoCaffeine = !includeAutoCaffeine },
+                                label = {
+                                    Text(
+                                        if (s.isItalian) "☕ ~${replyCaffeine.roundToInt()} mg caffeina rilevata"
+                                        else "☕ ~${replyCaffeine.roundToInt()} mg caffeine detected"
+                                    )
+                                }
+                            )
+                        }
+                        if (parsedFromReply.items.size > 1) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = groupAsOneMeal, onCheckedChange = { groupAsOneMeal = it })
+                                Text(
+                                    if (s.isItalian) "Raggruppa come un unico pasto" else "Group as one meal",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            if (groupAsOneMeal) {
+                                OutlinedTextField(
+                                    value = groupTitle,
+                                    onValueChange = { groupTitle = it },
+                                    label = { Text(if (s.isItalian) "Nome gruppo pasto" else "Meal group name") },
+                                    placeholder = { Text(parsedFromReply.items.first().name.take(36)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             MealSlot.entries.forEach { slot ->
                                 FilterChip(
@@ -776,7 +889,21 @@ fun AiSkillsHubDialog(
                         }
                         Button(
                             onClick = {
-                                onLogStructuredDishes(parsedFromReply.items, mealSlot, asMensaTray, logWhen.moment)
+                                val enriched = if (!includeAutoCaffeine) parsedFromReply.items else parsedFromReply.items.map { d ->
+                                    if (d.caffeineMg != null && d.caffeineMg > 0.0) d
+                                    else CaffeineEstimator.estimate(d.name, d.grams, d.unit)?.caffeineMg?.let { d.copy(caffeineMg = it) } ?: d
+                                }
+                                val title = if (parsedFromReply.items.size > 1 && groupAsOneMeal) {
+                                    groupTitle.trim().takeIf { it.isNotBlank() }
+                                        ?: if (asMensaTray) {
+                                            if (s.isItalian) "Vassoio Mensa" else "Mensa Tray"
+                                        } else {
+                                            parsedFromReply.items.first().name.take(36)
+                                        }
+                                } else {
+                                    null
+                                }
+                                onLogStructuredDishes(enriched, mealSlot, asMensaTray, logWhen.moment, title)
                                 onDismiss()
                             },
                             modifier = Modifier.fillMaxWidth()

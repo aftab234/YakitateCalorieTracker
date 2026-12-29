@@ -44,10 +44,12 @@ import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.PortionFractionParser
+import com.aftab234.yakitate.domain.wellness.CaffeineEstimator
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.localizedLabel
 import kotlin.math.roundToInt
@@ -75,10 +77,25 @@ fun QuickLogFoodDialog(
     var grams by remember(food.id, food.name) { mutableDoubleStateOf(defaultGrams) }
     var gramsText by remember(food.id, food.name) { mutableStateOf(PortionFractionParser.formatGrams(defaultGrams)) }
     var portionsText by remember(food.id, food.name) { mutableStateOf("1") }
+    var unitChoice by remember(food.id, food.name) {
+        mutableStateOf(
+            if (food.unit.equals(MeasurementUnit.ML, true)) MeasurementUnit.ML
+            else MeasurementUnit.inferFromLabelOrName(food.servingLabel, food.name, initialMealSlot.name)
+        )
+    }
     var mealSlot by remember(food.id, food.name) { mutableStateOf(initialMealSlot) }
     val logWhen = rememberLogWhenState(mealSlot, key = food.id to food.name)
     var showExtrapolateDialog by remember(food.id, food.name) { mutableStateOf(false) }
     var servingSavedNotice by remember(food.id, food.name) { mutableStateOf(false) }
+
+    val existingExtras = remember(activeFood.extraNutrientsJson) {
+        NutrientCatalog.decodeNutrientMap(activeFood.extraNutrientsJson)
+    }
+    val hasStoredCaffeine = (existingExtras["caffeine_mg"] ?: 0.0) > 0.0
+    val autoCaffeineEstimate = remember(activeFood.name, grams, unitChoice, hasStoredCaffeine) {
+        if (hasStoredCaffeine) null else CaffeineEstimator.estimate(activeFood.name, grams, unitChoice)
+    }
+    var applyAutoCaffeine by remember(food.id, food.name) { mutableStateOf(true) }
 
     val ratio = grams / 100.0
     val effectiveSodium100 = if (activeFood.sodiumMgPer100g > 0.0) {
@@ -86,13 +103,21 @@ fun QuickLogFoodDialog(
     } else {
         NutrientCatalog.saltGramsToSodiumMg(activeFood.saltPer100g)
     }
+    val knownZeroMajors = buildSet {
+        if (NutrientKnowledge.SUGARS in existingExtras) add(MajorNutrientKey.SUGARS)
+        if (NutrientKnowledge.SATURATED_FAT in existingExtras) add(MajorNutrientKey.SATURATED_FAT)
+        if (NutrientKnowledge.SODIUM in existingExtras) add(MajorNutrientKey.SODIUM_MG)
+    }
     val currentMajor = MajorNutrientsPer100g(
         kcal = activeFood.kcalPer100g,
         protein = activeFood.proteinPer100g,
         carbs = activeFood.carbsPer100g,
         fat = activeFood.fatPer100g,
         fiber = activeFood.fiberPer100g,
-        sodiumMg = effectiveSodium100
+        sodiumMg = effectiveSodium100,
+        sugars = activeFood.sugarsPer100g,
+        saturatedFat = activeFood.saturatedFatPer100g,
+        knownZeroKeys = knownZeroMajors
     )
     val missingMajor = remember(activeFood) {
         NutrientExtrapolator.detectMissingMajorKeys(activeFood.name, currentMajor)
@@ -168,16 +193,47 @@ fun QuickLogFoodDialog(
                 }
 
                 val servingDisplay = activeFood.servingLabel.takeIf { it.isNotBlank() }
-                    ?: "${PortionFractionParser.formatGrams(defaultGrams)} g"
-                Text(
-                    if (s.isItalian) {
-                        "Porzione default: $servingDisplay (${PortionFractionParser.formatGrams(defaultGrams)} g)"
-                    } else {
-                        "Default serving: $servingDisplay (${PortionFractionParser.formatGrams(defaultGrams)} g)"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    ?: "${PortionFractionParser.formatGrams(defaultGrams)} $unitChoice"
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (s.isItalian) {
+                            "Porzione default: $servingDisplay (${PortionFractionParser.formatGrams(defaultGrams)} $unitChoice)"
+                        } else {
+                            "Default serving: $servingDisplay (${PortionFractionParser.formatGrams(defaultGrams)} $unitChoice)"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(MeasurementUnit.GRAMS, MeasurementUnit.ML).forEach { u ->
+                            FilterChip(
+                                selected = unitChoice == u,
+                                onClick = { unitChoice = u },
+                                label = { Text(u) }
+                            )
+                        }
+                    }
+                }
+                if (autoCaffeineEstimate != null) {
+                    FilterChip(
+                        selected = applyAutoCaffeine,
+                        onClick = { applyAutoCaffeine = !applyAutoCaffeine },
+                        label = {
+                            Text(
+                                if (s.isItalian) {
+                                    "☕ ~${autoCaffeineEstimate.caffeineMg.roundToInt()} mg caffeina (${autoCaffeineEstimate.reasonIt})"
+                                } else {
+                                    "☕ ~${autoCaffeineEstimate.caffeineMg.roundToInt()} mg caffeine (${autoCaffeineEstimate.reasonEn})"
+                                }
+                            )
+                        }
+                    )
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -210,7 +266,7 @@ fun QuickLogFoodDialog(
                                 }
                             }
                         },
-                        label = { Text(s.portionGramsLabel) },
+                        label = { Text(MeasurementUnit.longLabel(unitChoice, s.isItalian)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -248,7 +304,7 @@ fun QuickLogFoodDialog(
                                 portionsText = chipLabel
                                 servingSavedNotice = false
                             },
-                            label = { Text("${chipLabel}× (${target.roundToInt()}g)") }
+                            label = { Text("${chipLabel}× (${target.roundToInt()}$unitChoice)") }
                         )
                     }
                 }
@@ -258,7 +314,8 @@ fun QuickLogFoodDialog(
                         onClick = {
                             val updated = activeFood.copy(
                                 servingSizeGrams = grams,
-                                servingLabel = "${grams.roundToInt()} g"
+                                servingLabel = "${grams.roundToInt()} $unitChoice",
+                                unit = unitChoice
                             )
                             activeFood = updated
                             portionsText = "1"
@@ -268,9 +325,9 @@ fun QuickLogFoodDialog(
                     ) {
                         Text(
                             if (s.isItalian) {
-                                "Salva ${grams.roundToInt()} g come porzione default"
+                                "Salva ${grams.roundToInt()} $unitChoice come porzione default"
                             } else {
-                                "Save ${grams.roundToInt()}g as default serving"
+                                "Save ${grams.roundToInt()}$unitChoice as default serving"
                             }
                         )
                     }
@@ -313,7 +370,18 @@ fun QuickLogFoodDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirmLog(activeFood, grams.coerceAtLeast(1.0), mealSlot, logWhen.moment) }
+                onClick = {
+                    val safeGrams = grams.coerceAtLeast(1.0)
+                    val updatedExtras = NutrientCatalog.decodeNutrientMap(activeFood.extraNutrientsJson).toMutableMap()
+                    if (applyAutoCaffeine && autoCaffeineEstimate != null && !hasStoredCaffeine) {
+                        updatedExtras["caffeine_mg"] = autoCaffeineEstimate.caffeineMg * (100.0 / safeGrams)
+                    }
+                    val finalFood = activeFood.copy(
+                        unit = unitChoice,
+                        extraNutrientsJson = NutrientCatalog.encodeNutrientMap(updatedExtras)
+                    )
+                    onConfirmLog(finalFood, safeGrams, mealSlot, logWhen.moment)
+                }
             ) {
                 Text(s.logKcalPrefix + hideable(" ${(activeFood.kcalPer100g * ratio).roundToInt()} kcal"))
             }
@@ -333,14 +401,23 @@ fun QuickLogFoodDialog(
             hasReadyAiProvider = hasReadyAiProvider,
             onAskAi = onAskAiExtrapolate,
             onApply = { updated ->
+                val updatedExtras = NutrientCatalog.decodeNutrientMap(activeFood.extraNutrientsJson).toMutableMap()
+                val newZeroKeys = buildSet {
+                    if (MajorNutrientKey.SUGARS in updated.knownZeroKeys) add(NutrientKnowledge.SUGARS)
+                    if (MajorNutrientKey.SATURATED_FAT in updated.knownZeroKeys) add(NutrientKnowledge.SATURATED_FAT)
+                    if (MajorNutrientKey.SODIUM_MG in updated.knownZeroKeys) add(NutrientKnowledge.SODIUM)
+                }
                 activeFood = activeFood.copy(
                     kcalPer100g = updated.kcal,
                     proteinPer100g = updated.protein,
                     carbsPer100g = updated.carbs,
                     fatPer100g = updated.fat,
                     fiberPer100g = updated.fiber,
+                    sugarsPer100g = updated.sugars,
+                    saturatedFatPer100g = updated.saturatedFat,
                     sodiumMgPer100g = updated.sodiumMg,
-                    saltPer100g = NutrientCatalog.sodiumMgToSaltGrams(updated.sodiumMg)
+                    saltPer100g = NutrientCatalog.sodiumMgToSaltGrams(updated.sodiumMg),
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(NutrientKnowledge.withKnownZeros(updatedExtras, newZeroKeys))
                 )
                 showExtrapolateDialog = false
             },

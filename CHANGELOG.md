@@ -1,6 +1,33 @@
-# 🎄 Changelog — Yakitate (焼きたて) Calorie Tracker
+# 🎆 Changelog — Yakitate (焼きたて) Calorie Tracker
 
 All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
+
+---
+
+## `v1.12.0` — New Year Theme, `ml`/`g` Units, Auto Caffeine, More Food Databases & Fixed Portions
+- **🎆 New Year Theme, Icons & Mascot Outfit:**
+  - Switched default in-app theme and GitHub artwork from Christmas to **New Year** (midnight-indigo & champagne-gold palette, adaptive launcher icon, nav icons, Diary & Pantry hero banners, and **`New Year Celebration`** wardrobe outfit unlocked from day 0).
+  - Added an **App theme** switcher (`New Year` / `Classic Bakery`) under **Settings → What to show** so you can switch back anytime.
+- **📏 Proper `ml` / `g` Units Everywhere (`Room v8`, `MIGRATION_7_8`, `MeasurementUnit`):**
+  - Added `unit` (`"g"` / `"ml"`) across `FoodItemEntity`, `FoodLogEntity`, JSON backups, Quick Log, Label Verify, Plate Results, Pantry cards, Create Food, Diary rows, and structured AI meal imports.
+- **✨ Estimate Missing Sugars, Saturated Fat & Sodium (`NutrientExtrapolator`):**
+  - Extended offline & AI missing-nutrient estimation to cover **`SUGARS`** and **`SATURATED_FAT`** alongside calories, macros, fiber, and sodium, while respecting known explicit `0` values (`NutrientKnowledge`) instead of overwriting real zeros.
+  - Tightened remaining AI prompts (`Plate AI`, `Describe AI`, `Half-Way Check`, `Dish Guesser`, and `extrapolateMissingWithAi`) to request realistic sugars, saturated fat, `unit`, and `caffeine_mg`.
+- **☕ Auto-Detect Caffeine & EU Label Notices (`CaffeineEstimator`):**
+  - Automatically estimates caffeine (mg) across Quick Log, Plate AI, Label OCR, pasted/shared AI meals, and Open Food Facts/USDA imports, with editable preview chips before logging.
+  - Parses EU mandatory `"caffeina: XX mg / 100 ml"` label notices during OCR.
+  - Old entries are left untouched (forward-only); added a manual 1-tap **"Add estimated caffeine"** button inside **Edit Log** for missing drinks.
+- **🌍 Expanded Food Databases (Option C — Live + Bundled + Offline Builder):**
+  - **Live Online Search in Pantry:** Search **Open Food Facts Italy**, **Open Food Facts India**, **Open Food Facts Global**, or **USDA FoodData Central** (with EU available-carb conversion `max(0, carbs - fiber)` and optional free data.gov API key in **Settings**). Tapping a result caches it locally and opens Quick Log.
+  - **Bundled Regional Reference Foods (`regional_reference_foods.json`):** Added **`107` unique** generic foods & drinks (`55` Italian + `52` Indian IFCT/INDB), bringing total built-in foods to **`566`**.
+  - **Upgraded `scripts/build_offline_food_db.py` & `OfflineBundleImporter`:** Supports `unit`, `serving_label`, `sodium_mg`, `extra_nutrients_json`, multi-country `--country`, EU-normalized `--usda-dir`, `--ifct-csv`, `--indb-csv`, `--swiss-fsvo-csv`, `--crea-csv`, and `--ciqual-csv`.
+- **🍽️ Group Multi-Dish Pasted & Shared AI Meals:**
+  - `ImportAiMealBlockDialog` and `AiSkillsHubDialog` now include a **"Group as one meal"** toggle with an editable group title so multi-dish pasted/shared AI meals appear as one expandable card in the Diary.
+- **💧 Independent Water Tracking Toggle (`WellnessSettings.waterTrackingEnabled`):**
+  - Added a **Water tracking** switch under **Settings → What to show** to hide hydration totals/widget counters and remove water penalties from the Baker Companion score while keeping optional local water reminders working.
+- **⚖️ Fixed Base Portions (`FoodLogEntity.servingSizeGrams`):**
+  - Editing how many `g` / `ml` you ate or drank in **Edit Log** no longer overwrites what `1×` portion represents.
+- **Tests:** Added/expanded unit tests for `MeasurementUnit`, `CaffeineEstimator`, `UsdaFoodDataClient`, `FoodLogBuilder`, `CuratedAssetsTest` (regional reference uniqueness), `NutrientExtrapolator`, `OpenFoodFactsClient`, `StructuredMealBlockParser`, `BakeryCompanionEngine`, `WellnessSettings`, and `YakitateExporter` (**`245/245`** passing).
 
 ---
 

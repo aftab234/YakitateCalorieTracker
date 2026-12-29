@@ -147,4 +147,15 @@ class StructuredMealBlockParserTest {
         // A weighed dish given as a range is still a dish.
         assertEquals(listOf("Pizza"), names("Pizza 300 g: 700-800 kcal, 30 g protein, 90 g carbs, 25 g fat"))
     }
+
+    @Test
+    fun parsesMillilitersAndCaffeineFromStructuredDrinkLine() {
+        val parsed = StructuredMealBlockParser.parse(
+            "Red Bull Energy 250 ml: 112 kcal, 0 g protein, 27 g carbs, 0 g fat, 80 mg caffeine"
+        )
+        val item = parsed.items.single()
+        assertEquals("ml", item.unit)
+        assertEquals(250.0, item.grams, 0.01)
+        assertEquals(80.0, item.caffeineMg!!, 0.01)
+    }
 }

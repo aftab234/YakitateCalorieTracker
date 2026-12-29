@@ -640,10 +640,39 @@ fun DisplayChoicesCard() {
     val actions = LocalWellnessActions.current
     SettingsCard {
         Title(if (isIt) "Cosa mostrare" else "What to show")
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (isIt) "Tema app" else "App theme",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = settings.appTheme != "classic",
+                    onClick = { actions.update { it.copy(appTheme = "new_year") } },
+                    label = { Text(if (isIt) "🎆 Capodanno" else "🎆 New Year") }
+                )
+                FilterChip(
+                    selected = settings.appTheme == "classic",
+                    onClick = { actions.update { it.copy(appTheme = "classic") } },
+                    label = { Text(if (isIt) "🥐 Forno Classico" else "🥐 Classic Bakery") }
+                )
+            }
+        }
         SwitchRow(
             label = if (isIt) "Timer del digiuno" else "Fasting timer",
             checked = settings.fastingEnabled,
             onChange = { on -> actions.update { it.copy(fastingEnabled = on) } }
+        )
+        SwitchRow(
+            label = if (isIt) "Tracciamento acqua" else "Water tracking",
+            hint = if (isIt) {
+                "Se spento, nasconde i ml nel Diario, nel widget e nel compagno. I promemoria acqua restano attivi."
+            } else {
+                "When off, hides ml in the Diary, widget and companion. Water reminders stay active."
+            },
+            checked = settings.waterTrackingEnabled,
+            onChange = { on -> actions.update { it.copy(waterTrackingEnabled = on) } }
         )
         SwitchRow(
             label = if (isIt) "Nascondi calorie e macro" else "Hide calories and macros",

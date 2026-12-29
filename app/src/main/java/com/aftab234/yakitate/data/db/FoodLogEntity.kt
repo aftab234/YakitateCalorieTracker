@@ -39,5 +39,7 @@ data class FoodLogEntity(
     val loggedAtEpochMs: Long = System.currentTimeMillis(),
     val entryOrigin: String = "PANTRY", // BARCODE, LABEL_OCR, PLATE_AI, PANTRY, RECIPE, QUICK_ADD
     val mealGroupId: String? = null,
-    val mealGroupTitle: String? = null
+    val mealGroupTitle: String? = null,
+    val unit: String = "g",
+    val servingSizeGrams: Double = 0.0
 )

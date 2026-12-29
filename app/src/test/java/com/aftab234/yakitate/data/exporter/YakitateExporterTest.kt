@@ -235,4 +235,47 @@ class YakitateExporterTest {
         assertEquals("Cappuccino", parsed.logs.first().name)
         assertTrue(parsed.workouts.isEmpty())
     }
+
+    @Test
+    fun roundTripsUnitAndServingSizeGrams() {
+        val json = YakitateExporter.buildFullBackupJson(
+            goal = DailyGoalEntity(kcalTarget = 2000),
+            logs = listOf(
+                FoodLogEntity(
+                    dateIso = "2026-12-29",
+                    mealSlot = "BREAKFAST",
+                    name = "Latte intero",
+                    grams = 250.0,
+                    servingSizeGrams = 200.0,
+                    unit = "ml",
+                    kcal = 160.0,
+                    protein = 8.2,
+                    carbs = 12.2,
+                    fat = 9.0
+                )
+            ),
+            waterLogs = emptyList(),
+            weightEntries = emptyList(),
+            userFoods = listOf(
+                FoodItemEntity(
+                    name = "Latte intero",
+                    kcalPer100g = 64.0,
+                    proteinPer100g = 3.3,
+                    carbsPer100g = 4.9,
+                    fatPer100g = 3.6,
+                    servingSizeGrams = 200.0,
+                    unit = "ml",
+                    source = "MANUAL"
+                )
+            ),
+            recipes = emptyList(),
+            exportedAtEpochMs = 1798500000000L
+        )
+        val parsed = YakitateExporter.parseFullBackupJson(json)
+        val log = parsed.logs.single()
+        assertEquals("ml", log.unit)
+        assertEquals(200.0, log.servingSizeGrams, 0.01)
+        assertEquals(250.0, log.grams, 0.01)
+        assertEquals("ml", parsed.pantryFoods.single().unit)
+    }
 }

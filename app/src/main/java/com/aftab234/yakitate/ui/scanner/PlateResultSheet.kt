@@ -1,6 +1,5 @@
 package com.aftab234.yakitate.ui.scanner
 
-import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.ui.components.LogWhenRow
 import com.aftab234.yakitate.ui.components.rememberLogWhenState
@@ -65,6 +64,8 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
+import com.aftab234.yakitate.domain.wellness.CaffeineEstimator
 import com.aftab234.yakitate.domain.wellness.CrossCheckVerdict
 import com.aftab234.yakitate.domain.wellness.DishInferenceEngine
 import com.aftab234.yakitate.domain.wellness.DualSourceCrossChecker
@@ -96,6 +97,7 @@ fun PlateResultDialog(
     val s = LocalAppStrings.current
     val items = remember(result) { mutableStateListOf<PlateEstimateItem>().apply { addAll(result.items) } }
     val reusedIndices = remember(result) { mutableStateMapOf<Int, String>() }
+    val skippedCaffeineIndices = remember(result) { mutableStateMapOf<Int, Boolean>() }
     var extrapolatingIndex by remember { mutableStateOf<Int?>(null) }
     var mealSlot by remember { mutableStateOf(defaultMealSlot) }
     val logWhen = rememberLogWhenState(mealSlot)
@@ -341,16 +343,34 @@ fun PlateResultDialog(
                         PreviousMealMatcher.findBestMatch(item.name, previousFoods)
                     }
                     val reusedName = reusedIndices[index]
+                    val itemKnownZeroMajors = buildSet {
+                        if (NutrientKnowledge.SUGARS in item.knownZeroKeys) add(MajorNutrientKey.SUGARS)
+                        if (NutrientKnowledge.SATURATED_FAT in item.knownZeroKeys) add(MajorNutrientKey.SATURATED_FAT)
+                        if (NutrientKnowledge.SODIUM in item.knownZeroKeys) add(MajorNutrientKey.SODIUM_MG)
+                    }
                     val itemMajor = MajorNutrientsPer100g(
                         kcal = item.kcalPer100g,
                         protein = item.proteinPer100g,
                         carbs = item.carbsPer100g,
                         fat = item.fatPer100g,
                         fiber = item.fiberPer100g,
-                        sodiumMg = item.sodiumMgPer100g
+                        sodiumMg = item.sodiumMgPer100g,
+                        sugars = item.sugarsPer100g,
+                        saturatedFat = item.saturatedFatPer100g,
+                        knownZeroKeys = itemKnownZeroMajors
                     )
                     val itemMissing = remember(item) {
                         NutrientExtrapolator.detectMissingMajorKeys(item.name, itemMajor)
+                    }
+                    val autoCafEst = remember(item.name, item.estimatedGrams, item.unit, item.caffeineMgPer100g) {
+                        if (item.caffeineMgPer100g > 0.0) null
+                        else CaffeineEstimator.estimate(item.name, item.estimatedGrams, item.unit)
+                    }
+                    val activeCafMg = when {
+                        skippedCaffeineIndices[index] == true -> 0.0
+                        item.totalCaffeineMg > 0.0 -> item.totalCaffeineMg
+                        autoCafEst != null -> autoCafEst.caffeineMg
+                        else -> 0.0
                     }
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(
@@ -369,9 +389,10 @@ fun PlateResultDialog(
                                         if (item.totalSugars > 0.0) append(" • Sug ${String.format("%.1f", item.totalSugars)}g")
                                         if (item.totalSaturatedFat > 0.0) append(" • Sat ${String.format("%.1f", item.totalSaturatedFat)}g")
                                         if (item.totalSodiumMg > 0.0) append(" • Na ${item.totalSodiumMg.roundToInt()}mg")
+                                        if (activeCafMg > 0.0) append(" • ☕ ${activeCafMg.roundToInt()}mg")
                                     }
                                     Text(
-                                        "${item.estimatedGrams.roundToInt()} g  →  ${item.totalKcal.roundToInt()} kcal " +
+                                        "${item.estimatedGrams.roundToInt()} ${item.unit}  →  ${item.totalKcal.roundToInt()} kcal " +
                                             "(P ${item.totalProtein.roundToInt()}g C ${item.totalCarbs.roundToInt()}g F ${item.totalFat.roundToInt()}g$extraPart)",
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -379,6 +400,19 @@ fun PlateResultDialog(
                                 IconButton(onClick = { items.removeAt(index) }) {
                                     Icon(Icons.Default.DeleteOutline, contentDescription = s.delete)
                                 }
+                            }
+                            if (item.totalCaffeineMg > 0.0 || autoCafEst != null) {
+                                val cafDisplay = if (item.totalCaffeineMg > 0.0) item.totalCaffeineMg else autoCafEst!!.caffeineMg
+                                FilterChip(
+                                    selected = skippedCaffeineIndices[index] != true,
+                                    onClick = { skippedCaffeineIndices[index] = skippedCaffeineIndices[index] != true },
+                                    label = {
+                                        Text(
+                                            if (s.isItalian) "☕ ${cafDisplay.roundToInt()} mg caffeina"
+                                            else "☕ ${cafDisplay.roundToInt()} mg caffeine"
+                                        )
+                                    }
+                                )
                             }
                             FoodWarningChips(item.name)
                             if (itemMissing.isNotEmpty()) {
@@ -485,8 +519,22 @@ fun PlateResultDialog(
             Button(
                 enabled = items.isNotEmpty(),
                 onClick = {
-                    val groupName = if (items.size > 1) mealGroupTitle.trim().takeIf { it.isNotBlank() } else null
-                    onConfirmLog(items.toList(), mealSlot, asMensaTray, groupName, logWhen.moment)
+                    val finalized = items.mapIndexed { idx, it ->
+                        when {
+                            skippedCaffeineIndices[idx] == true -> it.copy(caffeineMgPer100g = 0.0)
+                            it.caffeineMgPer100g > 0.0 -> it
+                            else -> {
+                                val est = CaffeineEstimator.estimate(it.name, it.estimatedGrams, it.unit)
+                                if (est != null && est.caffeineMg > 0.0 && it.estimatedGrams > 0.0) {
+                                    it.copy(caffeineMgPer100g = est.caffeineMg * 100.0 / it.estimatedGrams)
+                                } else {
+                                    it
+                                }
+                            }
+                        }
+                    }
+                    val groupName = if (finalized.size > 1) mealGroupTitle.trim().takeIf { it.isNotBlank() } else null
+                    onConfirmLog(finalized, mealSlot, asMensaTray, groupName, logWhen.moment)
                 }
             ) {
                 Text("${s.logKcalPrefix} $totalKcal kcal")
@@ -506,7 +554,9 @@ fun PlateResultDialog(
                 carbs = targetItem.carbsPer100g,
                 fat = targetItem.fatPer100g,
                 fiber = targetItem.fiberPer100g,
-                sodiumMg = targetItem.sodiumMgPer100g
+                sodiumMg = targetItem.sodiumMgPer100g,
+                sugars = targetItem.sugarsPer100g,
+                saturatedFat = targetItem.saturatedFatPer100g
             )
             ExtrapolateNutrientsDialog(
                 foodName = targetItem.name,
@@ -515,13 +565,25 @@ fun PlateResultDialog(
                 hasReadyAiProvider = hasReadyAiProvider,
                 onAskAi = onAskAiExtrapolate,
                 onApply = { updated ->
+                    val newKnownZeros = buildSet {
+                        addAll(targetItem.knownZeroKeys)
+                        if (MajorNutrientKey.SUGARS in updated.knownZeroKeys) add(NutrientKnowledge.SUGARS)
+                        if (MajorNutrientKey.SATURATED_FAT in updated.knownZeroKeys) add(NutrientKnowledge.SATURATED_FAT)
+                        if (MajorNutrientKey.SODIUM_MG in updated.knownZeroKeys) add(NutrientKnowledge.SODIUM)
+                    }
                     items[idx] = targetItem.copy(
                         kcalPer100g = updated.kcal,
                         proteinPer100g = updated.protein,
                         carbsPer100g = updated.carbs,
                         fatPer100g = updated.fat,
                         fiberPer100g = updated.fiber,
-                        sodiumMgPer100g = updated.sodiumMg
+                        sugarsPer100g = updated.sugars,
+                        saturatedFatPer100g = updated.saturatedFat,
+                        sodiumMgPer100g = updated.sodiumMg,
+                        knownZeroKeys = newKnownZeros,
+                        sugarsKnown = targetItem.sugarsKnown || updated.sugars > 0.0 || MajorNutrientKey.SUGARS in updated.knownZeroKeys,
+                        saturatedFatKnown = targetItem.saturatedFatKnown || updated.saturatedFat > 0.0 || MajorNutrientKey.SATURATED_FAT in updated.knownZeroKeys,
+                        sodiumKnown = targetItem.sodiumKnown || updated.sodiumMg > 0.0 || MajorNutrientKey.SODIUM_MG in updated.knownZeroKeys
                     )
                     extrapolatingIndex = null
                 },

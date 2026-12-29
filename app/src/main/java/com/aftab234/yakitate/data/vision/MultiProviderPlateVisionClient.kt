@@ -7,6 +7,7 @@ import com.aftab234.yakitate.domain.nutrition.ExtrapolatedField
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.ocr.AiLabelReader
@@ -87,11 +88,11 @@ class MultiProviderPlateVisionClient(
         if (cleanNote.isNotEmpty() && !dualCrossCheck) {
             val escapedNote = cleanNote.replace("\"", "'")
             val combinedPrompt = """
-                Identify all visible foods/ingredients on this plate and estimate realistic gram weights and nutrition per 100g including fiber, sugars, saturated fat, and sodium.
+                Identify all visible foods/ingredients on this plate and estimate realistic gram/ml amounts and nutrition per 100g (or 100ml for drinks) including fiber, sugars, saturated fat, sodium, and optional caffeine_mg_per_100g for coffee/tea/cola/energy drinks. Use "unit":"ml" for drinks/liquids and "unit":"g" otherwise. Use 0 only when genuinely zero; omit or set null if unknown.
                 The user also described this meal in words: "$escapedNote".
                 Use the text description for dish identity, hidden oils/ghee/sauces, or ingredients not clearly visible, and use the photo to judge portion sizes.
                 Return ONLY valid JSON matching this exact schema without any prose:
-                {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}
+                {"items":[{"name":"string","estimated_grams":150,"unit":"g","kcal_per_100g":165,"protein_per_100g":18,"carbs_per_100g":12,"fat_per_100g":5.2,"fiber_per_100g":2.1,"sugars_per_100g":2.5,"saturated_fat_per_100g":1.4,"sodium_mg_per_100g":290,"caffeine_mg_per_100g":null}]}
             """.trimIndent()
             return@withContext runWithFallback(configs) { model ->
                 buildRequestJson(model, combinedPrompt, dataUri)
@@ -99,9 +100,9 @@ class MultiProviderPlateVisionClient(
         }
 
         val photoOnlyPrompt = """
-            Identify all visible foods/ingredients on this plate and estimate gram weights and nutrition per 100g including fiber, sugars, saturated fat, and sodium.
+            Identify all visible foods/ingredients on this plate and estimate gram/ml amounts and nutrition per 100g (or 100ml for drinks) including fiber, sugars, saturated fat, sodium, and optional caffeine_mg_per_100g for coffee/tea/cola/energy drinks. Use "unit":"ml" for drinks/liquids and "unit":"g" otherwise. Use 0 only when genuinely zero; omit or set null if unknown.
             Return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}
+            {"items":[{"name":"string","estimated_grams":150,"unit":"g","kcal_per_100g":165,"protein_per_100g":18,"carbs_per_100g":12,"fat_per_100g":5.2,"fiber_per_100g":2.1,"sugars_per_100g":2.5,"saturated_fat_per_100g":1.4,"sodium_mg_per_100g":290,"caffeine_mg_per_100g":null}]}
         """.trimIndent()
         val photoResult = runWithFallback(configs) { model ->
             buildRequestJson(model, photoOnlyPrompt, dataUri)
@@ -156,8 +157,9 @@ class MultiProviderPlateVisionClient(
             if (cleanNote.isNotEmpty()) {
                 appendLine("The user describes what they see inside: \"$cleanNote\".")
             }
+            appendLine("Use \"unit\":\"ml\" for drinks/liquids and \"unit\":\"g\" otherwise. Use 0 only when genuinely zero; omit or set null if unknown. Include caffeine_mg_per_100g for coffee/tea/cola/energy drinks.")
             appendLine("Return ONLY valid JSON matching this exact schema without any prose:")
-            append("""{"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}""")
+            append("""{"items":[{"name":"string","estimated_grams":150,"unit":"g","kcal_per_100g":165,"protein_per_100g":18,"carbs_per_100g":12,"fat_per_100g":5.2,"fiber_per_100g":2.1,"sugars_per_100g":2.5,"saturated_fat_per_100g":1.4,"sodium_mg_per_100g":290,"caffeine_mg_per_100g":null}]}""")
         }
         runWithFallback(configs) { model -> buildRequestJson(model, prompt, dataUri) }
             .map { it.copy(userNote = userNote.trim()) }
@@ -204,9 +206,9 @@ class MultiProviderPlateVisionClient(
         val prompt = """
             Given this ingredient list: "$escaped"
             Infer the Top 3 most likely prepared dishes (especially considering Indian regional — Odia, Bengali, Bihari, North/South Indian — Italian, and international foods).
-            For each candidate dish, provide typical serving grams and estimated nutrition per 100g.
+            For each candidate dish, provide typical serving grams (or ml for drinks), unit ("g" or "ml"), and estimated nutrition per 100g including sugars, saturated fat, fiber, and sodium. Use 0 only when genuinely zero; omit or set null if unknown.
             Return ONLY valid JSON matching this exact schema without prose:
-            {"items":[{"name":"Dish Name (Cuisine)","estimated_grams":220,"kcal_per_100g":150,"protein_per_100g":7,"carbs_per_100g":20,"fat_per_100g":4.5,"fiber_per_100g":3,"sodium_mg_per_100g":290}]}
+            {"items":[{"name":"Dish Name (Cuisine)","estimated_grams":220,"unit":"g","kcal_per_100g":150,"protein_per_100g":7,"carbs_per_100g":20,"fat_per_100g":4.5,"fiber_per_100g":3,"sugars_per_100g":2.5,"saturated_fat_per_100g":1.2,"sodium_mg_per_100g":290}]}
         """.trimIndent()
         val matchedKeys = DishInferenceEngine.extractCanonicalIngredients(cleaned).toList()
         return@withContext runWithFallback(configs) { model ->
@@ -226,6 +228,9 @@ class MultiProviderPlateVisionClient(
                     fatPer100g = item.fatPer100g,
                     fiberPer100g = item.fiberPer100g,
                     sodiumMgPer100g = item.sodiumMgPer100g,
+                    sugarsPer100g = item.sugarsPer100g,
+                    saturatedFatPer100g = item.saturatedFatPer100g,
+                    unit = item.unit,
                     isAiGuess = true
                 )
             }
@@ -244,10 +249,10 @@ class MultiProviderPlateVisionClient(
         }
         val escapedDesc = trimmed.replace("\"", "'")
         val prompt = """
-            Break down the following meal description into individual food items and estimate realistic gram weights and nutrition per 100g including fiber, sugars, saturated fat, and sodium.
+            Break down the following meal description into individual food items and estimate realistic gram/ml amounts and nutrition per 100g (or 100ml for drinks) including fiber, sugars, saturated fat, sodium, and optional caffeine_mg_per_100g for coffee/tea/cola/energy drinks. Use "unit":"ml" for drinks/liquids and "unit":"g" otherwise. Use 0 only when genuinely zero; omit or set null if unknown.
             Meal description: "$escapedDesc"
             Return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"string","estimated_grams":150,"kcal_per_100g":165,"protein_per_100g":31,"carbs_per_100g":0,"fat_per_100g":3.6,"fiber_per_100g":0,"sugars_per_100g":0,"saturated_fat_per_100g":1.0,"sodium_mg_per_100g":75}]}
+            {"items":[{"name":"string","estimated_grams":150,"unit":"g","kcal_per_100g":165,"protein_per_100g":18,"carbs_per_100g":12,"fat_per_100g":5.2,"fiber_per_100g":2.1,"sugars_per_100g":2.5,"saturated_fat_per_100g":1.4,"sodium_mg_per_100g":290,"caffeine_mg_per_100g":null}]}
         """.trimIndent()
         return@withContext runWithFallback(configs) { model ->
             buildTextRequestJson(model, prompt)
@@ -271,9 +276,9 @@ class MultiProviderPlateVisionClient(
         }
         val escapedFood = foodName.trim().ifBlank { "Food item" }.replace("\"", "'")
         val prompt = """
-            Estimate realistic nutrition per 100g for "$escapedFood" (current values: kcal=${current.kcal}, protein=${current.protein}g, carbs=${current.carbs}g, fat=${current.fat}g, fiber=${current.fiber}g, sodium_mg=${current.sodiumMg}).
-            Fill any missing values accurately and return ONLY valid JSON matching this exact schema without any prose:
-            {"items":[{"name":"$escapedFood","estimated_grams":100,"kcal_per_100g":${current.kcal},"protein_per_100g":${current.protein},"carbs_per_100g":${current.carbs},"fat_per_100g":${current.fat},"fiber_per_100g":${current.fiber},"sodium_mg_per_100g":${current.sodiumMg}}]}
+            Estimate realistic nutrition per 100g for "$escapedFood" (current values: kcal=${current.kcal}, protein=${current.protein}g, carbs=${current.carbs}g, fat=${current.fat}g, fiber=${current.fiber}g, sugars=${current.sugars}g, saturated_fat=${current.saturatedFat}g, sodium_mg=${current.sodiumMg}).
+            Fill any missing values accurately (use 0 only when genuinely zero) and return ONLY valid JSON matching this exact schema without any prose:
+            {"items":[{"name":"$escapedFood","estimated_grams":100,"kcal_per_100g":${current.kcal},"protein_per_100g":${current.protein},"carbs_per_100g":${current.carbs},"fat_per_100g":${current.fat},"fiber_per_100g":${current.fiber},"sugars_per_100g":${current.sugars},"saturated_fat_per_100g":${current.saturatedFat},"sodium_mg_per_100g":${current.sodiumMg}}]}
         """.trimIndent()
         val visionRes = runWithFallback(configs) { model ->
             buildTextRequestJson(model, prompt)
@@ -299,7 +304,13 @@ class MultiProviderPlateVisionClient(
                     if (MajorNutrientKey.FIBER in missingKeys && aiItem.fiberPer100g > 0.0) {
                         add(ExtrapolatedField(MajorNutrientKey.FIBER, current.fiber, aiItem.fiberPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
                     }
-                    if (MajorNutrientKey.SODIUM_MG in missingKeys && aiItem.sodiumMgPer100g > 0.0) {
+                    if (MajorNutrientKey.SUGARS in missingKeys && aiItem.sugarsKnown) {
+                        add(ExtrapolatedField(MajorNutrientKey.SUGARS, current.sugars, aiItem.sugarsPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                    if (MajorNutrientKey.SATURATED_FAT in missingKeys && aiItem.saturatedFatKnown) {
+                        add(ExtrapolatedField(MajorNutrientKey.SATURATED_FAT, current.saturatedFat, aiItem.saturatedFatPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
+                    }
+                    if (MajorNutrientKey.SODIUM_MG in missingKeys && aiItem.sodiumKnown) {
                         add(ExtrapolatedField(MajorNutrientKey.SODIUM_MG, current.sodiumMg, aiItem.sodiumMgPer100g, "AI (${plate.modelUsed})", "AI (${plate.modelUsed})"))
                     }
                 }
@@ -743,6 +754,25 @@ class MultiProviderPlateVisionClient(
                 else -> 0.0
             }
 
+            val cafMg100Raw = fields.firstDouble("caffeine_mg_per_100g", "caffeine_mg_per_100ml")
+            val cafMgTotal = fields.firstDouble("caffeine_mg", "caffeine")
+            val caffeineMg100 = when {
+                cafMg100Raw != null && cafMg100Raw > 0.0 -> cafMg100Raw
+                cafMgTotal != null && cafMgTotal > 0.0 -> cafMgTotal * 100.0 / grams
+                else -> 0.0
+            }
+
+            val rawUnit = fields.firstString("unit", "serving_unit")
+            val resolvedUnit = if (!rawUnit.isNullOrBlank()) {
+                MeasurementUnit.normalize(rawUnit)
+            } else {
+                MeasurementUnit.inferFromLabelOrName(name = name)
+            }
+
+            val sugarsKnown = sugars100Raw != null || sugarsTotal != null
+            val satFatKnown = satFat100Raw != null || satFatTotal != null
+            val sodiumKnown = listOf(naMg100Raw, naG100Raw, saltG100Raw, naMgTotal, naGTotal, saltGTotal).any { it != null }
+
             PlateEstimateItem(
                 name = name,
                 estimatedGrams = grams,
@@ -754,13 +784,16 @@ class MultiProviderPlateVisionClient(
                 sodiumMgPer100g = sodiumMg100.coerceAtLeast(0.0),
                 sugarsPer100g = sugars100.coerceAtLeast(0.0),
                 saturatedFatPer100g = satFat100.coerceAtLeast(0.0),
+                caffeineMgPer100g = caffeineMg100.coerceAtLeast(0.0),
+                unit = resolvedUnit,
                 knownZeroKeys = NutrientKnowledge.readAsZero(
-                    sugars = sugars100.takeIf { sugars100Raw != null || sugarsTotal != null },
-                    saturatedFat = satFat100.takeIf { satFat100Raw != null || satFatTotal != null },
-                    sodiumMg = sodiumMg100.takeIf {
-                        listOf(naMg100Raw, naG100Raw, saltG100Raw, naMgTotal, naGTotal, saltGTotal).any { it != null }
-                    }
-                )
+                    sugars = sugars100.takeIf { sugarsKnown },
+                    saturatedFat = satFat100.takeIf { satFatKnown },
+                    sodiumMg = sodiumMg100.takeIf { sodiumKnown }
+                ),
+                sugarsKnown = sugarsKnown,
+                saturatedFatKnown = satFatKnown,
+                sodiumKnown = sodiumKnown
             )
         }
     }

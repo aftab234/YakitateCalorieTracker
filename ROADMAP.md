@@ -4,6 +4,16 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.12.0`
+- **🎆 New Year Theme & Icons:** Midnight-indigo & champagne-gold default theme, adaptive launcher icon, nav icons, Diary & Pantry banners, `New Year Celebration` wardrobe outfit, and `New Year / Classic Bakery` switcher in Settings.
+- **📏 `ml` / `g` Units Everywhere (`Room v8`):** Full liquid vs solid unit tracking across entities, scanners, online DBs, backups, and UI.
+- **✨ Estimate Missing Sugars, Saturated Fat & Sodium:** Offline & AI extrapolator extended with `SUGARS` and `SATURATED_FAT`, respecting explicit `0` vs unknown `?`, plus tightened AI prompts.
+- **☕ Auto-Detect Caffeine:** Estimates caffeine across scans/imports, parses EU `"caffeina: XX mg / 100 ml"` label notices, adds editable preview chips, and provides a 1-tap **"Add estimated caffeine"** button in Edit Log (forward-only for old entries).
+- **🌍 More Food Databases (Option C):** Live Pantry search (**OFF Italy**, **OFF India**, **OFF Global**, **USDA** with EU carb conversion + optional API key), **`107`** unique bundled Italy/India reference foods (**`566`** total built-in), and upgraded `build_offline_food_db.py` (`IFCT`, `INDB`, `Swiss FSVO`, `CREA`, `CIQUAL`).
+- **🍽️ Group Pasted/Shared AI Meals, 💧 Water Tracking Toggle & ⚖️ Fixed Portions:** Group multi-dish AI imports as one Diary card, hide water tracking independently of reminders, and preserve `1×` serving sizes when editing eaten amounts.
+
+---
+
 ## ✅ Shipped in `v1.11.2`
 - **🍽️ Only the dishes from an AI's reply:** notes and menu advice are no longer logged as food, and the preview names what it left out. AI Skills answers can be longer.
 
@@ -178,7 +188,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.10.5`)
+## 🚀 Upcoming (Post-`v1.12.0`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
-- **Custom Allergen & Dietary Tags:** Filter pantry search and meal planner for vegetarian, vegan, dairy-free, or halal preferences.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.
+- **Downloadable Regional Offline DB Packs:** One-tap optional SQLite bundle downloads built from open datasets (OFF Italy/India, USDA, IFCT/INDB, Swiss FSVO, CIQUAL).

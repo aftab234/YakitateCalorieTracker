@@ -144,6 +144,10 @@ object CoffeeCaffeineCatalog {
                 }
             } else if (caf > 0.0) {
                 totalCups += 1
+                val inferred = CaffeineEstimator.estimate(log.name, log.grams, log.unit)?.category
+                if (inferred != null) {
+                    counts[inferred] = (counts[inferred] ?: 0) + 1
+                }
             }
         }
         return CoffeeDailySummary(

@@ -3,6 +3,7 @@ package com.aftab234.yakitate.domain.ocr
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientSpec
 import com.aftab234.yakitate.domain.nutrition.NutrientUnit
+import com.aftab234.yakitate.domain.wellness.CaffeineEstimator
 import kotlin.math.abs
 
 /**
@@ -362,9 +363,14 @@ object NutritionLabelParser {
         fun scaleOpt(v: Double?): Double? = v?.let { if (detectedBasisGrams != 100.0) it * scaleTo100g else it }
 
         val scaledExtras = if (detectedBasisGrams != 100.0) {
-            extraNutrients.mapValues { (_, v) -> v * scaleTo100g }
+            extraNutrients.mapValues { (_, v) -> v * scaleTo100g }.toMutableMap()
         } else {
-            extraNutrients
+            extraNutrients.toMutableMap()
+        }
+        if ("caffeine_mg" !in scaledExtras) {
+            CaffeineEstimator.extractFromLabelText(rawLines)?.let { cafMg100 ->
+                scaledExtras["caffeine_mg"] = cafMg100
+            }
         }
 
         return ParsedNutritionLabel(

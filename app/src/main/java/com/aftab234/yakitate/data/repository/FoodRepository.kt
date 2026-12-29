@@ -33,8 +33,10 @@ import com.aftab234.yakitate.data.importer.BitePalImportResult
 import com.aftab234.yakitate.data.importer.BitePalImporter
 import com.aftab234.yakitate.data.importer.ExternalWorkoutEntry
 import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
+import com.aftab234.yakitate.data.remote.OffRegion
 import com.aftab234.yakitate.data.remote.OpenFoodFactsClient
 import com.aftab234.yakitate.data.remote.RecipeUrlImporter
+import com.aftab234.yakitate.data.remote.UsdaFoodDataClient
 import com.aftab234.yakitate.data.security.SecureKeyStore
 import com.aftab234.yakitate.data.vision.PlateVisionAnalyzer
 import com.aftab234.yakitate.data.vision.PlateVisionResult
@@ -104,6 +106,13 @@ data class HealthConnectSyncSummary(
     val syncedWeights: Int
 )
 
+enum class OnlineFoodSource(val labelEn: String, val labelIt: String) {
+    OFF_ITALY("OFF Italy", "OFF Italia"),
+    OFF_INDIA("OFF India", "OFF India"),
+    OFF_GLOBAL("OFF Global", "OFF Globale"),
+    USDA("USDA", "USDA")
+}
+
 class FoodRepository(
     private val dao: YakitateDao,
     private val seeder: CuratedFoodSeeder,
@@ -114,7 +123,8 @@ class FoodRepository(
     private val plateVision: PlateVisionAnalyzer,
     private val recipeUrlImporter: RecipeUrlImporter = RecipeUrlImporter(),
     private val healthConnect: HealthConnectManager? = null,
-    appContext: Context? = null
+    appContext: Context? = null,
+    private val usdaClient: UsdaFoodDataClient = UsdaFoodDataClient()
 ) {
     private val appCtx: Context? = appContext?.applicationContext
     private val companionPrefs = appCtx?.getSharedPreferences("yakitate_companion_prefs", Context.MODE_PRIVATE)
@@ -124,6 +134,32 @@ class FoodRepository(
         seeder.seedIfEmpty()
         bundleImporter.importFromAssetIfPresent()
         migrateLegacyImportedWorkoutsIfAny()
+    }
+
+    fun loadUsdaApiKey(): String = companionPrefs?.getString("usda_api_key", null).orEmpty()
+
+    fun saveUsdaApiKey(key: String) {
+        companionPrefs?.edit()?.putString("usda_api_key", key.trim())?.apply()
+    }
+
+    suspend fun searchOnlineFoods(query: String, source: OnlineFoodSource): Result<List<FoodItemEntity>> {
+        val cleanQuery = query.trim()
+        if (cleanQuery.length < 2) return Result.success(emptyList())
+        return when (source) {
+            OnlineFoodSource.OFF_ITALY -> offClient.searchProducts(cleanQuery, OffRegion.ITALY)
+            OnlineFoodSource.OFF_INDIA -> offClient.searchProducts(cleanQuery, OffRegion.INDIA)
+            OnlineFoodSource.OFF_GLOBAL -> offClient.searchProducts(cleanQuery, OffRegion.GLOBAL)
+            OnlineFoodSource.USDA -> usdaClient.searchFoods(cleanQuery, loadUsdaApiKey())
+        }
+    }
+
+    suspend fun cacheOnlineFood(food: FoodItemEntity): FoodItemEntity {
+        val existingByBarcode = food.barcode?.takeIf { it.isNotBlank() }?.let { dao.findByBarcode(it) }
+        if (existingByBarcode != null) return existingByBarcode
+        val existingByName = dao.findFoodByName(food.name)
+        if (existingByName != null && existingByName.source == food.source) return existingByName
+        val id = dao.upsertFood(food.copy(updatedAtEpochMs = System.currentTimeMillis()))
+        return food.copy(id = id)
     }
 
     private suspend fun migrateLegacyImportedWorkoutsIfAny() {

@@ -124,6 +124,8 @@ fun ExtrapolateNutrientsDialog(
                             MajorNutrientKey.CARBS -> "${s.carbs} (g)"
                             MajorNutrientKey.FAT -> "${s.fat} (g)"
                             MajorNutrientKey.FIBER -> "${s.fiber} (g)"
+                            MajorNutrientKey.SUGARS -> "${s.sugarsLabel} (g)"
+                            MajorNutrientKey.SATURATED_FAT -> if (s.isItalian) "Grassi saturi (g)" else "Sat. fat (g)"
                             MajorNutrientKey.SODIUM_MG -> "${s.sodiumLabel} (mg)"
                         }
                         val beforeTxt = if (field.key == MajorNutrientKey.KCAL || field.key == MajorNutrientKey.SODIUM_MG) {

@@ -136,6 +136,7 @@ import com.aftab234.yakitate.data.vision.SkillAssistantReply
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.NutrientTotal
@@ -145,6 +146,7 @@ import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
 import com.aftab234.yakitate.domain.nutrition.PortionFractionParser
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.BakeryCompanionEngine
+import com.aftab234.yakitate.domain.wellness.CaffeineEstimator
 import com.aftab234.yakitate.domain.wellness.CoffeeCaffeineCatalog
 import com.aftab234.yakitate.domain.wellness.CoffeeDrinkSpec
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
@@ -188,9 +190,11 @@ import com.aftab234.yakitate.ui.scanner.PlateResultDialog
 import com.aftab234.yakitate.ui.theme.AmberBorder
 import com.aftab234.yakitate.ui.theme.AmberText
 import com.aftab234.yakitate.ui.theme.AmberWarning
+import com.aftab234.yakitate.ui.theme.AppThemeStyle
 import com.aftab234.yakitate.ui.theme.CarbsColor
 import com.aftab234.yakitate.ui.theme.FatColor
 import com.aftab234.yakitate.ui.theme.FiberColor
+import com.aftab234.yakitate.ui.theme.LocalAppThemeStyle
 import com.aftab234.yakitate.ui.theme.ProteinColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -235,7 +239,7 @@ fun DiaryScreen(
     onSaveExternalAiUrl: (String) -> Unit = {},
     onSetSkillActive: (id: String, active: Boolean) -> Unit = { _, _ -> },
     onRunSkillAssistant: (suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>)? = null,
-    onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment?) -> Unit = { _, _, _, _ -> },
+    onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment?, String?) -> Unit = { _, _, _, _, _ -> },
     onLogCoffeeDrink: (CoffeeDrinkSpec, SugarLevel, Boolean, LogMoment?) -> Unit = { _, _, _, _ -> },
     onDescribeMensaTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
     todayWorkouts: List<WorkoutLogEntity> = emptyList(),
@@ -389,8 +393,9 @@ fun DiaryScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
+            val isNewYearTheme = LocalAppThemeStyle.current == AppThemeStyle.NEW_YEAR
             AnimeHeroHeader(
-                bannerRes = R.drawable.diary_hero_banner,
+                bannerRes = if (isNewYearTheme) R.drawable.diary_hero_banner_new_year else R.drawable.diary_hero_banner,
                 title = "Yakitate",
                 subtitle = if (selectedDate == today) {
                     s.diarySubtitle
@@ -527,7 +532,7 @@ fun DiaryScreen(
             val effectiveGoal = remember(goal, effectiveKcalTarget) {
                 goal.copy(kcalTarget = effectiveKcalTarget)
             }
-            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, effectiveGoal, streakStats, s.isItalian, hideNumbers, wellness.limits) {
+            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, effectiveGoal, streakStats, s.isItalian, hideNumbers, wellness.limits, wellness.settings.waterTrackingEnabled) {
                 BakeryCompanionEngine.evaluateDailyCompanion(
                     totalKcal = totalKcal,
                     totalProtein = totalProtein,
@@ -538,7 +543,8 @@ fun DiaryScreen(
                     streak = streakStats,
                     isItalian = s.isItalian,
                     sodiumLimitMg = wellness.limits["sodium_mg"]?.max ?: BakeryCompanionEngine.DEFAULT_SODIUM_LIMIT_MG,
-                    hideNumbers = hideNumbers
+                    hideNumbers = hideNumbers,
+                    waterTrackingEnabled = wellness.settings.waterTrackingEnabled
                 )
             }
             val outfitAccent = Color(selectedOutfit.accentHex)
@@ -648,17 +654,20 @@ fun DiaryScreen(
             }
         }
 
-        item {
-            HydrationAndFastingRow(
-                waterMl = waterMl,
-                waterTargetMl = goal.waterTargetMl,
-                showFasting = wellness.settings.fastingEnabled,
-                activeFast = activeFast,
-                defaultFastingHours = goal.fastingTargetHours,
-                onAddWater = onAddWater,
-                onStartFast = onStartFast,
-                onEndFast = onEndFast
-            )
+        if (wellness.settings.waterTrackingEnabled || wellness.settings.fastingEnabled) {
+            item {
+                HydrationAndFastingRow(
+                    waterMl = waterMl,
+                    waterTargetMl = goal.waterTargetMl,
+                    showWater = wellness.settings.waterTrackingEnabled,
+                    showFasting = wellness.settings.fastingEnabled,
+                    activeFast = activeFast,
+                    defaultFastingHours = goal.fastingTargetHours,
+                    onAddWater = onAddWater,
+                    onStartFast = onStartFast,
+                    onEndFast = onEndFast
+                )
+            }
         }
 
         if (wellness.limits.limits.isNotEmpty() || wellness.limits.needsWeight.isNotEmpty()) {
@@ -1206,7 +1215,7 @@ fun DiaryScreen(
                         is DiarySlotEntry.Single -> {
                             val log = entry.log
                             val timeLabel = formatLogTime(log.loggedAtEpochMs, use24HourClock, appLocale)
-                            val subMeta = if (timeLabel.isNotBlank()) "${log.grams.roundToInt()} g • $timeLabel" else "${log.grams.roundToInt()} g"
+                            val subMeta = if (timeLabel.isNotBlank()) "${log.grams.roundToInt()} ${log.unit} • $timeLabel" else "${log.grams.roundToInt()} ${log.unit}"
                             Card(
                                 shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1467,7 +1476,7 @@ fun DiaryScreen(
                                                             overflow = TextOverflow.Ellipsis
                                                         )
                                                         Text(
-                                                            "${subLog.grams.roundToInt()} g" +
+                                                            "${subLog.grams.roundToInt()} ${subLog.unit}" +
                                                                 hideable(" • P ${subLog.protein.roundToInt()}g C ${subLog.carbs.roundToInt()}g F ${subLog.fat.roundToInt()}g"),
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1643,8 +1652,8 @@ fun DiaryScreen(
                     ?: Result.failure(IllegalStateException("Skill assistant unavailable"))
             },
             onOpenPasteImport = { prefill -> pasteMealDialogPrefill = prefill },
-            onLogStructuredDishes = { dishes, slot, asMensa, at ->
-                onLogStructuredMealDishes(dishes, slot, asMensa, at)
+            onLogStructuredDishes = { dishes, slot, asMensa, at, groupTitle ->
+                onLogStructuredMealDishes(dishes, slot, asMensa, at, groupTitle)
             },
             onDismiss = { showSkillsHubDialog = false }
         )
@@ -1655,8 +1664,8 @@ fun DiaryScreen(
             initialText = initialText,
             defaultMealSlot = defaultMealSlot,
             onDismiss = { pasteMealDialogPrefill = null },
-            onConfirmLog = { dishes, slot, asMensa, at ->
-                onLogStructuredMealDishes(dishes, slot, asMensa, at)
+            onConfirmLog = { dishes, slot, asMensa, at, groupTitle ->
+                onLogStructuredMealDishes(dishes, slot, asMensa, at, groupTitle)
                 pasteMealDialogPrefill = null
             }
         )
@@ -2410,6 +2419,7 @@ private fun DescribeMealAiDialog(
 private fun HydrationAndFastingRow(
     waterMl: Int,
     waterTargetMl: Int,
+    showWater: Boolean,
     showFasting: Boolean,
     activeFast: FastingSessionEntity?,
     defaultFastingHours: Int,
@@ -2441,7 +2451,7 @@ private fun HydrationAndFastingRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Water Card
-        Card(
+        if (showWater) Card(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -2645,8 +2655,18 @@ private fun EditLogDialog(
     val cleanName = EntryRenamer.clean(nameText)
     val nameChanged = cleanName.isNotEmpty() && cleanName != log.name
     val otherSameName = (sameNameCount - 1).coerceAtLeast(0)
-    val baseServingG = activeLog.grams.coerceAtLeast(1.0)
-    var portionsText by remember(log) { mutableStateOf("1") }
+    val baseServingG = activeLog.servingSizeGrams.takeIf { it > 0.0 }
+        ?: referenceFoods.firstOrNull { it.id == activeLog.foodItemId }?.servingSizeGrams?.takeIf { it > 0.0 }
+        ?: activeLog.grams.coerceAtLeast(1.0)
+    var unitChoice by remember(log) {
+        mutableStateOf(
+            if (log.unit.equals(MeasurementUnit.ML, true)) MeasurementUnit.ML
+            else MeasurementUnit.inferFromLabelOrName(name = log.name, mealSlot = log.mealSlot, origin = log.entryOrigin)
+        )
+    }
+    var portionsText by remember(log) {
+        mutableStateOf(PortionFractionParser.format(log.grams / baseServingG))
+    }
     var gramsText by remember(log) { mutableStateOf(PortionFractionParser.formatGrams(log.grams)) }
     var kcalText by remember(log) { mutableStateOf(log.kcal.roundToInt().toString()) }
     val logWhen = rememberLogWhenState(existingLogMoment(log), key = log)
@@ -2655,6 +2675,17 @@ private fun EditLogDialog(
     }
     var showExtrapolateDialog by remember { mutableStateOf(false) }
     val hideNumbers = LocalWellness.current.hideNumbers
+    val existingExtrasMap = remember(activeLog.extraNutrientsJson) {
+        NutrientCatalog.decodeNutrientMap(activeLog.extraNutrientsJson)
+    }
+    var manualCaffeineAdded by remember(log) { mutableStateOf((existingExtrasMap["caffeine_mg"] ?: 0.0) > 0.0) }
+    val caffeineEstForLog = remember(activeLog.name, gramsText, unitChoice, manualCaffeineAdded) {
+        if (manualCaffeineAdded) null
+        else {
+            val gNow = gramsText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(1.0) ?: activeLog.grams
+            CaffeineEstimator.estimate(activeLog.name, gNow, unitChoice)
+        }
+    }
 
     // Sugars, saturated fat and sodium per gram, null while unknown: they follow the portion, and a typed value stays exact.
     val sideKeys = listOf(NutrientKnowledge.SUGARS, NutrientKnowledge.SATURATED_FAT, NutrientKnowledge.SODIUM)
@@ -2677,13 +2708,21 @@ private fun EditLogDialog(
     val baseGrams = activeLog.grams.coerceAtLeast(1.0)
     val baseFactor100 = 100.0 / baseGrams
     val baseNaMg = if (activeLog.sodiumMg > 0.0) activeLog.sodiumMg else NutrientCatalog.saltGramsToSodiumMg(activeLog.salt)
+    val knownZeroMajors = buildSet {
+        if (NutrientKnowledge.SUGARS in existingExtrasMap) add(MajorNutrientKey.SUGARS)
+        if (NutrientKnowledge.SATURATED_FAT in existingExtrasMap) add(MajorNutrientKey.SATURATED_FAT)
+        if (NutrientKnowledge.SODIUM in existingExtrasMap) add(MajorNutrientKey.SODIUM_MG)
+    }
     val per100Current = MajorNutrientsPer100g(
         kcal = activeLog.kcal * baseFactor100,
         protein = activeLog.protein * baseFactor100,
         carbs = activeLog.carbs * baseFactor100,
         fat = activeLog.fat * baseFactor100,
         fiber = activeLog.fiber * baseFactor100,
-        sodiumMg = baseNaMg * baseFactor100
+        sodiumMg = baseNaMg * baseFactor100,
+        sugars = (NutrientKnowledge.amountOf(activeLog, NutrientKnowledge.SUGARS) ?: 0.0) * baseFactor100,
+        saturatedFat = (NutrientKnowledge.amountOf(activeLog, NutrientKnowledge.SATURATED_FAT) ?: 0.0) * baseFactor100,
+        knownZeroKeys = knownZeroMajors
     )
     val missingMajor = remember(activeLog) {
         NutrientExtrapolator.detectMissingMajorKeys(activeLog.name, per100Current)
@@ -2719,6 +2758,30 @@ private fun EditLogDialog(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (s.isItalian) {
+                            "1 porzione = ${PortionFractionParser.formatGrams(baseServingG)} $unitChoice"
+                        } else {
+                            "1 portion = ${PortionFractionParser.formatGrams(baseServingG)} $unitChoice"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(MeasurementUnit.GRAMS, MeasurementUnit.ML).forEach { u ->
+                            FilterChip(
+                                selected = unitChoice == u,
+                                onClick = { unitChoice = u },
+                                label = { Text(u) }
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedTextField(
@@ -2745,11 +2808,30 @@ private fun EditLogDialog(
                                 rescaleTo(newG)
                             }
                         },
-                        label = { Text(if (s.isItalian) "Grammi" else "Grams") },
+                        label = { Text(MeasurementUnit.longLabel(unitChoice, s.isItalian)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
+                }
+                if (caffeineEstForLog != null) {
+                    OutlinedButton(
+                        onClick = {
+                            val updatedExtras = NutrientCatalog.decodeNutrientMap(activeLog.extraNutrientsJson).toMutableMap()
+                            updatedExtras["caffeine_mg"] = caffeineEstForLog.caffeineMg
+                            activeLog = activeLog.copy(extraNutrientsJson = NutrientCatalog.encodeNutrientMap(updatedExtras))
+                            manualCaffeineAdded = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (s.isItalian) {
+                                "☕ Aggiungi caffeina stimata (~${caffeineEstForLog.caffeineMg.roundToInt()} mg)"
+                            } else {
+                                "☕ Add estimated caffeine (~${caffeineEstForLog.caffeineMg.roundToInt()} mg)"
+                            }
+                        )
+                    }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
@@ -2872,7 +2954,9 @@ private fun EditLogDialog(
                         extraNutrientsJson = scaledExtraJson,
                         dateIso = moment.dateIso,
                         mealSlot = mealSlotChoice.name,
-                        loggedAtEpochMs = moment.epochMs()
+                        loggedAtEpochMs = moment.epochMs(),
+                        unit = unitChoice,
+                        servingSizeGrams = baseServingG
                     ),
                         sugars = sidePerGram[NutrientKnowledge.SUGARS]?.times(newG),
                         saturatedFat = sidePerGram[NutrientKnowledge.SATURATED_FAT]?.times(newG),
@@ -2901,6 +2985,12 @@ private fun EditLogDialog(
                 val scale = curG / 100.0
                 val newKcal = updatedPer100.kcal * scale
                 if (updatedPer100.sodiumMg > 0.0) sidePerGram[NutrientKnowledge.SODIUM] = updatedPer100.sodiumMg / 100.0
+                if (updatedPer100.sugars > 0.0 || MajorNutrientKey.SUGARS in updatedPer100.knownZeroKeys) {
+                    sidePerGram[NutrientKnowledge.SUGARS] = updatedPer100.sugars / 100.0
+                }
+                if (updatedPer100.saturatedFat > 0.0 || MajorNutrientKey.SATURATED_FAT in updatedPer100.knownZeroKeys) {
+                    sidePerGram[NutrientKnowledge.SATURATED_FAT] = updatedPer100.saturatedFat / 100.0
+                }
                 activeLog = activeLog.copy(
                     grams = curG,
                     kcal = newKcal,
@@ -2908,6 +2998,8 @@ private fun EditLogDialog(
                     carbs = updatedPer100.carbs * scale,
                     fat = updatedPer100.fat * scale,
                     fiber = updatedPer100.fiber * scale,
+                    sugars = updatedPer100.sugars * scale,
+                    saturatedFat = updatedPer100.saturatedFat * scale,
                     sodiumMg = updatedPer100.sodiumMg * scale,
                     salt = NutrientCatalog.sodiumMgToSaltGrams(updatedPer100.sodiumMg * scale),
                     extraNutrientsJson = NutrientCatalog.encodeNutrientMap(

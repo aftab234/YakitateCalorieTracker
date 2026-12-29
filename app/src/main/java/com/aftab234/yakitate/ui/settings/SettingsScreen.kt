@@ -133,6 +133,8 @@ fun SettingsScreen(
     plugins: PluginsUi = PluginsUi(),
     externalAiUrl: String = "",
     onSaveExternalAiUrl: (String) -> Unit = {},
+    usdaApiKey: String = "",
+    onSaveUsdaApiKey: (String) -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTimeFormat: (TimeFormatPref) -> Unit = {},
     onUpdateReminderSettings: (ReminderSettings) -> Unit = {},
@@ -162,6 +164,7 @@ fun SettingsScreen(
     var mascotNameDraft by remember(mascotName) { mutableStateOf(mascotName) }
     var showTargetCalculator by remember { mutableStateOf(false) }
     var externalUrlDraft by remember(externalAiUrl) { mutableStateOf(externalAiUrl) }
+    var usdaKeyDraft by remember(usdaApiKey) { mutableStateOf(usdaApiKey) }
     var copiedSkillSnippet by remember { mutableStateOf(false) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -814,9 +817,9 @@ fun SettingsScreen(
                     }
                     Text(
                         if (s.isItalian) {
-                            "Genera un file SQLite leggero Open Food Facts Italia + USDA con scripts/build_offline_food_db.py e importalo qui."
+                            "Genera un file SQLite offline (Open Food Facts Italia/India, IFCT 2017, INDB, Swiss FSVO, CREA, CIQUAL, USDA) con scripts/build_offline_food_db.py e importalo qui."
                         } else {
-                            "Generate a slim Italy Open Food Facts + USDA SQLite file using scripts/build_offline_food_db.py and import it here."
+                            "Generate a slim offline SQLite bundle (Open Food Facts Italy/India, IFCT 2017, INDB, Swiss FSVO, CREA, CIQUAL, USDA) using scripts/build_offline_food_db.py and import it here."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -825,6 +828,27 @@ fun SettingsScreen(
                         Icon(Icons.Default.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(if (s.isItalian) "Importa SQLite Offline (.db)" else "Import Offline SQLite (.db)")
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    OutlinedTextField(
+                        value = usdaKeyDraft,
+                        onValueChange = { usdaKeyDraft = it },
+                        label = { Text(if (s.isItalian) "Chiave API USDA (opzionale)" else "USDA API Key (optional)") },
+                        placeholder = { Text("DEMO_KEY") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        if (s.isItalian) {
+                            "Vuoto = usa DEMO_KEY gratuita per la ricerca online USDA FoodData Central. Una chiave data.gov gratuita aumenta i limiti."
+                        } else {
+                            "Blank uses the free DEMO_KEY for live USDA FoodData Central search. A free data.gov key raises hourly limits."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = { onSaveUsdaApiKey(usdaKeyDraft) }) {
+                        Text(if (s.isItalian) "Salva chiave USDA" else "Save USDA Key")
                     }
                 }
             }

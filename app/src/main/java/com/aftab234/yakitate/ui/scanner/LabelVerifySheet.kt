@@ -64,6 +64,7 @@ import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.nutrition.NutrientExtrapolator
@@ -103,7 +104,15 @@ fun LabelVerifyDialog(
 
     val initialBasis = parsed.detectedBasisGrams.takeIf { it > 0.0 } ?: 100.0
     val initialDisplayScale = initialBasis / 100.0
-    val basisUnit = parsed.basisUnit.ifBlank { "g" }
+    var basisUnit by remember(context) {
+        mutableStateOf(
+            when {
+                parsed.basisUnit.equals(MeasurementUnit.ML, true) -> MeasurementUnit.ML
+                existing?.unit.equals(MeasurementUnit.ML, true) -> MeasurementUnit.ML
+                else -> MeasurementUnit.inferFromLabelOrName(existing?.servingLabel, existing?.name)
+            }
+        )
+    }
     fun fmtScaled(per100: Double?): String = fmt(per100?.let { it * initialDisplayScale })
 
     var name by remember(context.sessionId) { mutableStateOf(existing?.name ?: "") }
@@ -413,6 +422,13 @@ fun LabelVerifyDialog(
                                         label = { Text("${fmt(parsedServingQuick)}$basisUnit") }
                                     )
                                 }
+                                listOf(MeasurementUnit.GRAMS, MeasurementUnit.ML).forEach { u ->
+                                    FilterChip(
+                                        selected = basisUnit == u,
+                                        onClick = { basisUnit = u },
+                                        label = { Text(u) }
+                                    )
+                                }
                             }
                         }
                         if (isNon100Basis) {
@@ -480,7 +496,7 @@ fun LabelVerifyDialog(
                                 logGramsStr = next
                             }
                         },
-                        label = "Serving (g)",
+                        label = "Serving ($basisUnit)",
                         isWarning = false,
                         modifier = Modifier.weight(1f)
                     )
@@ -536,9 +552,11 @@ fun LabelVerifyDialog(
                     carbs = carbs,
                     fat = fat,
                     fiber = fiber,
-                    sodiumMg = sodiumMg
+                    sodiumMg = sodiumMg,
+                    sugars = sugars,
+                    saturatedFat = satFat
                 )
-                val missingMajor = remember(name, kcal, protein, carbs, fat, fiber, sodiumMg) {
+                val missingMajor = remember(name, kcal, protein, carbs, fat, fiber, sugars, satFat, sodiumMg) {
                     NutrientExtrapolator.detectMissingMajorKeys(name, currentMajor)
                 }
                 if (missingMajor.isNotEmpty()) {
@@ -636,7 +654,7 @@ fun LabelVerifyDialog(
                         logGramsEdited = true
                         logGramsStr = next
                     },
-                    label = "Log Portion Now (g, blank to save only)",
+                    label = "Log Portion Now ($basisUnit, blank to save only)",
                     isWarning = false,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -686,6 +704,7 @@ fun LabelVerifyDialog(
                     extraNutrientsJson = NutrientCatalog.encodeNutrientMap(NutrientKnowledge.withKnownZeros(parsedExtras, knownZeroKeys)),
                     servingSizeGrams = servingG,
                     servingLabel = "${servingG.roundToInt()} $basisUnit",
+                    unit = basisUnit,
                     isVerifiedPantry = true,
                     source = "LABEL_OCR"
                 )
@@ -700,7 +719,16 @@ fun LabelVerifyDialog(
     )
 
     if (showExtrapolateDialog) {
-        val currentMajor = MajorNutrientsPer100g(kcal100, protein100, carbs100, fat100, fiber100, sodiumMg100)
+        val currentMajor = MajorNutrientsPer100g(
+            kcal = kcal100,
+            protein = protein100,
+            carbs = carbs100,
+            fat = fat100,
+            fiber = fiber100,
+            sodiumMg = sodiumMg100,
+            sugars = sugars100,
+            saturatedFat = satFat100
+        )
         ExtrapolateNutrientsDialog(
             foodName = name.ifBlank { existing?.name.orEmpty() },
             currentPer100g = currentMajor,
@@ -714,6 +742,8 @@ fun LabelVerifyDialog(
                 carbsStr = fmt(updated.carbs * toBasis)
                 fatStr = fmt(updated.fat * toBasis)
                 fiberStr = fmt(updated.fiber * toBasis)
+                sugarsStr = fmt(updated.sugars * toBasis)
+                satFatStr = fmt(updated.saturatedFat * toBasis)
                 sodiumMgStr = fmt(updated.sodiumMg * toBasis)
                 saltStr = fmt(NutrientCatalog.sodiumMgToSaltGrams(updated.sodiumMg * toBasis))
                 showExtrapolateDialog = false

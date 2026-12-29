@@ -1,56 +1,56 @@
 <div align="center">
-  <img src="docs/assets/mascot_christmas_avatar.png" alt="Yakitate Christmas Baker Mascot" width="144" />
-  <h1>🎄 Yakitate (焼きたて) Calorie Tracker ❄️</h1>
+  <img src="docs/assets/mascot_new_year_avatar.png" alt="Yakitate New Year Baker Mascot" width="144" />
+  <h1>🎆 Yakitate (焼きたて) Calorie Tracker ✨</h1>
   <p><strong>Freshly Baked (<em>appena sfornato</em>) student-first, offline Android calorie, macro &amp; micronutrient tracker for Bologna, Italy — built for UniBo students, Bologna locals, Italian bakeries &amp; regional Indian kitchens.</strong></p>
 
   <p>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/releases/latest">
-      <img src="https://img.shields.io/github/v/release/aftab234/YakitateCalorieTracker?style=for-the-badge&logo=android&logoColor=white&label=Latest%20APK&color=C41E3A&cacheSeconds=300" alt="Latest Release" />
+      <img src="https://img.shields.io/github/v/release/aftab234/YakitateCalorieTracker?style=for-the-badge&logo=android&logoColor=white&label=Latest%20APK&color=1E2A5A&cacheSeconds=300" alt="Latest Release" />
     </a>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/releases">
-      <img src="https://img.shields.io/github/downloads/aftab234/YakitateCalorieTracker/total?style=for-the-badge&logo=github&logoColor=white&label=Downloads&color=1B6B3A" alt="Total Downloads" />
+      <img src="https://img.shields.io/github/downloads/aftab234/YakitateCalorieTracker/total?style=for-the-badge&logo=github&logoColor=white&label=Downloads&color=D4AF37" alt="Total Downloads" />
     </a>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/actions/workflows/ci.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/aftab234/YakitateCalorieTracker/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Android%20CI&color=1B6B3A" alt="Android CI" />
+      <img src="https://img.shields.io/github/actions/workflow/status/aftab234/YakitateCalorieTracker/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=Android%20CI&color=1E2A5A" alt="Android CI" />
     </a>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/actions/workflows/release.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/aftab234/YakitateCalorieTracker/release.yml?style=for-the-badge&logo=gradle&logoColor=white&label=Release%20APK&color=D4AF37" alt="Release APK" />
+      <img src="https://img.shields.io/github/actions/workflow/status/aftab234/YakitateCalorieTracker/release.yml?style=for-the-badge&logo=gradle&logoColor=white&label=Release%20APK&color=A85428" alt="Release APK" />
     </a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Kotlin-Android-7A3E2D?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
-    <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-C41E3A?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
-    <img src="https://img.shields.io/badge/Room%20SQLite-FTS4%20Offline-1B6B3A?style=flat-square&logo=sqlite&logoColor=white" alt="Room SQLite" />
-    <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1B6B3A?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
-    <img src="https://img.shields.io/badge/Curated%20Foods-459-D4AF37?style=flat-square" alt="459 Curated Foods" />
+    <img src="https://img.shields.io/badge/Kotlin-Android-A85428?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
+    <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-1E2A5A?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
+    <img src="https://img.shields.io/badge/Room%20SQLite-FTS4%20Offline-1E2A5A?style=flat-square&logo=sqlite&logoColor=white" alt="Room SQLite" />
+    <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1E2A5A?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
+    <img src="https://img.shields.io/badge/Built--in%20Foods-566-D4AF37?style=flat-square" alt="566 Built-in Foods" />
     <img src="https://img.shields.io/badge/Starter%20Recipes-29-D4AF37?style=flat-square" alt="29 Starter Recipes" />
-    <img src="https://img.shields.io/badge/100%25-Offline%20First-7A3E2D?style=flat-square" alt="Offline First" />
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-C41E3A?style=flat-square" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/100%25-Offline%20First-A85428?style=flat-square" alt="Offline First" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1E2A5A?style=flat-square" alt="MIT License" /></a>
   </p>
 
   <p>
     <a href="https://github.com/aftab234/YakitateCalorieTracker/releases/latest">
-      <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-C41E3A?style=for-the-badge" alt="Download Signed APK" />
+      <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-1E2A5A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%84%20View%20Changelog-v1.11.2-1B6B3A?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%86%20View%20Changelog-v1.12.0-D4AF37?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
-      <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-D4AF37?style=for-the-badge" alt="Roadmap" />
+      <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-A85428?style=for-the-badge" alt="Roadmap" />
     </a>
     <a href=".github/ISSUE_TEMPLATE/food_request.md">
-      <img src="https://img.shields.io/badge/%F0%9F%A5%90%20Request%20a%20Food-Bologna%20%2F%20Indian-7A3E2D?style=for-the-badge" alt="Request a Food" />
+      <img src="https://img.shields.io/badge/%F0%9F%A5%90%20Request%20a%20Food-Bologna%20%2F%20Indian-1E2A5A?style=for-the-badge" alt="Request a Food" />
     </a>
   </p>
 
   <br />
-  <img src="docs/assets/yakitate_anime_christmas_banner.png" alt="Yakitate Anime Christmas Bakery Banner" width="860" />
+  <img src="docs/assets/yakitate_anime_new_year_banner.png" alt="Yakitate Anime New Year Bakery Banner" width="860" />
 </div>
 
 ---
 
-## 🎄 Why *Yakitate*?
+## 🎆 Why *Yakitate*?
 
 In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact spirit of Italian ***appena sfornato***. Designed around daily life in **Bologna** (targeted on **Redmi Note 15 Pro 5G / Dimensity 7400-Ultra**), it brings together local *trattorie*, **University of Bologna (ER.GO / Mensa UniBo)** daily menus, **Lidl *Il Forno* / Coop / In's Mercato / Cafe** bakeries, *Via Zamboni / Via Petroni* student eats, and **Odia, Bengali, Bihari, North Indian**, and **Indian-Italian** home cooking — **100% local on-device** with zero accounts, subscriptions, or cloud lock-in.
 
@@ -71,8 +71,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🥐 459 Curated Foods &amp; Mensa ½+½ Tray Builder</h3>
-      Room FTS4 offline search across <strong>UniBo Canteens</strong> (interactive home-page <em>Menu Completo / Ridotto</em>, <strong>½+½ Contorni</strong> &amp; AI Describe), <strong>Lidl / Coop / In's Bakery &amp; Cafe</strong>, Bologna street eats, and regional Indian kitchens + <strong>29 homemade recipes</strong>.
+      <h3>🥐 566 Built-in Foods &amp; Mensa ½+½ Tray Builder</h3>
+      Room FTS4 offline search across <strong>459 curated foods</strong> (UniBo Canteens with <strong>½+½ Contorni</strong> &amp; AI Describe, Lidl / Coop / In's Bakery &amp; Cafe, Bologna street eats, regional Indian kitchens) + <strong>107 Italy/India regional reference foods</strong> + live <strong>OFF Italy / India / Global &amp; USDA</strong> search + <strong>29 homemade recipes</strong>.
     </td>
     <td width="50%" valign="top">
       <h3>☕ Beverages Slot, Coffee Counter &amp; AI Skills</h3>
@@ -81,8 +81,8 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🗓️ Widget, Planner, Insights PDF &amp; Companion</h3>
-      Home-screen <strong>Android Widget</strong> (<code>+250 ml</code>, Scan, Mensa), <strong>Monthly Calendar</strong>, <strong>Pantry Meal Planner</strong> (with <strong>½+½ Veg Sides</strong>), <strong>Trends &amp; PDF Report</strong>, <strong>Hydration/Fasting</strong> &amp; <strong>5 Custom Baker Outfits</strong>.
+      <h3>🗓️ Widget, Planner, Insights PDF &amp; New Year Theme</h3>
+      Home-screen <strong>Android Widget</strong> (<code>+250 ml</code>, Scan, Mensa), <strong>Monthly Calendar</strong>, <strong>Pantry Meal Planner</strong> (with <strong>½+½ Veg Sides</strong>), <strong>Trends &amp; PDF Report</strong>, <strong>Hydration/Fasting</strong> (toggleable independently of water reminders), <strong>App theme switcher</strong> (<em>New Year</em> / <em>Classic Bakery</em>), &amp; <strong>6 Custom Baker Outfits</strong>.
     </td>
     <td width="50%" valign="top">
       <h3>📤 Favorites, Reminders, Calculator &amp; 100% IT/EN</h3>
@@ -123,7 +123,7 @@ In Japanese, ***yakitate* (焼きたて)** means *"freshly baked"* — the exact
     <img src="app/src/main/res/drawable-nodpi/icon_meal_snack.webp" alt="Snack Icon" width="48" />&nbsp;&nbsp;
     <img src="app/src/main/res/drawable-nodpi/icon_meal_beverages.webp" alt="Beverages Icon" width="48" />
   </p>
-  <sub>Custom transparent WebP navigation &amp; meal-slot icons crafted alongside the anime mascot.</sub>
+  <sub>Custom transparent WebP navigation &amp; meal-slot icons crafted alongside the anime mascot — including the switchable <strong>New Year</strong> theme (midnight indigo &amp; champagne gold launcher icon, banners, nav icons, and <em>New Year Celebration</em> wardrobe outfit) and <strong>Classic Bakery</strong> theme.</sub>
 </div>
 
 ---
@@ -136,7 +136,7 @@ flowchart LR
     Cam --> T2["Tier 2: ML Kit Text OCR\n(Row/Col 100g vs Portion)"]
     Cam --> T3["Tier 3: Optional BYOK Vision AI\n(AES-256-GCM Multi-Provider)"]
 
-    T1 -->|"Local Hit"| DB[("🗄️ Room v6 + FTS4\nyakitate.db")]
+    T1 -->|"Local Hit"| DB[("🗄️ Room v8 + FTS4\nyakitate.db")]
     T1 -->|"Online Miss"| OFF["🌐 Open Food Facts v2\n(Cache Forever)"] --> DB
 
     T2 --> Atwater["⚖️ Atwater Validator\n+ NutrientCatalog Diff"]
@@ -147,7 +147,7 @@ flowchart LR
 ```
 
 ### Detailed Health & Micronutrient Tracking
-Every barcode lookup, OCR label scan, pantry item, and portion edit scales both macros **and** micronutrients, stored in the Room database (now `v6`; micronutrient columns added in `v3` via `MIGRATION_1_2` & `MIGRATION_2_3`):
+Every barcode lookup, OCR label scan, pantry item, and portion edit scales both macros **and** micronutrients, stored in the Room database (now `v8`; `unit` &amp; fixed `servingSizeGrams` added in `v8`, micronutrient columns added in `v3` via `MIGRATION_1_2`..`MIGRATION_7_8`):
 - **Sodium & Salt Focus:** Bidirectional `Sodium (mg)` &harr; `Salt (g)` sync (`salt_g × 400 = sodium_mg`) + visual alert near the `2,300 mg` daily threshold.
 - **Heart & Fats:** Sugars, Added Sugars, Saturated Fat, Trans Fat, Monounsaturated Fat, Polyunsaturated Fat, Omega-3, Cholesterol.
 - **Electrolytes & Minerals:** Sodium, Salt, Potassium, Calcium, Iron, Magnesium, Zinc, Phosphorus, Iodine, Selenium, Copper, Manganese.
@@ -155,7 +155,9 @@ Every barcode lookup, OCR label scan, pantry item, and portion edit scales both 
 
 ---
 
-## 🍱 Curated Offline Foods (`459`) & Homemade Recipes (`29`)
+## 🍱 Built-in Offline Foods (`566`) &amp; Homemade Recipes (`29`)
+
+In addition to the **`459` curated foods** below, Yakitate `v1.12.0` bundles **`107` unique regional reference foods** (`55` Italian generic foods/drinks in `ml` &amp; `g` + `52` Indian IFCT/INDB millets, dals, sabzis, steamed foods, chutneys &amp; drinks), plus live **Open Food Facts (Italy / India / Global)** and **USDA FoodData Central** search in **Kitchen &amp; Pantry**.
 
 <details>
 <summary><strong>🥐 Bakery &amp; Cafe — Lidl <em>Il Forno</em>, Coop, In's Mercato &amp; Italian Cafes (55 Items)</strong></summary>
@@ -206,12 +208,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.11.2` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.12.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.11.2` |
+| Area | Status in `v1.12.0` |
 |---|---|
+| **`v1.12.0` Features &amp; Fixes** | ✅ **🎆 New Year Theme &amp; Icon Pack** (launcher icon, nav icons, hero/pantry banners, `New Year / Classic Bakery` switcher &amp; `New Year Celebration` outfit) • **📏 `ml` / `g` Units Everywhere** • **✨ Estimate Missing Sugars, Sat. Fat &amp; Sodium** (respects unknown `?` vs explicit `0`) • **☕ Auto-Detect Caffeine** (scans, pasted AI, EU label notices + manual 1-tap add in Edit Log) • **🌍 More Food Databases (Option C)** (live OFF Italy/India/Global + USDA search with EU carb conversion, `107` bundled IT/IN foods, upgraded `build_offline_food_db.py`) • **🍽️ Group Pasted/Shared AI Meals** • **💧 Water Tracking Toggle** (independent reminders) • **⚖️ Fixed Base Portions** in Edit Log |
 | **`v1.11.2` Fixes** | ✅ **🍽️ Only the dishes from an AI's reply** — notes and menu advice are no longer logged as food, and the preview names what it left out • **Longer AI Skills answers** |
 | **`v1.11.1` Fixes** | ✅ **📋 Paste meals from another AI** — clearer steps for adding Yakitate's format to your Gemini, ChatGPT or Claude `SKILL.md`, with Import SKILL.md back on that card • **Thousands separators** in pasted replies ("1,240 kcal") are read correctly, and a total line in backticks is no longer logged as a dish |
 | **`v1.11.0` Features &amp; Fixes** | ✅ **🧩 Plugins** — 18 optional ones in Settings (lower salt, halal, vegan, Ramadan meals, more fibre…), several at once with the stricter limit winning, plus your own from a file • **📏 Daily limits** for any nutrient • **❔ Unknown instead of 0** for sugars, saturated fat and sodium nobody has read, with "at least" totals • **⚠️ Food warnings** for pork, alcohol, meat and the 14 EU allergens (not an allergy check) • **🔔 Your own reminders** • **🙈 Hide calories and macros**, or turn off the fasting timer |
@@ -246,25 +249,26 @@ YakitateCalorieTracker/
 ├── app/src/main/
 │   ├── assets/
 │   │   ├── curated_foods.json              # 459 curated Bologna, Mensa UniBo, Bakery, Indian & fusion foods
+│   │   ├── regional_reference_foods.json   # 107 unique Italy (55) & India IFCT/INDB (52) generic foods & drinks
 │   │   ├── plugins/                        # 18 optional plugins (text only, EN/IT)
 │   │   └── curated_recipes.json            # 29 multi-serving regional, Bologna & fusion starter recipes
 │   ├── java/com/aftab234/yakitate/
-│   │   ├── data/db/                        # Room v7 (MIGRATION_1_2..6_7), FTS4 search, presets, workouts & wellness DAOs
+│   │   ├── data/db/                        # Room v8 (MIGRATION_1_2..7_8), FTS4 search, presets, workouts & wellness DAOs
 │   │   ├── data/exporter/                  # RFC-4180 CSV, full JSON v2 backup/restore & A4 PDF nutrition report
 │   │   ├── data/health/                    # Two-way on-device Google Health Connect bridge & permissions
 │   │   ├── data/importer/                  # RFC-4180 External CSV parser & deduplicating importer
-│   │   ├── data/remote/                    # Open Food Facts, Recipe URL JSON-LD importer, Update Checker & plugin list
+│   │   ├── data/remote/                    # Open Food Facts (IT/IN/Global), USDA FoodData Central, Recipe URL importer & updates
 │   │   ├── data/security/                  # AndroidKeyStore AES-256-GCM encrypted BYOK store
 │   │   ├── data/vision/                    # Multi-provider Vision AI client (OpenRouter/Cloudflare/Groq/Gemini)
-│   │   ├── domain/nutrition/               # NutrientCatalog, NutrientExtrapolator & NutritionTargetCalculator
+│   │   ├── domain/nutrition/               # MeasurementUnit, NutrientCatalog, NutrientExtrapolator & TargetCalculator
 │   │   ├── domain/ocr/                     # Row/column OCR parser, Atwater validator & DB diff engine
-│   │   ├── domain/wellness/                # Baker Companion, Meal Planner, plugins, daily limits & sentence parser
+│   │   ├── domain/wellness/                # Baker Companion, CaffeineEstimator, Meal Planner, plugins & sentence parser
 │   │   ├── work/                           # Offline WorkManager smart meal, hydration & fasting reminders
-│   │   └── ui/                             # Jetpack Compose M3 screens, home widget, EN/IT i18n & calculators
-│   └── res/                                # Adaptive + mipmap anime mascot launcher, WebP UI icons & raw/ OGG voice cheers
+│   │   └── ui/                             # Jetpack Compose M3 screens, New Year/Classic themes, widget & EN/IT i18n
+│   └── res/                                # Adaptive + mipmap New Year mascot launcher, WebP UI icons & raw/ OGG voice cheers
 ├── docs/assets/
-│   ├── yakitate_anime_christmas_banner.png # 1280×640 anime Christmas hero & GitHub Social Preview banner
-│   └── mascot_christmas_avatar.png         # 512×512 Christmas baker-girl sticker badge
+│   ├── yakitate_anime_new_year_banner.png  # 1280×640 anime New Year hero & GitHub Social Preview banner
+│   └── mascot_new_year_avatar.png          # 512×512 New Year baker-girl sticker badge
 ├── ROADMAP.md                              # Shipped milestones & upcoming roadmap
 ├── scripts/
 │   └── build_offline_food_db.py            # Slim Italy OFF + USDA SQLite bundle builder
@@ -283,13 +287,13 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (228/228)
+# Run all JUnit unit tests (245/245)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs
 ./gradlew assembleDebug assembleRelease
 
-# Optional: build a sample offline SQLite DB bundle (459 foods)
+# Optional: build a sample offline SQLite DB bundle (566 foods: 459 curated + 107 regional)
 python3 scripts/build_offline_food_db.py --sample-only --output /tmp/yakitate_sample.db
 ```
 
@@ -313,6 +317,14 @@ APK outputs:
 - **Settings → Plugins → Check for new plugins** downloads the whole plugin list from the same site, only when you tap it. The request doesn't say which plugins you use.
 - When you ask a question under **AI Skills**, the text of your active plugins goes to your own AI provider. Today's totals, your limits and the foods you avoid are added only if you tick **Include my day**. A JSON backup asks before including plugins.
 - Optional Plate AI BYOK keys are encrypted on-device with **AndroidKeyStore (`AES-256-GCM`)** and never stored in GitHub.
+
+---
+
+## 🗂️ Open Food Database Attributions
+- **Open Food Facts** (Italy, India &amp; Global) — licensed under **ODbL 1.0** (`https://world.openfoodfacts.org`).
+- **USDA FoodData Central** — **CC0 1.0** public domain (`https://fdc.nal.usda.gov`); US total carbohydrate values are converted to EU available carbs (`max(0, total carbs − fiber)`).
+- **IFCT 2017** (National Institute of Nutrition, India) &amp; **INDB / Anuvaad** — regional Indian composition reference values.
+- **Swiss FSVO Food Composition Database** (native Italian names) &amp; **ANSES CIQUAL** — supported by `scripts/build_offline_food_db.py` for custom offline SQLite bundles.
 
 ---
 

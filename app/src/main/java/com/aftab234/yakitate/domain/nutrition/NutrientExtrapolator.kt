@@ -10,6 +10,8 @@ enum class MajorNutrientKey {
     CARBS,
     FAT,
     FIBER,
+    SUGARS,
+    SATURATED_FAT,
     SODIUM_MG
 }
 
@@ -19,7 +21,11 @@ data class MajorNutrientsPer100g(
     val carbs: Double,
     val fat: Double,
     val fiber: Double,
-    val sodiumMg: Double
+    val sodiumMg: Double,
+    val sugars: Double = 0.0,
+    val saturatedFat: Double = 0.0,
+    /** Nutrients that are genuinely known to be 0 (never flagged as missing). */
+    val knownZeroKeys: Set<MajorNutrientKey> = emptySet()
 )
 
 data class ExtrapolatedField(
@@ -96,11 +102,17 @@ object NutrientExtrapolator {
         if (current.fiber <= 0.0 && !isZeroFiberFood(name, current.carbs)) {
             add(MajorNutrientKey.FIBER)
         }
+        if (current.sugars <= 0.0 && MajorNutrientKey.SUGARS !in current.knownZeroKeys && current.carbs >= 1.5) {
+            add(MajorNutrientKey.SUGARS)
+        }
+        if (current.saturatedFat <= 0.0 && MajorNutrientKey.SATURATED_FAT !in current.knownZeroKeys && current.fat >= 0.8) {
+            add(MajorNutrientKey.SATURATED_FAT)
+        }
         val lower = name.lowercase()
         val plainNoSalt = noSodiumTerms.any { it in lower } && !plantFiberOverrides.any {
             it in lower && it in listOf("pizza", "focaccia", "pane", "bread", "curry", "pasta")
         }
-        if (current.sodiumMg <= 0.0 && current.kcal > 15.0 && !plainNoSalt) {
+        if (current.sodiumMg <= 0.0 && MajorNutrientKey.SODIUM_MG !in current.knownZeroKeys && current.kcal > 15.0 && !plainNoSalt) {
             add(MajorNutrientKey.SODIUM_MG)
         }
     }
@@ -210,6 +222,62 @@ object NutrientExtrapolator {
             }
         }
 
+        if (MajorNutrientKey.SUGARS in missing) {
+            val neighborSugars = neighbor?.sugarsPer100g?.takeIf { it > 0.0 }
+            if (neighborSugars != null && neighbor != null) {
+                fields.add(
+                    ExtrapolatedField(
+                        key = MajorNutrientKey.SUGARS,
+                        currentValue = current.sugars,
+                        proposedValue = round1(neighborSugars.coerceAtMost(current.carbs)),
+                        reasonEn = "Matched pantry item \"${neighbor.name}\"",
+                        reasonIt = "Da dispensa: \"${neighbor.name}\""
+                    )
+                )
+            } else {
+                val (catSug, catEn, catIt) = estimateSugarsFromCategory(name, current.carbs)
+                if (catSug > 0.0) {
+                    fields.add(
+                        ExtrapolatedField(
+                            key = MajorNutrientKey.SUGARS,
+                            currentValue = current.sugars,
+                            proposedValue = round1(catSug),
+                            reasonEn = catEn,
+                            reasonIt = catIt
+                        )
+                    )
+                }
+            }
+        }
+
+        if (MajorNutrientKey.SATURATED_FAT in missing) {
+            val neighborSat = neighbor?.saturatedFatPer100g?.takeIf { it > 0.0 }
+            if (neighborSat != null && neighbor != null) {
+                fields.add(
+                    ExtrapolatedField(
+                        key = MajorNutrientKey.SATURATED_FAT,
+                        currentValue = current.saturatedFat,
+                        proposedValue = round1(neighborSat.coerceAtMost(current.fat)),
+                        reasonEn = "Matched pantry item \"${neighbor.name}\"",
+                        reasonIt = "Da dispensa: \"${neighbor.name}\""
+                    )
+                )
+            } else {
+                val (catSat, catEn, catIt) = estimateSaturatedFatFromCategory(name, current.fat)
+                if (catSat > 0.0) {
+                    fields.add(
+                        ExtrapolatedField(
+                            key = MajorNutrientKey.SATURATED_FAT,
+                            currentValue = current.saturatedFat,
+                            proposedValue = round1(catSat),
+                            reasonEn = catEn,
+                            reasonIt = catIt
+                        )
+                    )
+                }
+            }
+        }
+
         if (MajorNutrientKey.SODIUM_MG in missing) {
             val neighborNa = neighbor?.let {
                 when {
@@ -263,7 +331,18 @@ object NutrientExtrapolator {
                 MajorNutrientKey.CARBS -> out.copy(carbs = field.proposedValue.coerceAtLeast(0.0))
                 MajorNutrientKey.FAT -> out.copy(fat = field.proposedValue.coerceAtLeast(0.0))
                 MajorNutrientKey.FIBER -> out.copy(fiber = field.proposedValue.coerceAtLeast(0.0))
-                MajorNutrientKey.SODIUM_MG -> out.copy(sodiumMg = field.proposedValue.coerceAtLeast(0.0))
+                MajorNutrientKey.SUGARS -> out.copy(
+                    sugars = field.proposedValue.coerceAtLeast(0.0),
+                    knownZeroKeys = if (field.proposedValue == 0.0) out.knownZeroKeys + MajorNutrientKey.SUGARS else out.knownZeroKeys - MajorNutrientKey.SUGARS
+                )
+                MajorNutrientKey.SATURATED_FAT -> out.copy(
+                    saturatedFat = field.proposedValue.coerceAtLeast(0.0),
+                    knownZeroKeys = if (field.proposedValue == 0.0) out.knownZeroKeys + MajorNutrientKey.SATURATED_FAT else out.knownZeroKeys - MajorNutrientKey.SATURATED_FAT
+                )
+                MajorNutrientKey.SODIUM_MG -> out.copy(
+                    sodiumMg = field.proposedValue.coerceAtLeast(0.0),
+                    knownZeroKeys = if (field.proposedValue == 0.0) out.knownZeroKeys + MajorNutrientKey.SODIUM_MG else out.knownZeroKeys - MajorNutrientKey.SODIUM_MG
+                )
             }
         }
         return out
@@ -337,6 +416,40 @@ object NutrientExtrapolator {
             else ->
                 Triple(280.0, "Standard seasoned meal baseline (~280 mg/100g)", "Media pasto condito (~280 mg/100g)")
         }
+    }
+
+    private fun estimateSugarsFromCategory(name: String, carbs: Double): Triple<Double, String, String> {
+        val l = name.lowercase()
+        val ratio = when {
+            listOf("fruit", "frutt", "mela", "apple", "banana", "arancia", "orange", "berry", "mirtill", "pera", "mango", "juice", "succo", "spremuta", "miele", "honey", "marmellat", "jam").any { it in l } ->
+                0.75 to ("Fruit / juice sugar baseline (~75% of carbs)" to "Media zuccheri frutta / succo (~75% dei carb)")
+            listOf("milk", "latte", "yogurt", "skyr", "kefir", "lassi", "chaas", "cappuccino").any { it in l } ->
+                0.90 to ("Dairy lactose baseline (~90% of carbs)" to "Media lattosio latticini (~90% dei carb)")
+            listOf("biscott", "cookie", "cornetto", "brioche", "croissant", "torta", "cake", "dolce", "sweet", "gelato", "ice cream", "cioccolat", "chocolate", "muffin", "barretta", "muesli", "granola", "cola", "soda", "succo", "dessert", "kheer", "gulab", "mithai", "halwa", "laddu", "jalebi").any { it in l } ->
+                0.30 to ("Pastry / sweet baseline (~30% of carbs)" to "Media dolci / biscotti (~30% dei carb)")
+            listOf("pane", "bread", "pasta", "riso", "rice", "farro", "quinoa", "avena", "oat", "roti", "chapati", "naan", "paratha", "idli", "dosa", "poha", "patat", "potato").any { it in l } ->
+                0.04 to ("Staple grain / starch baseline (~4% of carbs)" to "Media cereali / amidi (~4% dei carb)")
+            else ->
+                0.15 to ("Mixed dish sugar baseline (~15% of carbs)" to "Stima base piatto misto (~15% dei carb)")
+        }
+        val est = (carbs * ratio.first).coerceIn(0.0, carbs)
+        return Triple(est, ratio.second.first, ratio.second.second)
+    }
+
+    private fun estimateSaturatedFatFromCategory(name: String, fat: Double): Triple<Double, String, String> {
+        val l = name.lowercase()
+        val ratio = when {
+            listOf("cheese", "formaggio", "mozzarella", "parmigiano", "ricotta", "mascarpone", "feta", "burro", "butter", "ghee", "panna", "cream", "milk", "latte", "yogurt", "paneer", "coconut", "cocco", "palm", "cioccolat", "chocolate").any { it in l } ->
+                0.60 to ("Dairy / butter / coconut baseline (~60% of fat)" to "Media latticini / burro / cocco (~60% dei grassi)")
+            listOf("beef", "manzo", "pork", "maiale", "salsiccia", "sausage", "bacon", "salame", "prosciutto", "mortadella", "speck", "mutton", "lamb", "agnello", "chicken", "pollo", "egg", "uov", "meat", "carne").any { it in l } ->
+                0.35 to ("Meat / egg baseline (~35% of fat)" to "Media carne / uova (~35% dei grassi)")
+            listOf("oil", "olio", "olive", "oliva", "avocado", "noci", "walnut", "mandorl", "almond", "arachid", "peanut", "nut", "semi", "seed", "hummus", "tahini", "salmone", "salmon", "tonno", "tuna", "fish", "pesce").any { it in l } ->
+                0.14 to ("Unsaturated oil / nut / fish baseline (~14% of fat)" to "Media olio / frutta secca / pesce (~14% dei grassi)")
+            else ->
+                0.28 to ("Mixed dish sat. fat baseline (~28% of fat)" to "Stima base piatto misto (~28% dei grassi)")
+        }
+        val est = (fat * ratio.first).coerceIn(0.0, fat)
+        return Triple(est, ratio.second.first, ratio.second.second)
     }
 
     private fun normalize(raw: String): String =

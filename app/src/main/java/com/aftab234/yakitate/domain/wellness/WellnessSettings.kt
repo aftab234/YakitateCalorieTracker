@@ -60,9 +60,11 @@ data class WellnessSettings(
     /** Ids of plugin reminders the user switched off. */
     val mutedPluginReminders: Set<String> = emptySet(),
     val fastingEnabled: Boolean = true,
+    val waterTrackingEnabled: Boolean = true,
     val hideNumbers: Boolean = false,
     /** Send today's totals and the time along with an AI Skills request. */
-    val shareDayWithSkills: Boolean = false
+    val shareDayWithSkills: Boolean = false,
+    val appTheme: String = "new_year"
 ) {
     /** This phone's settings plus what [other] (a restored backup) adds. */
     fun mergedWith(other: WellnessSettings): WellnessSettings = copy(
@@ -73,7 +75,9 @@ data class WellnessSettings(
         },
         // What someone chose not to see stays out of sight on their next phone too.
         fastingEnabled = fastingEnabled && other.fastingEnabled,
-        hideNumbers = hideNumbers || other.hideNumbers
+        waterTrackingEnabled = waterTrackingEnabled && other.waterTrackingEnabled,
+        hideNumbers = hideNumbers || other.hideNumbers,
+        appTheme = appTheme.ifBlank { other.appTheme }
     )
 
     fun encode(): String = json.encodeToString(this)

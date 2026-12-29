@@ -125,7 +125,9 @@ class YakitateWidgetProvider : AppWidgetProvider() {
                 0
             }
 
-            val hideNumbers = WellnessSettings.load(prefs).hideNumbers
+            val wellnessSettings = WellnessSettings.load(prefs)
+            val hideNumbers = wellnessSettings.hideNumbers
+            val waterEnabled = wellnessSettings.waterTrackingEnabled
             val headlineText = if (hideNumbers) {
                 "Yakitate"
             } else if (isIt) {
@@ -133,12 +135,15 @@ class YakitateWidgetProvider : AppWidgetProvider() {
             } else {
                 if (totalKcal <= effectiveTarget) "$remaining kcal left" else "+${totalKcal - effectiveTarget} kcal over"
             }
-            val subText = if (hideNumbers) {
-                if (isIt) "Acqua ${waterMl}/${goal.waterTargetMl}ml" else "Water ${waterMl}/${goal.waterTargetMl}ml"
-            } else if (isIt) {
-                "Prot ${totalProtein}/${goal.proteinTarget}g • Acqua ${waterMl}/${goal.waterTargetMl}ml"
-            } else {
-                "Protein ${totalProtein}/${goal.proteinTarget}g • Water ${waterMl}/${goal.waterTargetMl}ml"
+            val subText = when {
+                hideNumbers && waterEnabled -> if (isIt) "Acqua ${waterMl}/${goal.waterTargetMl}ml" else "Water ${waterMl}/${goal.waterTargetMl}ml"
+                hideNumbers && !waterEnabled -> if (isIt) "Pronto per il prossimo pasto" else "Ready for your next meal"
+                !hideNumbers && waterEnabled -> if (isIt) {
+                    "Prot ${totalProtein}/${goal.proteinTarget}g • Acqua ${waterMl}/${goal.waterTargetMl}ml"
+                } else {
+                    "Protein ${totalProtein}/${goal.proteinTarget}g • Water ${waterMl}/${goal.waterTargetMl}ml"
+                }
+                else -> if (isIt) "Prot ${totalProtein}/${goal.proteinTarget}g" else "Protein ${totalProtein}/${goal.proteinTarget}g"
             }
 
             val openAppPending = PendingIntent.getActivity(
@@ -183,6 +188,7 @@ class YakitateWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_macro_subtitle, subText)
                 views.setProgressBar(R.id.widget_kcal_progress, 100, progressPct, false)
                 views.setViewVisibility(R.id.widget_kcal_progress, if (hideNumbers) View.GONE else View.VISIBLE)
+                views.setViewVisibility(R.id.widget_btn_water, if (waterEnabled) View.VISIBLE else View.GONE)
                 views.setTextViewText(R.id.widget_btn_scan, if (isIt) "Scansiona" else "Scan")
                 views.setOnClickPendingIntent(R.id.widget_root, openAppPending)
                 views.setOnClickPendingIntent(R.id.widget_btn_water, waterPending)

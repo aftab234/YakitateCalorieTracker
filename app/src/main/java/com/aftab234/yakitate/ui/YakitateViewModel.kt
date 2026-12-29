@@ -37,12 +37,14 @@ import com.aftab234.yakitate.data.remote.ImportedRecipeDraft
 import com.aftab234.yakitate.data.remote.UpdateCheckResult
 import com.aftab234.yakitate.data.repository.BarcodeLookupResult
 import com.aftab234.yakitate.data.repository.FoodRepository
+import com.aftab234.yakitate.data.repository.OnlineFoodSource
 import com.aftab234.yakitate.data.vision.PlateVisionResult
 import com.aftab234.yakitate.data.vision.ProviderConfig
 import com.aftab234.yakitate.data.vision.SkillAssistantReply
 import com.aftab234.yakitate.domain.nutrition.ExtrapolationProposal
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientKey
 import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
+import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.ocr.NutritionLabelParser
@@ -50,6 +52,7 @@ import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.ocr.TextElementBox
 import com.aftab234.yakitate.domain.wellness.AiSkillParser
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
+import com.aftab234.yakitate.domain.wellness.CaffeineEstimator
 import com.aftab234.yakitate.domain.wellness.DayContext
 import com.aftab234.yakitate.domain.wellness.WellnessSettings
 import com.aftab234.yakitate.domain.wellness.WellnessState
@@ -278,6 +281,18 @@ class YakitateViewModel(
 
     private val _externalAiUrl = MutableStateFlow(repository.loadExternalAiUrl())
     val externalAiUrl: StateFlow<String> = _externalAiUrl.asStateFlow()
+
+    private val _usdaApiKey = MutableStateFlow(repository.loadUsdaApiKey())
+    val usdaApiKey: StateFlow<String> = _usdaApiKey.asStateFlow()
+
+    private val _onlineSearchResults = MutableStateFlow<List<FoodItemEntity>>(emptyList())
+    val onlineSearchResults: StateFlow<List<FoodItemEntity>> = _onlineSearchResults.asStateFlow()
+
+    private val _onlineSearchBusy = MutableStateFlow(false)
+    val onlineSearchBusy: StateFlow<Boolean> = _onlineSearchBusy.asStateFlow()
+
+    private val _onlineSearchError = MutableStateFlow<String?>(null)
+    val onlineSearchError: StateFlow<String?> = _onlineSearchError.asStateFlow()
 
     init {
         viewModelScope.launch { _pluginCatalog.value = repository.loadPluginCatalog() }
@@ -682,22 +697,32 @@ class YakitateViewModel(
             } else {
                 val factor = g / 100.0
                 val sodiumMg = guess.sodiumMgPer100g * factor
+                val cafMg = CaffeineEstimator.estimate(guess.dishName, g, guess.unit)?.caffeineMg
+                val extraJson = if (cafMg != null && cafMg > 0.0) {
+                    NutrientCatalog.encodeNutrientMap(mapOf("caffeine_mg" to cafMg))
+                } else "{}"
                 repository.insertDirectLog(
-                    FoodLogEntity(
-                        dateIso = dateIso,
-                        mealSlot = slot.name,
-                        foodItemId = null,
-                        name = guess.dishName,
-                        grams = g,
-                        kcal = guess.kcalPer100g * factor,
-                        protein = guess.proteinPer100g * factor,
-                        carbs = guess.carbsPer100g * factor,
-                        fat = guess.fatPer100g * factor,
-                        fiber = guess.fiberPer100g * factor,
-                        salt = sodiumMg / 400.0,
-                        sodiumMg = sodiumMg,
-                        loggedAtEpochMs = moment.epochMs(),
-                        entryOrigin = "DISH_GUESS"
+                    NutrientKnowledge.withAmounts(
+                        FoodLogEntity(
+                            dateIso = dateIso,
+                            mealSlot = slot.name,
+                            foodItemId = null,
+                            name = guess.dishName,
+                            grams = g,
+                            kcal = guess.kcalPer100g * factor,
+                            protein = guess.proteinPer100g * factor,
+                            carbs = guess.carbsPer100g * factor,
+                            fat = guess.fatPer100g * factor,
+                            fiber = guess.fiberPer100g * factor,
+                            extraNutrientsJson = extraJson,
+                            loggedAtEpochMs = moment.epochMs(),
+                            entryOrigin = "DISH_GUESS",
+                            unit = guess.unit,
+                            servingSizeGrams = guess.suggestedGrams.takeIf { it > 0.0 } ?: g
+                        ),
+                        sugars = guess.sugarsPer100g.takeIf { it > 0.0 }?.times(factor),
+                        saturatedFat = guess.saturatedFatPer100g.takeIf { it > 0.0 }?.times(factor),
+                        sodiumMg = sodiumMg.takeIf { it > 0.0 }
                     )
                 )
             }
@@ -735,27 +760,32 @@ class YakitateViewModel(
                 null
             }
             loggedItems.forEach { item ->
+                val baseExtras = NutrientCatalog.decodeNutrientMap(item.knownZerosJson).toMutableMap()
+                val baseLog = FoodLogEntity(
+                    dateIso = dateIso,
+                    mealSlot = mealSlot.name,
+                    foodItemId = null,
+                    name = item.name,
+                    grams = item.estimatedGrams,
+                    kcal = item.totalKcal,
+                    protein = item.totalProtein,
+                    carbs = item.totalCarbs,
+                    fat = item.totalFat,
+                    fiber = item.totalFiber,
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(baseExtras),
+                    loggedAtEpochMs = moment.epochMs(),
+                    entryOrigin = origin,
+                    mealGroupId = groupId,
+                    mealGroupTitle = effectiveGroupTitle,
+                    unit = item.unit,
+                    servingSizeGrams = item.estimatedGrams
+                )
                 repository.insertDirectLog(
-                    FoodLogEntity(
-                        dateIso = dateIso,
-                        mealSlot = mealSlot.name,
-                        foodItemId = null,
-                        name = item.name,
-                        grams = item.estimatedGrams,
-                        kcal = item.totalKcal,
-                        protein = item.totalProtein,
-                        carbs = item.totalCarbs,
-                        fat = item.totalFat,
-                        fiber = item.totalFiber,
-                        sugars = item.totalSugars,
-                        saturatedFat = item.totalSaturatedFat,
-                        salt = item.totalSodiumMg / 400.0,
-                        sodiumMg = item.totalSodiumMg,
-                        extraNutrientsJson = item.knownZerosJson,
-                        loggedAtEpochMs = moment.epochMs(),
-                        entryOrigin = origin,
-                        mealGroupId = groupId,
-                        mealGroupTitle = effectiveGroupTitle
+                    NutrientKnowledge.withAmounts(
+                        baseLog,
+                        sugars = item.totalSugars.takeIf { it > 0.0 || item.sugarsKnown || NutrientKnowledge.SUGARS in item.knownZeroKeys },
+                        saturatedFat = item.totalSaturatedFat.takeIf { it > 0.0 || item.saturatedFatKnown || NutrientKnowledge.SATURATED_FAT in item.knownZeroKeys },
+                        sodiumMg = item.totalSodiumMg.takeIf { it > 0.0 || item.sodiumKnown || NutrientKnowledge.SODIUM in item.knownZeroKeys }
                     )
                 )
             }
@@ -811,27 +841,32 @@ class YakitateViewModel(
                 null
             }
             loggedItems.forEach { item ->
+                val baseExtras = NutrientCatalog.decodeNutrientMap(item.knownZerosJson).toMutableMap()
+                val baseLog = FoodLogEntity(
+                    dateIso = dateIso,
+                    mealSlot = mealSlot.name,
+                    foodItemId = null,
+                    name = item.name,
+                    grams = item.estimatedGrams,
+                    kcal = item.totalKcal,
+                    protein = item.totalProtein,
+                    carbs = item.totalCarbs,
+                    fat = item.totalFat,
+                    fiber = item.totalFiber,
+                    extraNutrientsJson = NutrientCatalog.encodeNutrientMap(baseExtras),
+                    loggedAtEpochMs = moment.epochMs(),
+                    entryOrigin = origin,
+                    mealGroupId = groupId,
+                    mealGroupTitle = effectiveGroupTitle,
+                    unit = item.unit,
+                    servingSizeGrams = item.estimatedGrams
+                )
                 repository.insertDirectLog(
-                    FoodLogEntity(
-                        dateIso = dateIso,
-                        mealSlot = mealSlot.name,
-                        foodItemId = null,
-                        name = item.name,
-                        grams = item.estimatedGrams,
-                        kcal = item.totalKcal,
-                        protein = item.totalProtein,
-                        carbs = item.totalCarbs,
-                        fat = item.totalFat,
-                        fiber = item.totalFiber,
-                        sugars = item.totalSugars,
-                        saturatedFat = item.totalSaturatedFat,
-                        salt = item.totalSodiumMg / 400.0,
-                        sodiumMg = item.totalSodiumMg,
-                        extraNutrientsJson = item.knownZerosJson,
-                        loggedAtEpochMs = moment.epochMs(),
-                        entryOrigin = origin,
-                        mealGroupId = groupId,
-                        mealGroupTitle = effectiveGroupTitle
+                    NutrientKnowledge.withAmounts(
+                        baseLog,
+                        sugars = item.totalSugars.takeIf { it > 0.0 || item.sugarsKnown || NutrientKnowledge.SUGARS in item.knownZeroKeys },
+                        saturatedFat = item.totalSaturatedFat.takeIf { it > 0.0 || item.saturatedFatKnown || NutrientKnowledge.SATURATED_FAT in item.knownZeroKeys },
+                        sodiumMg = item.totalSodiumMg.takeIf { it > 0.0 || item.sodiumKnown || NutrientKnowledge.SODIUM in item.knownZeroKeys }
                     )
                 )
             }
@@ -1001,7 +1036,9 @@ class YakitateViewModel(
                     fat = recipeWith.totalFat * ratio,
                     fiber = recipeWith.totalFiber * ratio,
                     loggedAtEpochMs = moment.epochMs(),
-                    entryOrigin = "RECIPE"
+                    entryOrigin = "RECIPE",
+                    unit = MeasurementUnit.inferFromLabelOrName(name = recipeWith.recipe.name),
+                    servingSizeGrams = (recipeWith.totalGrams / baseServings).coerceAtLeast(1.0)
                 ),
                     sugars = amount(NutrientKnowledge.SUGARS),
                     saturatedFat = amount(NutrientKnowledge.SATURATED_FAT),
@@ -1393,7 +1430,9 @@ class YakitateViewModel(
                         NutrientCatalog.scaleNutrientMap(match.extrasPer100g, factor)
                     ),
                     loggedAtEpochMs = moment.epochMs(),
-                    entryOrigin = "PREVIOUS_REUSE"
+                    entryOrigin = "PREVIOUS_REUSE",
+                    unit = MeasurementUnit.inferFromLabelOrName(name = match.name, mealSlot = mealSlot.name),
+                    servingSizeGrams = match.typicalGrams.takeIf { it > 0.0 } ?: g
                 ),
                     sugars = match.sugarsPer100g?.times(factor),
                     saturatedFat = match.saturatedFatPer100g?.times(factor),
@@ -1582,7 +1621,9 @@ class YakitateViewModel(
                     salt = if (caffeineOnly) 0.0 else NutrientCatalog.sodiumMgToSaltGrams(drink.sodiumMg),
                     extraNutrientsJson = extraJson,
                     loggedAtEpochMs = moment.epochMs(),
-                    entryOrigin = "COFFEE:${drink.category.id}"
+                    entryOrigin = "COFFEE:${drink.category.id}",
+                    unit = MeasurementUnit.ML,
+                    servingSizeGrams = drink.servingMl
                 )
             )
             _statusBanner.value = "Logged ${drink.name} (${drink.caffeineMg.toInt()} mg caf)${loggedDaySuffix(moment)}"
@@ -1594,14 +1635,26 @@ class YakitateViewModel(
         dishes: List<ParsedDishLine>,
         mealSlot: MealSlot,
         asMensaTray: Boolean,
-        at: LogMoment? = null
+        at: LogMoment? = null,
+        groupTitle: String? = null
     ) {
         if (dishes.isEmpty()) return
         viewModelScope.launch {
             val moment = momentFor(at, mealSlot)
             val dateIso = moment.dateIso
             val origin = if (asMensaTray) "MENSA_TRAY" else "AI_SKILL_IMPORT"
+            val groupId = if (dishes.size > 1 && !groupTitle.isNullOrBlank()) {
+                "grp_${java.util.UUID.randomUUID().toString().take(8)}"
+            } else {
+                null
+            }
+            val effectiveGroupTitle = if (groupId != null) groupTitle?.trim()?.takeIf { it.isNotBlank() } else null
             dishes.forEach { dish ->
+                val extras = if (dish.caffeineMg != null && dish.caffeineMg > 0.0) {
+                    NutrientCatalog.encodeNutrientMap(mapOf("caffeine_mg" to dish.caffeineMg))
+                } else {
+                    "{}"
+                }
                 repository.insertDirectLog(
                     NutrientKnowledge.withAmounts(FoodLogEntity(
                         dateIso = dateIso,
@@ -1614,8 +1667,13 @@ class YakitateViewModel(
                         carbs = dish.carbs,
                         fat = dish.fat,
                         fiber = dish.fiber,
+                        extraNutrientsJson = extras,
                         loggedAtEpochMs = moment.epochMs(),
-                        entryOrigin = origin
+                        entryOrigin = origin,
+                        mealGroupId = groupId,
+                        mealGroupTitle = effectiveGroupTitle,
+                        unit = dish.unit,
+                        servingSizeGrams = dish.grams
                     ),
                         sugars = dish.sugars,
                         saturatedFat = dish.saturatedFat,
@@ -1827,6 +1885,59 @@ class YakitateViewModel(
         _mascotName.value = clean
         repository.saveMascotName(clean)
     }
+
+    fun saveUsdaApiKey(key: String) {
+        val clean = key.trim()
+        _usdaApiKey.value = clean
+        repository.saveUsdaApiKey(clean)
+        _statusBanner.value = if (_appLanguage.value.isItalianResolved()) {
+            if (clean.isBlank()) "Chiave USDA rimossa (userà DEMO_KEY)" else "Chiave USDA salvata"
+        } else {
+            if (clean.isBlank()) "USDA key cleared (will use DEMO_KEY)" else "USDA API key saved"
+        }
+    }
+
+    fun searchOnlineFoods(query: String, source: OnlineFoodSource) {
+        val clean = query.trim()
+        if (clean.length < 2) {
+            _onlineSearchResults.value = emptyList()
+            _onlineSearchError.value = null
+            return
+        }
+        viewModelScope.launch {
+            _onlineSearchBusy.value = true
+            _onlineSearchError.value = null
+            repository.searchOnlineFoods(clean, source)
+                .onSuccess { list ->
+                    _onlineSearchResults.value = list
+                    if (list.isEmpty()) {
+                        _onlineSearchError.value = if (_appLanguage.value.isItalianResolved()) {
+                            "Nessun risultato online trovato per \"$clean\" su ${source.labelIt}."
+                        } else {
+                            "No online results found for \"$clean\" on ${source.labelEn}."
+                        }
+                    }
+                }
+                .onFailure { err ->
+                    _onlineSearchResults.value = emptyList()
+                    _onlineSearchError.value = err.message ?: if (_appLanguage.value.isItalianResolved()) {
+                        "Ricerca online non riuscita."
+                    } else {
+                        "Online search failed."
+                    }
+                }
+            _onlineSearchBusy.value = false
+        }
+    }
+
+    fun clearOnlineSearch() {
+        _onlineSearchResults.value = emptyList()
+        _onlineSearchError.value = null
+        _onlineSearchBusy.value = false
+    }
+
+    suspend fun cacheOnlineFood(food: FoodItemEntity): FoodItemEntity =
+        repository.cacheOnlineFood(food)
 
     fun setPlannerExcludedIngredients(rawCommaSeparated: String) {
         val parsed = rawCommaSeparated
