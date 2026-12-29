@@ -4,6 +4,12 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.12.1`
+- **🎯 Your Limits Sync with Home & Widget:** Personal/plugin limits for Calories, Protein, Carbs, Fat, Fiber, and Water now drive the Home gauge, macro tiles, hydration card, Baker Companion, Meal Planner, Calendar, Insights, and Home Widget (plus `% of calories` limits).
+- **🎯 Daily Weight-Goal Target as Minimum:** Setting only a calorie `max` above your daily weight-goal target automatically uses that target as `min` (gauge tick mark + `min` indicator + Baker Companion range accuracy); setting a lower `max` works cleanly without conflict.
+
+---
+
 ## ✅ Shipped in `v1.12.0`
 - **🎆 New Year Theme & Icons:** Midnight-indigo & champagne-gold default theme, adaptive launcher icon, nav icons, Diary & Pantry banners, `New Year Celebration` wardrobe outfit, and `New Year / Classic Bakery` switcher in Settings.
 - **📏 `ml` / `g` Units Everywhere (`Room v8`):** Full liquid vs solid unit tracking across entities, scanners, online DBs, backups, and UI.
@@ -188,7 +194,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.12.0`)
+## 🚀 Upcoming (Post-`v1.12.1`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.
 - **Downloadable Regional Offline DB Packs:** One-tap optional SQLite bundle downloads built from open datasets (OFF Italy/India, USDA, IFCT/INDB, Swiss FSVO, CIQUAL).

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.domain.nutrition.FoodFlag
+import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.CustomReminder
 import com.aftab234.yakitate.domain.wellness.LimitBasis
@@ -607,6 +608,12 @@ private fun LimitEditorDialog(initial: NutrientLimit?, onDismiss: () -> Unit, on
                             )
                         }
                     }
+                }
+                if (key == NutrientKnowledge.KCAL) {
+                    Hint(
+                        if (isIt) "Se imposti solo un massimo sopra l'obiettivo giornaliero, l'obiettivo viene usato automaticamente come minimo."
+                        else "Setting only a max above your daily target automatically uses your daily target as the minimum."
+                    )
                 }
                 if (upsideDown || badNumber) {
                     Text(

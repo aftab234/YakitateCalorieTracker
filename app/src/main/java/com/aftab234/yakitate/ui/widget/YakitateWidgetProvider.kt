@@ -8,13 +8,16 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
-import com.aftab234.yakitate.domain.wellness.WellnessSettings
 import com.aftab234.yakitate.R
 import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.WaterLogEntity
 import com.aftab234.yakitate.data.db.YakitateDatabase
+import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.HealthConnectMapper
+import com.aftab234.yakitate.domain.wellness.SkillStack
+import com.aftab234.yakitate.domain.wellness.WellnessSettings
+import com.aftab234.yakitate.domain.wellness.WellnessState
 import com.aftab234.yakitate.ui.MainActivity
 import com.aftab234.yakitate.ui.components.avatarRes
 import com.aftab234.yakitate.ui.i18n.AppLanguage
@@ -22,6 +25,7 @@ import com.aftab234.yakitate.ui.i18n.isItalianResolved
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -77,6 +81,7 @@ class YakitateWidgetProvider : AppWidgetProvider() {
         const val EXTRA_LAUNCH_ACTION = "com.aftab234.yakitate.EXTRA_LAUNCH_ACTION"
         const val LAUNCH_SCAN = "scan"
         const val LAUNCH_MENSA = "mensa"
+        private val widgetJson = Json { ignoreUnknownKeys = true }
 
         fun requestRefresh(context: Context?) {
             val appCtx = context?.applicationContext ?: return
@@ -106,6 +111,25 @@ class YakitateWidgetProvider : AppWidgetProvider() {
             val outfit = CompanionOutfit.fromId(prefs.getString("selected_outfit", null))
             val isIt = AppLanguage.fromCode(prefs.getString("app_language", null)).isItalianResolved()
 
+            val wellnessSettings = WellnessSettings.load(prefs)
+            val skills = prefs.getString("ai_skills_json_v1", null)?.let { raw ->
+                runCatching { widgetJson.decodeFromString<List<AiSkillPlugin>>(raw) }.getOrNull()
+            }.orEmpty()
+            val activeIds = SkillStack.activeIds(
+                skills = skills,
+                savedIds = prefs.getStringSet("active_ai_skill_ids_v2", null),
+                legacyActiveId = prefs.getString("active_ai_skill_id_v1", null)
+            )
+            val latestWeightKg = dao.getAllWeightEntries().firstOrNull()?.weightKg
+            val wellnessState = WellnessState.build(
+                settings = wellnessSettings,
+                skills = skills,
+                activeIds = activeIds,
+                kcalTarget = goal.kcalTarget,
+                weightKg = latestWeightKg
+            )
+            val effectiveBaseGoal = wellnessState.applyLimitsToGoal(goal)
+
             val eatBack = prefs.getBoolean("eat_back_exercise_kcal", false)
             val hcActiveKcal = if (prefs.getString("hc_today_date", null) == today) {
                 prefs.getFloat("hc_today_active_kcal", 0f).toDouble()
@@ -114,7 +138,7 @@ class YakitateWidgetProvider : AppWidgetProvider() {
             }
             val todayWorkouts = dao.getWorkoutsForDateSnapshot(today)
             val burnedKcal = HealthConnectMapper.resolveDisplayedBurnedKcal(hcActiveKcal, todayWorkouts)
-            val effectiveTarget = HealthConnectMapper.effectiveCalorieTarget(goal.kcalTarget, burnedKcal, eatBack)
+            val effectiveTarget = HealthConnectMapper.effectiveCalorieTarget(effectiveBaseGoal.kcalTarget, burnedKcal, eatBack)
 
             val totalKcal = logs.sumOf { it.kcal }.roundToInt()
             val totalProtein = logs.sumOf { it.protein }.roundToInt()
@@ -125,7 +149,6 @@ class YakitateWidgetProvider : AppWidgetProvider() {
                 0
             }
 
-            val wellnessSettings = WellnessSettings.load(prefs)
             val hideNumbers = wellnessSettings.hideNumbers
             val waterEnabled = wellnessSettings.waterTrackingEnabled
             val headlineText = if (hideNumbers) {
@@ -136,14 +159,14 @@ class YakitateWidgetProvider : AppWidgetProvider() {
                 if (totalKcal <= effectiveTarget) "$remaining kcal left" else "+${totalKcal - effectiveTarget} kcal over"
             }
             val subText = when {
-                hideNumbers && waterEnabled -> if (isIt) "Acqua ${waterMl}/${goal.waterTargetMl}ml" else "Water ${waterMl}/${goal.waterTargetMl}ml"
+                hideNumbers && waterEnabled -> if (isIt) "Acqua ${waterMl}/${effectiveBaseGoal.waterTargetMl}ml" else "Water ${waterMl}/${effectiveBaseGoal.waterTargetMl}ml"
                 hideNumbers && !waterEnabled -> if (isIt) "Pronto per il prossimo pasto" else "Ready for your next meal"
                 !hideNumbers && waterEnabled -> if (isIt) {
-                    "Prot ${totalProtein}/${goal.proteinTarget}g • Acqua ${waterMl}/${goal.waterTargetMl}ml"
+                    "Prot ${totalProtein}/${effectiveBaseGoal.proteinTarget}g • Acqua ${waterMl}/${effectiveBaseGoal.waterTargetMl}ml"
                 } else {
-                    "Protein ${totalProtein}/${goal.proteinTarget}g • Water ${waterMl}/${goal.waterTargetMl}ml"
+                    "Protein ${totalProtein}/${effectiveBaseGoal.proteinTarget}g • Water ${waterMl}/${effectiveBaseGoal.waterTargetMl}ml"
                 }
-                else -> if (isIt) "Prot ${totalProtein}/${goal.proteinTarget}g" else "Protein ${totalProtein}/${goal.proteinTarget}g"
+                else -> if (isIt) "Prot ${totalProtein}/${effectiveBaseGoal.proteinTarget}g" else "Protein ${totalProtein}/${effectiveBaseGoal.proteinTarget}g"
             }
 
             val openAppPending = PendingIntent.getActivity(

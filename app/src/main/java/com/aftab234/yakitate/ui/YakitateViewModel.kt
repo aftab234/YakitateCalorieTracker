@@ -1982,6 +1982,7 @@ class YakitateViewModel(
         if (repository.getLastCelebratedDate("goal") != todayIso) {
             val todayLogs = repository.getLogsForDateSnapshot(todayIso)
             val goal = repository.getDailyGoalSnapshot()
+            val effectiveGoal = wellness.value.applyLimitsToGoal(goal)
             val waterMl = repository.getWaterForDateSnapshot(todayIso)
             val totalKcal = todayLogs.sumOf { it.kcal }
             val totalProtein = todayLogs.sumOf { it.protein }
@@ -1995,9 +1996,12 @@ class YakitateViewModel(
                 totalFiber = totalFiber,
                 totalSodiumMg = totalSodiumMg,
                 waterMl = waterMl,
-                goal = goal,
+                goal = effectiveGoal,
                 streak = stats,
-                isItalian = isIt
+                isItalian = isIt,
+                sodiumLimitMg = wellness.value.limits["sodium_mg"]?.max ?: BakeryCompanionEngine.DEFAULT_SODIUM_LIMIT_MG,
+                waterTrackingEnabled = _wellnessSettings.value.waterTrackingEnabled,
+                calorieMinKcal = wellness.value.calorieMinKcal
             )
             if (status.balanceScore >= 85) {
                 repository.setLastCelebratedDate("goal", todayIso)
@@ -2007,7 +2011,7 @@ class YakitateViewModel(
                     detailMetric = if (_wellnessSettings.value.hideNumbers) {
                         status.badgeLabel
                     } else {
-                        "${status.badgeLabel} • ${totalKcal.toInt()} / ${goal.kcalTarget} kcal"
+                        "${status.badgeLabel} • ${totalKcal.toInt()} / ${effectiveGoal.kcalTarget} kcal"
                     }
                 )
             }

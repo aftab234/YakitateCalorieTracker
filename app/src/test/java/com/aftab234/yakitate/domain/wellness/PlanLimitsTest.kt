@@ -1,5 +1,6 @@
 package com.aftab234.yakitate.domain.wellness
 
+import com.aftab234.yakitate.data.db.DailyGoalEntity
 import com.aftab234.yakitate.data.db.FoodLogEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,5 +104,73 @@ class PlanLimitsTest {
         val stack = LimitStacker.stack(listOf(list("A", "water_ml >= 1500")), 2000, null)
         assertEquals(LimitState.BELOW_MIN, LimitTracker.progress(stack, emptyList(), 1250).single().state)
         assertEquals(LimitState.WITHIN, LimitTracker.progress(stack, emptyList(), 1500).single().state)
+    }
+
+    @Test
+    fun higherPersonalCalorieMaxUsesDailyTargetAsMinimumAndDrivesPercentLimits() {
+        val goal = DailyGoalEntity(kcalTarget = 1640, proteinTarget = 120, waterTargetMl = 2000)
+        val settings = WellnessSettings(
+            limits = listOf(
+                NutrientLimit("kcal", max = 2000.0),
+                NutrientLimit("saturated_fat_g", max = 10.0, basis = LimitBasis.PERCENT_KCAL),
+                NutrientLimit("protein_g", min = 135.0),
+                NutrientLimit("water_ml", min = 2500.0)
+            )
+        )
+        val state = WellnessState.build(settings, emptyList(), emptySet(), goal.kcalTarget, weightKg = 68.0)
+        val effective = state.applyLimitsToGoal(goal)
+        assertEquals(2000, effective.kcalTarget)
+        assertEquals(135, effective.proteinTarget)
+        assertEquals(2500, effective.waterTargetMl)
+        assertEquals(1640, state.calorieMinKcal)
+        assertEquals(WellnessState.GOAL_TARGET_SOURCE, state.limits["kcal"]!!.minFrom)
+        assertFalse(state.limits["kcal"]!!.isConflict)
+        // 10% of 2000 kcal / 9 kcal/g = 22.22 g saturated fat
+        assertEquals(22.22, state.limits["saturated_fat_g"]!!.max!!, 0.05)
+    }
+
+    @Test
+    fun lowerPersonalCalorieMaxExplicitRangeAndMinOnlyWorkWithoutConflict() {
+        val goal = DailyGoalEntity(kcalTarget = 1640)
+
+        // max < weight-goal target -> no conflicting minimum
+        val lowerMax = WellnessState.build(
+            WellnessSettings(limits = listOf(NutrientLimit("kcal", max = 1500.0))),
+            emptyList(),
+            emptySet(),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(1500, lowerMax.applyLimitsToGoal(goal).kcalTarget)
+        assertNull(lowerMax.calorieMinKcal)
+        assertFalse(lowerMax.limits["kcal"]!!.isConflict)
+
+        // explicit range -> personal min wins over daily target
+        val explicitRange = WellnessState.build(
+            WellnessSettings(limits = listOf(NutrientLimit("kcal", min = 1500.0, max = 2000.0))),
+            emptyList(),
+            emptySet(),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(2000, explicitRange.applyLimitsToGoal(goal).kcalTarget)
+        assertEquals(1500, explicitRange.calorieMinKcal)
+        assertEquals(WellnessState.OWN_SOURCE, explicitRange.limits["kcal"]!!.minFrom)
+
+        // min only above target -> raises effective target & min
+        val minOnly = WellnessState.build(
+            WellnessSettings(limits = listOf(NutrientLimit("kcal", min = 1800.0))),
+            emptyList(),
+            emptySet(),
+            goal.kcalTarget,
+            weightKg = 68.0
+        )
+        assertEquals(1800, minOnly.applyLimitsToGoal(goal).kcalTarget)
+        assertEquals(1800, minOnly.calorieMinKcal)
+
+        // no kcal limit -> limits stay empty and no calorie min
+        val none = WellnessState.build(WellnessSettings(), emptyList(), emptySet(), goal.kcalTarget, weightKg = 68.0)
+        assertTrue(none.limits.limits.isEmpty())
+        assertNull(none.calorieMinKcal)
     }
 }

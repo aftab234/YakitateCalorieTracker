@@ -597,6 +597,7 @@ class FoodRepository(
     fun saveAiSkills(skills: List<AiSkillPlugin>) {
         val encoded = skillJson.encodeToString(skills)
         companionPrefs?.edit()?.putString("ai_skills_json_v1", encoded)?.apply()
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     /** Every plugin that is switched on. Versions before 1.11.0 saved a single one under the older key. */
@@ -608,6 +609,7 @@ class FoodRepository(
 
     fun saveActiveSkillIds(ids: Set<String>) {
         companionPrefs?.edit()?.putStringSet("active_ai_skill_ids_v2", ids.toSet())?.apply()
+        YakitateWidgetProvider.requestRefresh(appCtx)
     }
 
     fun loadWellnessSettings(): WellnessSettings = WellnessSettings.load(companionPrefs)

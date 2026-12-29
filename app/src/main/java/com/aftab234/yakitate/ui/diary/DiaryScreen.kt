@@ -375,8 +375,9 @@ fun DiaryScreen(
     val displayedBurnedKcal = remember(hcDailyActivity, todayWorkouts) {
         HealthConnectMapper.resolveDisplayedBurnedKcal(hcDailyActivity.activeKcal, todayWorkouts)
     }
-    val effectiveKcalTarget = remember(goal.kcalTarget, displayedBurnedKcal, eatBackExerciseKcal) {
-        HealthConnectMapper.effectiveCalorieTarget(goal.kcalTarget, displayedBurnedKcal, eatBackExerciseKcal)
+    val effectiveBaseGoal = remember(goal, wellness) { wellness.applyLimitsToGoal(goal) }
+    val effectiveKcalTarget = remember(effectiveBaseGoal.kcalTarget, displayedBurnedKcal, eatBackExerciseKcal) {
+        HealthConnectMapper.effectiveCalorieTarget(effectiveBaseGoal.kcalTarget, displayedBurnedKcal, eatBackExerciseKcal)
     }
 
     val today = LocalDate.now()
@@ -485,7 +486,8 @@ fun DiaryScreen(
                         consumedKcal = totalKcal,
                         targetKcal = effectiveKcalTarget,
                         size = 138.dp,
-                        burnedBonusKcal = (effectiveKcalTarget - goal.kcalTarget).coerceAtLeast(0)
+                        burnedBonusKcal = (effectiveKcalTarget - effectiveBaseGoal.kcalTarget).coerceAtLeast(0),
+                        minKcal = wellness.calorieMinKcal
                     )
                     Column(
                         modifier = Modifier.weight(1f),
@@ -495,14 +497,14 @@ fun DiaryScreen(
                             MacroProgressTile(
                                 label = s.protein,
                                 grams = totalProtein,
-                                targetGrams = goal.proteinTarget.toDouble(),
+                                targetGrams = effectiveBaseGoal.proteinTarget.toDouble(),
                                 accentColor = ProteinColor,
                                 modifier = Modifier.weight(1f)
                             )
                             MacroProgressTile(
                                 label = s.carbs,
                                 grams = totalCarbs,
-                                targetGrams = goal.carbsTarget.toDouble(),
+                                targetGrams = effectiveBaseGoal.carbsTarget.toDouble(),
                                 accentColor = CarbsColor,
                                 modifier = Modifier.weight(1f)
                             )
@@ -511,14 +513,14 @@ fun DiaryScreen(
                             MacroProgressTile(
                                 label = s.fat,
                                 grams = totalFat,
-                                targetGrams = goal.fatTarget.toDouble(),
+                                targetGrams = effectiveBaseGoal.fatTarget.toDouble(),
                                 accentColor = FatColor,
                                 modifier = Modifier.weight(1f)
                             )
                             MacroProgressTile(
                                 label = s.fiber,
                                 grams = totalFiber,
-                                targetGrams = goal.fiberTarget.takeIf { it > 0 }?.toDouble(),
+                                targetGrams = effectiveBaseGoal.fiberTarget.takeIf { it > 0 }?.toDouble(),
                                 accentColor = FiberColor,
                                 modifier = Modifier.weight(1f)
                             )
@@ -529,10 +531,10 @@ fun DiaryScreen(
         }
 
         item {
-            val effectiveGoal = remember(goal, effectiveKcalTarget) {
-                goal.copy(kcalTarget = effectiveKcalTarget)
+            val effectiveGoal = remember(effectiveBaseGoal, effectiveKcalTarget) {
+                effectiveBaseGoal.copy(kcalTarget = effectiveKcalTarget)
             }
-            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, effectiveGoal, streakStats, s.isItalian, hideNumbers, wellness.limits, wellness.settings.waterTrackingEnabled) {
+            val companionStatus = remember(totalKcal, totalProtein, totalFiber, totalSodiumMg, waterMl, effectiveGoal, streakStats, s.isItalian, hideNumbers, wellness.limits, wellness.settings.waterTrackingEnabled, wellness.calorieMinKcal) {
                 BakeryCompanionEngine.evaluateDailyCompanion(
                     totalKcal = totalKcal,
                     totalProtein = totalProtein,
@@ -544,7 +546,8 @@ fun DiaryScreen(
                     isItalian = s.isItalian,
                     sodiumLimitMg = wellness.limits["sodium_mg"]?.max ?: BakeryCompanionEngine.DEFAULT_SODIUM_LIMIT_MG,
                     hideNumbers = hideNumbers,
-                    waterTrackingEnabled = wellness.settings.waterTrackingEnabled
+                    waterTrackingEnabled = wellness.settings.waterTrackingEnabled,
+                    calorieMinKcal = wellness.calorieMinKcal
                 )
             }
             val outfitAccent = Color(selectedOutfit.accentHex)
@@ -658,7 +661,7 @@ fun DiaryScreen(
             item {
                 HydrationAndFastingRow(
                     waterMl = waterMl,
-                    waterTargetMl = goal.waterTargetMl,
+                    waterTargetMl = effectiveBaseGoal.waterTargetMl,
                     showWater = wellness.settings.waterTrackingEnabled,
                     showFasting = wellness.settings.fastingEnabled,
                     activeFast = activeFast,
@@ -1518,7 +1521,7 @@ fun DiaryScreen(
             selectedDate = selectedDate,
             calendarMonth = calendarMonth,
             monthSummaries = monthSummaries,
-            goal = goal,
+            goal = effectiveBaseGoal,
             streakStats = streakStats,
             onShiftMonth = onShiftCalendarMonth,
             onJumpToDate = onPickDate,
@@ -1538,7 +1541,7 @@ fun DiaryScreen(
             dailySteps = displayedSteps,
             dailyActiveKcal = displayedBurnedKcal,
             hcConnected = hcConnected,
-            goal = goal,
+            goal = effectiveBaseGoal,
             streakStats = streakStats,
             weightEntries = weightEntries,
             selectedOutfit = selectedOutfit,
@@ -1687,8 +1690,8 @@ fun DiaryScreen(
         }
         MealPlannerDialog(
             remainingKcal = effectiveKcalTarget - totalKcal,
-            remainingProtein = goal.proteinTarget - totalProtein,
-            goal = goal,
+            remainingProtein = effectiveBaseGoal.proteinTarget - totalProtein,
+            goal = effectiveBaseGoal,
             pantryFoods = referenceFoods,
             loggedSlots = loggedSlotsToday,
             includeIndian = plannerIncludeIndian,

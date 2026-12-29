@@ -4,6 +4,18 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.12.1` — Personal Calorie Limits on Home & Daily Target as Minimum
+- **🎯 Your Limits Now Drive the Home Page & Widget (`WellnessState.applyLimitsToGoal`):**
+  - Setting a personal or plugin limit for **Calories**, **Protein**, **Carbs**, **Fat**, **Fiber**, or **Water** in **Settings → Your limits** now immediately updates the Home **Calorie Arc Gauge**, macro progress tiles, hydration row, **Baker Companion**, **Meal Planner**, **Calendar**, **Insights**, and **Home Widget**.
+  - `% of calories` limits (e.g. `saturated_fat_g <= 10%`) now calculate against your active calorie limit rather than the base target.
+  - **Settings → Daily Nutrition Targets** now shows a subtle note when **Your limits** overrides the Home calorie target or sets an active minimum.
+- **🎯 Weight-Goal Daily Target as Automatic Minimum:**
+  - When you set only a calorie **max** above your calculated daily weight-goal target (e.g. target `1640`, max `2000`), your daily target (`1640`) automatically becomes the **minimum** — displayed as a tick mark + `min` indicator on the Home calorie gauge, with full Baker Companion calorie accuracy anywhere inside `[min, max]`.
+  - When you set a calorie **max** below your daily target (e.g. target `1640`, max `1500`), Home uses `1500` cleanly with no conflicting minimum. Explicit personal minimums always win.
+- **Tests:** Added coverage in `PlanLimitsTest` and `BakeryCompanionEngineTest` (**`248/248`** passing).
+
+---
+
 ## `v1.12.0` — New Year Theme, `ml`/`g` Units, Auto Caffeine, More Food Databases & Fixed Portions
 - **🎆 New Year Theme, Icons & Mascot Outfit:**
   - Switched default in-app theme and GitHub artwork from Christmas to **New Year** (midnight-indigo & champagne-gold palette, adaptive launcher icon, nav icons, Diary & Pantry hero banners, and **`New Year Celebration`** wardrobe outfit unlocked from day 0).

@@ -191,6 +191,7 @@ fun SideNutrientsLine(amountOf: (String) -> Double?) {
 fun limitSourceLabel(source: String): String {
     val isIt = LocalAppStrings.current.isItalian
     if (source == WellnessState.OWN_SOURCE) return if (isIt) "i tuoi limiti" else "your limits"
+    if (source == WellnessState.GOAL_TARGET_SOURCE) return if (isIt) "obiettivo giornaliero" else "daily target"
     return LocalWellness.current.activePlugins.firstOrNull { it.name == source }?.title(isIt) ?: source
 }
 

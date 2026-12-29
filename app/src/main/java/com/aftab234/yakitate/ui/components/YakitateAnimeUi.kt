@@ -43,13 +43,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aftab234.yakitate.ui.theme.AmberText
 import com.aftab234.yakitate.ui.theme.BakeryGold
 import com.aftab234.yakitate.ui.theme.CarbsColor
 import com.aftab234.yakitate.ui.theme.CrustPrimary
 import com.aftab234.yakitate.ui.theme.FatColor
 import com.aftab234.yakitate.ui.theme.FiberColor
 import com.aftab234.yakitate.ui.theme.ProteinColor
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun AnimeStickerIcon(
@@ -144,7 +147,8 @@ fun CalorieArcGauge(
     targetKcal: Int,
     modifier: Modifier = Modifier,
     size: Dp = 148.dp,
-    burnedBonusKcal: Int = 0
+    burnedBonusKcal: Int = 0,
+    minKcal: Int? = null
 ) {
     val safeTarget = targetKcal.coerceAtLeast(1)
     val rawRatio = (consumedKcal / safeTarget).toFloat()
@@ -154,7 +158,9 @@ fun CalorieArcGauge(
         label = "calorieArcSweep"
     )
     val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val tickDefaultColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     val overTarget = consumedKcal > safeTarget
+    val metMin = minKcal != null && consumedKcal >= minKcal
     val arcBrush = if (overTarget) {
         Brush.sweepGradient(listOf(FatColor, CrustPrimary, FatColor))
     } else {
@@ -193,6 +199,24 @@ fun CalorieArcGauge(
                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                 )
             }
+            if (minKcal != null && minKcal in 1 until safeTarget) {
+                val minRatio = (minKcal.toFloat() / safeTarget.toFloat()).coerceIn(0.02f, 0.98f)
+                val minAngleRad = Math.toRadians(145.0 + 250.0 * minRatio)
+                val cx = this.size.width / 2f
+                val cy = this.size.height / 2f
+                val radius = arcSize.width / 2f
+                val innerR = radius - strokePx * 0.58f
+                val outerR = radius + strokePx * 0.58f
+                val cosA = cos(minAngleRad).toFloat()
+                val sinA = sin(minAngleRad).toFloat()
+                drawLine(
+                    color = if (metMin) ProteinColor else tickDefaultColor,
+                    start = androidx.compose.ui.geometry.Offset(cx + innerR * cosA, cy + innerR * sinA),
+                    end = androidx.compose.ui.geometry.Offset(cx + outerR * cosA, cy + outerR * sinA),
+                    strokeWidth = 2.5.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -210,16 +234,24 @@ fun CalorieArcGauge(
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (burnedBonusKcal > 0) {
+            val minPart = minKcal?.takeIf { it > 0 }?.let { "min $it${if (metMin) "✓" else ""}" }
+            val burnPart = burnedBonusKcal.takeIf { it > 0 }?.let { "+$it 🔥" }
+            val metaLine = listOfNotNull(minPart, burnPart).joinToString(" · ")
+            if (metaLine.isNotEmpty()) {
                 Text(
-                    text = "+$burnedBonusKcal 🔥",
+                    text = metaLine,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = when {
+                        metMin && !overTarget -> ProteinColor
+                        minKcal != null && consumedKcal > 0 && consumedKcal < minKcal -> AmberText
+                        burnedBonusKcal > 0 -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1
                 )
             }
-            Spacer(Modifier.height(if (burnedBonusKcal > 0) 2.dp else 4.dp))
+            Spacer(Modifier.height(if (metaLine.isNotEmpty()) 2.dp else 4.dp))
             val remaining = targetKcal - consumedKcal.roundToInt()
             Surface(
                 shape = RoundedCornerShape(999.dp),

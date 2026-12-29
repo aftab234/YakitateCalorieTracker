@@ -249,7 +249,8 @@ object BakeryCompanionEngine {
         isItalian: Boolean = false,
         sodiumLimitMg: Double = DEFAULT_SODIUM_LIMIT_MG,
         hideNumbers: Boolean = false,
-        waterTrackingEnabled: Boolean = true
+        waterTrackingEnabled: Boolean = true,
+        calorieMinKcal: Int? = null
     ): CompanionStatus {
         if (totalKcal <= 0.0) {
             val streakPart = if (streak.currentStreak > 0) " • 🔥 ${streak.currentStreak}d" else ""
@@ -299,7 +300,15 @@ object BakeryCompanionEngine {
         val proteinPct = (totalProtein / goal.proteinTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
         val fiberPct = (totalFiber / goal.fiberTarget.coerceAtLeast(1)).coerceIn(0.0, 1.0)
         val waterPct = (waterMl.toDouble() / goal.waterTargetMl.coerceAtLeast(1)).coerceIn(0.0, 1.0)
-        val calorieAccuracy = (1.0 - abs(1.0 - kcalRatio).coerceIn(0.0, 1.0))
+        val calorieAccuracy = if (calorieMinKcal != null && calorieMinKcal > 0 && calorieMinKcal < goal.kcalTarget) {
+            when {
+                totalKcal in calorieMinKcal.toDouble()..goal.kcalTarget.toDouble() -> 1.0
+                totalKcal < calorieMinKcal -> (totalKcal / calorieMinKcal).coerceIn(0.0, 1.0)
+                else -> (1.0 - ((totalKcal - goal.kcalTarget) / goal.kcalTarget.coerceAtLeast(1))).coerceIn(0.0, 1.0)
+            }
+        } else {
+            (1.0 - abs(1.0 - kcalRatio).coerceIn(0.0, 1.0))
+        }
 
         val sodiumPenalty = when {
             totalSodiumMg > sodiumLimitMg + 300.0 -> 15.0

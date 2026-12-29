@@ -180,4 +180,22 @@ class BakeryCompanionEngineTest {
         assertTrue("Expected high score without water penalty, got ${status.balanceScore}", status.balanceScore >= 90)
         assertFalse(status.moodTitle.contains("Hydrat", ignoreCase = true))
     }
+
+    @Test
+    fun calorieRangeDailyTargetToMaxGivesFullCalorieAccuracy() {
+        val goal = DailyGoalEntity(kcalTarget = 2000, proteinTarget = 140, fiberTarget = 28, waterTargetMl = 2000)
+        val streak = StreakStats(currentStreak = 4, bestStreak = 4, totalLoggedDays = 4)
+        val status = BakeryCompanionEngine.evaluateDailyCompanion(
+            totalKcal = 1700.0,
+            totalProtein = 140.0,
+            totalFiber = 28.0,
+            totalSodiumMg = 1500.0,
+            waterMl = 2000,
+            goal = goal,
+            streak = streak,
+            calorieMinKcal = 1640
+        )
+        assertEquals(100, status.balanceScore)
+        assertEquals("Golden Crust!", status.moodTitle)
+    }
 }

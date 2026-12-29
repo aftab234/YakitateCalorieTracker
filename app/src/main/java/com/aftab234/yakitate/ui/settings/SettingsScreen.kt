@@ -89,6 +89,7 @@ import com.aftab234.yakitate.domain.wellness.CompanionOutfit
 import com.aftab234.yakitate.domain.wellness.HealthConnectAvailability
 import com.aftab234.yakitate.ui.components.MascotVoiceClip
 import com.aftab234.yakitate.ui.components.MascotVoicePlayer
+import com.aftab234.yakitate.ui.components.LocalWellness
 import com.aftab234.yakitate.ui.components.TargetCalculatorDialog
 import com.aftab234.yakitate.ui.components.avatarRes
 import com.aftab234.yakitate.ui.i18n.AppLanguage
@@ -470,7 +471,25 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val wellness = LocalWellness.current
+                    val effectiveGoal = remember(dailyGoal, wellness) { wellness.applyLimitsToGoal(dailyGoal) }
                     Text(s.dailyTargetsTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (effectiveGoal.kcalTarget != dailyGoal.kcalTarget) {
+                        val rangeLabel = "${wellness.calorieMinKcal?.let { "$it–" }.orEmpty()}${effectiveGoal.kcalTarget}"
+                        Text(
+                            if (s.isItalian) "La Home usa $rangeLabel kcal (da I tuoi limiti)."
+                            else "Home page uses $rangeLabel kcal (from Your limits).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else if (wellness.calorieMinKcal != null) {
+                        Text(
+                            if (s.isItalian) "Minimo calorie attivo in Home: ${wellness.calorieMinKcal} kcal (da I tuoi limiti)."
+                            else "Active calorie minimum on Home: ${wellness.calorieMinKcal} kcal (from Your limits).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = kcalStr,
