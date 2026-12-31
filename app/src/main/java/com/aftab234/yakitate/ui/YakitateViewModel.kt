@@ -1480,7 +1480,7 @@ class YakitateViewModel(
                 state = wellness.value,
                 logs = repository.getLogsForDateSnapshot(today),
                 waterMl = repository.getWaterForDateSnapshot(today),
-                kcalTarget = repository.getDailyGoalSnapshot().kcalTarget,
+                kcalTarget = wellness.value.applyLimitsToGoal(repository.getDailyGoalSnapshot()).kcalTarget,
                 now = java.time.LocalDateTime.now()
             )
             "$userPrompt\n\n$day".trim()

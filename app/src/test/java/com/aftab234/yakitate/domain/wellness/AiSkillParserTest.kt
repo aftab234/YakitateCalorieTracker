@@ -22,6 +22,8 @@ class AiSkillParserTest {
         assertEquals("Estimates Italian canteen dishes and macros concisely.", plugin.description)
         assertEquals("Always provide clear per-dish calories and protein.", plugin.instructions)
         assertFalse(AiSkillParser.YAKITATE_SKILL_FORMAT_SNIPPET.contains("gem", ignoreCase = true))
+        assertFalse(AiSkillParser.YAKITATE_SKILL_FORMAT_SNIPPET.contains("190 kcal"))
+        assertFalse(AiSkillParser.YAKITATE_SKILL_FORMAT_SNIPPET.contains("110 g"))
     }
 
     @Test

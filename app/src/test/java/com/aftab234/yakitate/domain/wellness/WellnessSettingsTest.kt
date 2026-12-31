@@ -122,4 +122,30 @@ class WellnessSettingsTest {
         val localWins = WellnessSettings(mealSchedule = localCustom).mergedWith(saved)
         assertEquals(localCustom, localWins.mealSchedule)
     }
+
+    @Test
+    fun dayContextShowsOverTargetAndRespectsWaterToggle() {
+        val state = WellnessState.build(
+            settings = WellnessSettings(waterTrackingEnabled = false),
+            skills = emptyList(),
+            activeIds = emptySet(),
+            kcalTarget = 2000,
+            weightKg = 70.0
+        )
+        val logs = listOf(
+            com.aftab234.yakitate.data.db.FoodLogEntity(
+                dateIso = "2026-12-31",
+                mealSlot = "DINNER",
+                name = "Big Thali",
+                grams = 600.0,
+                kcal = 2580.0,
+                protein = 90.0,
+                carbs = 280.0,
+                fat = 100.0
+            )
+        )
+        val desc = DayContext.describe(state, logs, waterMl = 0, kcalTarget = 2000, now = LocalDateTime.of(2026, 12, 31, 21, 10))
+        assertTrue(desc.contains("2580 of 2000 kcal (ALREADY OVER TARGET by 580 kcal)"))
+        assertFalse(desc.contains("- Water:"))
+    }
 }

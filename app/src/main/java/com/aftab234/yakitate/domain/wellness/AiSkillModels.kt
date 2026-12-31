@@ -39,10 +39,10 @@ data class AiSkillPlugin(
 object AiSkillParser {
 
     const val YAKITATE_SKILL_FORMAT_SNIPPET = """## Final Output Format (for Yakitate Meal Import)
-When outputting a logged meal, always end with a clean summary block formatted as one dish per line followed by a `Total:` checksum line:
-`Dish Name 110 g: 190 kcal, 11 g protein, 6 g carbs, 13 g fat, 1 g fiber`
-`Total: 190 kcal, 11 g protein, 6 g carbs, 13 g fat, 1 g fiber`
-If you can estimate them, add sugars, saturated fat and sodium at the end of each dish line, like `, 2 g sugars, 4 g saturates, 320 mg sodium`. Leave out what you can't estimate; never write 0 for unknown. Write 1250, not 1,250."""
+When outputting a logged meal, always end with a clean summary block formatted as one dish per line followed by a `Total:` checksum line (template placeholders only — never treat these as eaten food):
+`<Dish Name> <grams> g: <kcal> kcal, <P> g protein, <C> g carbs, <F> g fat, <fiber> g fiber`
+`Total: <kcal> kcal, <P> g protein, <C> g carbs, <F> g fat, <fiber> g fiber`
+If you can estimate them, add sugars, saturated fat and sodium at the end of each dish line, like `, <S> g sugars, <SF> g saturates, <Na> mg sodium`. Leave out what you can't estimate; never write 0 for unknown. Write 1250, not 1,250."""
 
     fun parseMarkdown(rawText: String, fallbackName: String = "Custom Nutrition Skill"): AiSkillPlugin {
         val trimmed = rawText.replace("\r\n", "\n").trim()

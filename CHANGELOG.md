@@ -4,6 +4,22 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.13.1` — Fix Next Meal AI Over-Target Accuracy & Output Template Placeholders
+- **🎯 No More Fake Example Calories in Prompts (`NextMealPromptBuilder`, `AiSkillModels`):**
+  - Replaced literal example numbers (`240 kcal`, `190 kcal`, `110 g`) in both `NextMealPromptBuilder` and `YAKITATE_SKILL_FORMAT_SNIPPET` with explicit placeholders (`<Dish name> <grams> g: <kcal> kcal, ...`) labeled `NOT what I ate` / `never treat these as eaten food`, so AI models never mistake the format template for today's intake.
+  - Stopped duplicating the format template inside `NextMealPromptBuilder.systemInstructionsForApi` (already appended by `runSkillAssistant`).
+- **📊 Explicit `kcal` Units, `eaten / target` Totals & Over-Target Guidance (`NextMealPromptBuilder`):**
+  - Every logged dish now includes explicit `kcal` (e.g. `Chana masala (430 kcal)`), and lists over 10 items summarize the remaining dishes with their combined calories (`+2 more (400 kcal)`).
+  - Calories now print explicitly as `eaten / target kcal`: e.g. `ALREADY OVER TARGET by 580 kcal (0 kcal left)` when over (no misleading `Remaining: 580` or `(min 0–max 0)`), and macros print as `eaten/target (left or +over)` instead of negative numbers.
+  - When already over calories, the prompt asks the AI to recommend skipping extra calories or suggesting only a very light option, and instructs it to put **only the primary meal** in the final Yakitate summary block.
+- **🧩 `DayContext` & UI Polish:**
+  - `DayContext` ("Share today with AI Skills") now uses your effective `Your limits` calorie target, states `ALREADY OVER TARGET` vs `left`, and respects `waterTrackingEnabled`.
+  - `NextMealSuggestDialog`: `Copied!` resets automatically whenever any prompt input changes.
+  - `MealPlannerDialog`: the `Rest of today` chip now shows `+X over` / `+X oltre` when over target instead of clamping to `0 kcal`.
+- **Tests:** Expanded `NextMealPromptBuilderTest`, `AiSkillParserTest`, and `WellnessSettingsTest` (**`258/258`** passing).
+
+---
+
 ## `v1.13.0` — Italy-Default Meal Times, Scaled Copy Dialog & Next Meal AI
 - **🇮🇹 Italy-Default, Modifiable Meal Times (`MealSchedule`, `Settings → Meal times`):**
   - Default meal schedule now follows Italian meal hours: **Breakfast `08:00`** (until `11:30`), **Lunch `13:00`** (`11:30–15:30`), **Snack `17:00`** (`15:30–19:30`), **Dinner `20:30`** (`19:30+`), and **Beverages `10:30`**.

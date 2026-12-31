@@ -4,6 +4,11 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.13.1`
+- **🎯 Accurate Next Meal AI & `SKILL.md` Output Template:** Replaced fake example calories with explicit placeholders, added explicit `kcal` to every logged dish (including overflow sums), showed unambiguous `ALREADY OVER TARGET` / `eaten/target` calorie & macro lines, kept only the primary meal in the summary block, synced `DayContext` with effective `Your limits` + water toggle, reset the `Copied!` button on edits, and showed `+X over` on the Meal Planner chip.
+
+---
+
 ## ✅ Shipped in `v1.13.0`
 - **🇮🇹 Italy-Default, Modifiable Meal Times:** Defaults to `08:00` / `13:00` / `17:00` / `20:30` / `10:30` (`11:30` / `15:30` / `19:30` windows), editable under **Settings → Meal times** with reset.
 - **⚖️ Gram/ml & Portion Scaling in Copy Dialog:** Synced portion ↔ amount inputs and fraction chips for single-item copy; scale multiplier for groups/whole meals while preserving `1×` serving definitions and explicit `0.0` nutrients.
@@ -206,7 +211,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.13.0`)
+## 🚀 Upcoming (Post-`v1.13.1`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.
 - **Downloadable Regional Offline DB Packs:** One-tap optional SQLite bundle downloads built from open datasets (OFF Italy/India, USDA, IFCT/INDB, Swiss FSVO, CIQUAL).

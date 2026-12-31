@@ -177,9 +177,17 @@ fun MealPlannerDialog(
                         selected = mode == PlannerMode.REMAINING_TODAY,
                         onClick = { mode = PlannerMode.REMAINING_TODAY },
                         label = {
+                            val remInt = remainingKcal.roundToInt()
+                            val suffix = if (remInt >= 0) {
+                                "$remInt kcal"
+                            } else if (s.isItalian) {
+                                "+${-remInt} oltre"
+                            } else {
+                                "+${-remInt} over"
+                            }
                             Text(
-                                if (s.isItalian) "Oggi" + hideable(" (${remainingKcal.coerceAtLeast(0.0).roundToInt()} kcal)")
-                                else "Rest of today" + hideable(" (${remainingKcal.coerceAtLeast(0.0).roundToInt()} kcal)")
+                                if (s.isItalian) "Oggi" + hideable(" ($suffix)")
+                                else "Rest of today" + hideable(" ($suffix)")
                             )
                         }
                     )

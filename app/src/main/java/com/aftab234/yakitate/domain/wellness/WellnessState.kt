@@ -166,7 +166,10 @@ object DayContext {
     fun describe(state: WellnessState, logs: List<FoodLogEntity>, waterMl: Int, kcalTarget: Int, now: LocalDateTime): String =
         buildString {
             append("My day so far (${now.format(DateTimeFormatter.ofPattern("EEEE HH:mm", java.util.Locale.ENGLISH))}):\n")
-            append("- Calories: ${logs.sumOf { it.kcal }.toInt()} of $kcalTarget kcal\n")
+            val eatenKcal = logs.sumOf { it.kcal }.toInt()
+            val diff = kcalTarget - eatenKcal
+            val kcalNote = if (diff >= 0) "$diff kcal left" else "ALREADY OVER TARGET by ${-diff} kcal"
+            append("- Calories: $eatenKcal of $kcalTarget kcal ($kcalNote)\n")
             listOf(
                 NutrientKnowledge.PROTEIN, NutrientKnowledge.CARBS, NutrientKnowledge.FAT, NutrientKnowledge.FIBER,
                 NutrientKnowledge.SUGARS, NutrientKnowledge.SATURATED_FAT, NutrientKnowledge.SODIUM
@@ -183,7 +186,9 @@ object DayContext {
                 )
                 append('\n')
             }
-            append("- Water: $waterMl ml\n")
+            if (state.settings.waterTrackingEnabled) {
+                append("- Water: $waterMl ml\n")
+            }
             state.limits.limits.forEach { l ->
                 val spec = LimitCatalog.find(l.key) ?: return@forEach
                 append("- My daily limit for ${spec.labelEn.lowercase()}: ${LimitTracker.range(l.min, l.max, isItalian = false)} ${spec.unit}\n")

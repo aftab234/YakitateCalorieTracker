@@ -44,27 +44,25 @@ object NextMealPromptBuilder {
         val logs = input.logs
         val goal = input.goal
         val eatenKcal = logs.sumOf { it.kcal }
-        val eatenP = logs.sumOf { it.protein }
-        val eatenC = logs.sumOf { it.carbs }
-        val eatenF = logs.sumOf { it.fat }
-        val eatenFiber = logs.sumOf { it.fiber }
+        val eatenKcalInt = eatenKcal.roundToInt()
+        val eatenP = logs.sumOf { it.protein }.roundToInt()
+        val eatenC = logs.sumOf { it.carbs }.roundToInt()
+        val eatenF = logs.sumOf { it.fat }.roundToInt()
+        val eatenFiber = logs.sumOf { it.fiber }.roundToInt()
 
-        val remKcal = (goal.kcalTarget - eatenKcal).roundToInt()
-        val remP = (goal.proteinTarget - eatenP).roundToInt()
-        val remC = (goal.carbsTarget - eatenC).roundToInt()
-        val remF = (goal.fatTarget - eatenF).roundToInt()
-        val remFiber = if (goal.fiberTarget > 0) (goal.fiberTarget - eatenFiber).roundToInt() else null
+        val remKcal = goal.kcalTarget - eatenKcalInt
+        val overKcal = -remKcal
 
         val slotName = slotLabel(input.targetSlot, isIt)
         val cuisineLine = cuisineLabel(input.cuisine, isIt)
         val timeText = input.nowTime.format(TIME_FMT)
 
         val kcalLimit = input.wellness.limits.limits.firstOrNull { it.key == NutrientKnowledge.KCAL }
-        val kcalBounds = if (kcalLimit != null && (kcalLimit.min != null || kcalLimit.max != null)) {
+        val kcalBounds = if (remKcal > 0 && kcalLimit != null && (kcalLimit.min != null || kcalLimit.max != null)) {
             val lo = kcalLimit.min?.let { (it - eatenKcal).roundToInt().coerceAtLeast(0) }
             val hi = kcalLimit.max?.let { (it - eatenKcal).roundToInt().coerceAtLeast(0) }
             when {
-                lo != null && hi != null -> if (isIt) " (min $lo–max $hi)" else " (min $lo–max $hi)"
+                lo != null && hi != null -> " (min $lo–max $hi)"
                 lo != null -> " (min $lo)"
                 hi != null -> " (max $hi)"
                 else -> ""
@@ -83,19 +81,35 @@ object NextMealPromptBuilder {
         if (logs.isEmpty()) {
             sb.append(if (isIt) "Già mangiato oggi: nulla ancora.\n" else "Eaten today: nothing yet.\n")
         } else {
-            val summarized = summarizeFoods(logs)
+            val summarized = summarizeFoods(logs, isIt)
             sb.append(if (isIt) "Già mangiato oggi: $summarized\n" else "Eaten today: $summarized\n")
         }
 
-        val kcalLeftPart = if (remKcal >= 0) "$remKcal kcal left$kcalBounds" else "${-remKcal} kcal over target$kcalBounds"
-        val kcalLeftPartIt = if (remKcal >= 0) "$remKcal kcal rimaste$kcalBounds" else "${-remKcal} kcal oltre target$kcalBounds"
-        val fiberPart = remFiber?.let { if (it >= 0) ", fibra ${it}g" else ", fibra +${-it}g" } ?: ""
-        val fiberPartEn = remFiber?.let { if (it >= 0) ", ${it}g fiber" else ", fiber +${-it}g" } ?: ""
-        if (isIt) {
-            sb.append("Budget rimasto: $kcalLeftPartIt · ${remP}g P, ${remC}g C, ${remF}g G$fiberPart.\n")
+        if (remKcal >= 0) {
+            if (isIt) {
+                sb.append("Calorie oggi: $eatenKcalInt / ${goal.kcalTarget} kcal ($remKcal kcal rimaste$kcalBounds).\n")
+            } else {
+                sb.append("Calories today: $eatenKcalInt / ${goal.kcalTarget} kcal ($remKcal kcal left$kcalBounds).\n")
+            }
         } else {
-            sb.append("Remaining: $kcalLeftPart · ${remP}g P, ${remC}g C, ${remF}g F$fiberPartEn.\n")
+            if (isIt) {
+                sb.append("Calorie oggi: $eatenKcalInt / ${goal.kcalTarget} kcal — GIÀ OLTRE TARGET di $overKcal kcal (0 kcal rimaste).\n")
+            } else {
+                sb.append("Calories today: $eatenKcalInt / ${goal.kcalTarget} kcal — ALREADY OVER TARGET by $overKcal kcal (0 kcal left).\n")
+            }
         }
+
+        val macroBits = mutableListOf(
+            formatMacro(if (isIt) "P" else "P", eatenP, goal.proteinTarget, isIt),
+            formatMacro(if (isIt) "C" else "C", eatenC, goal.carbsTarget, isIt),
+            formatMacro(if (isIt) "G" else "F", eatenF, goal.fatTarget, isIt)
+        )
+        if (goal.fiberTarget > 0) {
+            macroBits.add(formatMacro(if (isIt) "Fibra" else "Fiber", eatenFiber, goal.fiberTarget, isIt))
+        }
+        sb.append(if (isIt) "Macro: " else "Macros: ")
+        sb.append(macroBits.joinToString(", "))
+        sb.append(".\n")
 
         // Honest headroom for sugars, sat. fat, and sodium (marks `>=` when entries lack values).
         val headroomBits = mutableListOf<String>()
@@ -182,35 +196,62 @@ object NextMealPromptBuilder {
             }
         }
 
-        if (isIt) {
-            sb.append("Proponi 1 pasto pratico (più 1 alternativa veloce). Termina con il blocco Yakitate, una riga per piatto:\n")
-            sb.append("Piatto 150 g: 240 kcal, 20 g protein, 18 g carbs, 8 g fat, 4 g fiber\n")
-            sb.append("Total: ...")
+        if (remKcal >= 0) {
+            if (isIt) {
+                sb.append("Proponi 1 pasto pratico (più 1 alternativa veloce in testo semplice). Metti SOLO il pasto principale nel blocco Yakitate alla fine.\n")
+            } else {
+                sb.append("Suggest 1 practical meal (plus 1 quick swap in plain text). Put ONLY the primary meal in the Yakitate summary block at the end.\n")
+            }
         } else {
-            sb.append("Suggest 1 practical meal (plus 1 quick swap). End with the Yakitate summary block, one line per dish:\n")
-            sb.append("Dish 150 g: 240 kcal, 20 g protein, 18 g carbs, 8 g fat, 4 g fiber\n")
-            sb.append("Total: ...")
+            if (isIt) {
+                sb.append("Sono GIÀ oltre il mio obiettivo calorico di oggi — consiglia di evitare altre calorie, oppure proponi solo 1 opzione molto leggera se ho ancora fame (più 1 alternativa veloce in testo semplice). Se proponi un cibo, metti SOLO quell'opzione nel blocco Yakitate alla fine.\n")
+            } else {
+                sb.append("I am ALREADY over my daily calorie target — recommend skipping extra calories, or suggest only 1 very light/low-cal option if still hungry (plus 1 quick swap in plain text). If suggesting a food, put ONLY that option in the Yakitate summary block at the end.\n")
+            }
+        }
+
+        if (isIt) {
+            sb.append("Formato di output (solo modello — NON è ciò che ho mangiato):\n")
+            sb.append("<Nome piatto> <grammi> g: <kcal> kcal, <P> g protein, <C> g carbs, <G> g fat, <fibra> g fiber\n")
+            sb.append("Total: <kcal> kcal, <P> g protein, <C> g carbs, <G> g fat, <fibra> g fiber")
+        } else {
+            sb.append("Output format template (placeholders only — NOT what I ate):\n")
+            sb.append("<Dish name> <grams> g: <kcal> kcal, <P> g protein, <C> g carbs, <F> g fat, <fiber> g fiber\n")
+            sb.append("Total: <kcal> kcal, <P> g protein, <C> g carbs, <F> g fat, <fiber> g fiber")
         }
 
         return sb.toString().trim()
     }
 
     fun systemInstructionsForApi(state: WellnessState): String {
-        val base = "You are a practical nutrition assistant. Respect the user's remaining kcal/macro budget, " +
-            "daily limits, avoided foods, and requested cuisine (Italian or Indian when asked). " +
-            "Give 1 concise meal idea with grams and 1 short swap. Always end with the exact single-line " +
-            "Yakitate summary block (`Dish 150 g: 240 kcal, 20 g protein, 18 g carbs, 8 g fat, 4 g fiber`) " +
-            "followed by `Total: ...` matching the sum of the dish lines."
+        val base = "You are a practical nutrition assistant. Read the user's eaten-vs-target calories and macros carefully; " +
+            "if they are ALREADY OVER their daily calorie target, do NOT tell them they are in a deficit — advise skipping extra calories " +
+            "or suggest only a very light option if hungry. Respect daily limits, avoided foods, and requested cuisine (Italian or Indian when asked). " +
+            "Never treat output format placeholders as food the user ate. " +
+            "Give 1 concise meal idea with grams and 1 short swap in plain text, and put ONLY the primary meal in the final Yakitate summary block."
         val pluginText = SkillStack.combineInstructions(state.activePlugins).trim()
         return if (pluginText.isNotEmpty()) "$base\n\n$pluginText" else base
     }
 
-    private fun summarizeFoods(logs: List<FoodLogEntity>): String {
-        val grouped = logs.map { "${it.name.trim().substringBefore(" (")} (${it.kcal.roundToInt()})" }
-        return if (grouped.size <= 6) {
-            grouped.joinToString(", ")
+    private fun formatMacro(label: String, eaten: Int, target: Int, isIt: Boolean): String {
+        val diff = target - eaten
+        val suffix = if (diff >= 0) {
+            if (isIt) "${diff}g rim." else "${diff}g left"
         } else {
-            grouped.take(5).joinToString(", ") + " +${grouped.size - 5}"
+            if (isIt) "+${-diff}g oltre" else "+${-diff}g over"
+        }
+        return "$label ${eaten}/${target}g ($suffix)"
+    }
+
+    private fun summarizeFoods(logs: List<FoodLogEntity>, isIt: Boolean): String {
+        val formatted = logs.map { "${it.name.trim().substringBefore(" (")} (${it.kcal.roundToInt()} kcal)" }
+        return if (formatted.size <= 10) {
+            formatted.joinToString(", ")
+        } else {
+            val rest = logs.drop(9)
+            val restKcal = rest.sumOf { it.kcal }.roundToInt()
+            val moreWord = if (isIt) "altri" else "more"
+            formatted.take(9).joinToString(", ") + " +${rest.size} $moreWord ($restKcal kcal)"
         }
     }
 
