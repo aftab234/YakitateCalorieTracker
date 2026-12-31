@@ -635,6 +635,8 @@ fun SettingsScreen(
 
         item { DisplayChoicesCard() }
 
+        item { MealTimesCard() }
+
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.domain.nutrition.LogMoment
 import com.aftab234.yakitate.domain.nutrition.LogTimeDefaults
+import com.aftab234.yakitate.domain.nutrition.MealSchedule
 import com.aftab234.yakitate.ui.i18n.LocalAppLocale
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.theme.AmberBorder
@@ -62,10 +63,15 @@ private val AmberText = Color(0xFF5C3A00)
 val LocalLogDate = compositionLocalOf { LocalDate.now() }
 
 @Stable
-class LogWhenState internal constructor(initialDate: LocalDate, initialSlot: MealSlot) {
+class LogWhenState internal constructor(
+    initialDate: LocalDate,
+    initialSlot: MealSlot,
+    initialSchedule: MealSchedule = MealSchedule.ITALY_DEFAULT
+) {
+    private var schedule = initialSchedule
     var date by mutableStateOf(initialDate)
         private set
-    var time by mutableStateOf(LogTimeDefaults.defaultTime(initialDate, initialSlot))
+    var time by mutableStateOf(LogTimeDefaults.defaultTime(initialDate, initialSlot, schedule = initialSchedule))
         private set
     private var slot = initialSlot
     private var timeEdited = false
@@ -75,12 +81,17 @@ class LogWhenState internal constructor(initialDate: LocalDate, initialSlot: Mea
     /** Until the user picks a time themselves, the time follows the dialog's meal slot. */
     fun onSlotChanged(newSlot: MealSlot) {
         slot = newSlot
-        if (!timeEdited) time = LogTimeDefaults.defaultTime(date, newSlot)
+        if (!timeEdited) time = LogTimeDefaults.defaultTime(date, newSlot, schedule = schedule)
+    }
+
+    fun onScheduleChanged(newSchedule: MealSchedule) {
+        schedule = newSchedule
+        if (!timeEdited) time = LogTimeDefaults.defaultTime(date, slot, schedule = newSchedule)
     }
 
     fun pickDate(newDate: LocalDate) {
         date = newDate
-        if (!timeEdited) time = LogTimeDefaults.defaultTime(newDate, slot)
+        if (!timeEdited) time = LogTimeDefaults.defaultTime(newDate, slot, schedule = schedule)
     }
 
     fun pickTime(newTime: LocalTime) {
@@ -97,8 +108,10 @@ class LogWhenState internal constructor(initialDate: LocalDate, initialSlot: Mea
 @Composable
 fun rememberLogWhenState(slot: MealSlot, key: Any? = null, initialDate: LocalDate? = null): LogWhenState {
     val baseDate = initialDate ?: LocalLogDate.current
-    val state = remember(key) { LogWhenState(baseDate, slot) }
+    val schedule = LocalWellness.current.settings.mealSchedule
+    val state = remember(key) { LogWhenState(baseDate, slot, schedule) }
     LaunchedEffect(slot) { state.onSlotChanged(slot) }
+    LaunchedEffect(schedule) { state.onScheduleChanged(schedule) }
     return state
 }
 

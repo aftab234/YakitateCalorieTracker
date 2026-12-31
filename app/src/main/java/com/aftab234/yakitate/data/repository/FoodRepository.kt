@@ -364,19 +364,20 @@ class FoodRepository(
         return renamed
     }
 
-    /** "Copy to…": copies one entry, a meal group or a whole meal to any day, meal and time. */
+    /** "Copy to…": copies one entry, a meal group or a whole meal to any day, meal and time, scaled by [scale]. */
     suspend fun copyLogsTo(
         logs: List<FoodLogEntity>,
         dateIso: String,
         mealSlot: String,
         loggedAtEpochMs: Long,
         groupTitle: String?,
-        wholeMeal: Boolean = false
+        wholeMeal: Boolean = false,
+        scale: Double = 1.0
     ): Int {
         val copies = if (wholeMeal) {
-            LogCopier.copiesOfMeal(logs, dateIso, mealSlot, loggedAtEpochMs)
+            LogCopier.copiesOfMeal(logs, dateIso, mealSlot, loggedAtEpochMs, scale = scale)
         } else {
-            LogCopier.copiesOf(logs, dateIso, mealSlot, loggedAtEpochMs, groupTitle)
+            LogCopier.copiesOf(logs, dateIso, mealSlot, loggedAtEpochMs, groupTitle, scale = scale)
         }
         if (copies.isEmpty()) return 0
         dao.insertLogs(copies)

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +26,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,7 +59,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.aftab234.yakitate.data.db.MealSlot
 import com.aftab234.yakitate.domain.nutrition.FoodFlag
+import com.aftab234.yakitate.domain.nutrition.MealSchedule
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
 import com.aftab234.yakitate.domain.wellness.AiSkillPlugin
 import com.aftab234.yakitate.domain.wellness.CustomReminder
@@ -74,6 +80,7 @@ import com.aftab234.yakitate.ui.i18n.LocalAppLocale
 import com.aftab234.yakitate.ui.i18n.LocalAppStrings
 import com.aftab234.yakitate.ui.i18n.LocalUse24HourClock
 import com.aftab234.yakitate.ui.i18n.formatClockTime
+import com.aftab234.yakitate.ui.i18n.localizedLabel
 import com.aftab234.yakitate.ui.theme.AmberText
 import com.aftab234.yakitate.work.YakitateReminderWorker
 import java.time.DayOfWeek
@@ -691,6 +698,93 @@ fun DisplayChoicesCard() {
             },
             checked = settings.hideNumbers,
             onChange = { on -> actions.update { it.copy(hideNumbers = on) } }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun MealTimesCard() {
+    val s = LocalAppStrings.current
+    val isIt = s.isItalian
+    val locale = LocalAppLocale.current
+    val use24 = LocalUse24HourClock.current
+    val schedule = LocalWellness.current.settings.mealSchedule
+    val actions = LocalWellnessActions.current
+    var editingSlot by remember { mutableStateOf<MealSlot?>(null) }
+
+    val fmt: (Int) -> String = { min ->
+        val clamped = min.coerceIn(0, 24 * 60 - 1)
+        formatClockTime(LocalTime.of(clamped / 60, clamped % 60), use24, locale)
+    }
+
+    SettingsCard {
+        Title(if (isIt) "Orari dei pasti" else "Meal times")
+        Hint(
+            if (isIt) {
+                "Usati per scegliere il pasto attivo e l'ora predefinita quando registri. Predefiniti in stile italiano."
+            } else {
+                "Used for the active meal slot and default log times. Defaults follow Italian meal hours."
+            }
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            MealSlot.entries.forEach { slot ->
+                val timeLabel = formatClockTime(schedule.typicalTime(slot), use24, locale)
+                AssistChip(
+                    onClick = { editingSlot = slot },
+                    label = { Text("${slot.localizedLabel(s)} · $timeLabel") },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Schedule,
+                            contentDescription = null,
+                            modifier = Modifier.size(AssistChipDefaults.IconSize)
+                        )
+                    }
+                )
+            }
+        }
+        val bLabel = MealSlot.BREAKFAST.localizedLabel(s)
+        val lLabel = MealSlot.LUNCH.localizedLabel(s)
+        val snLabel = MealSlot.SNACK.localizedLabel(s)
+        val dLabel = MealSlot.DINNER.localizedLabel(s)
+        Hint(
+            if (isIt) {
+                "Fasce attive: $bLabel < ${fmt(schedule.lunchStartMin)} · $lLabel ${fmt(schedule.lunchStartMin)}–${fmt(schedule.snackStartMin)} · $snLabel ${fmt(schedule.snackStartMin)}–${fmt(schedule.dinnerStartMin)} · $dLabel ${fmt(schedule.dinnerStartMin)}+"
+            } else {
+                "Active windows: $bLabel < ${fmt(schedule.lunchStartMin)} · $lLabel ${fmt(schedule.lunchStartMin)}–${fmt(schedule.snackStartMin)} · $snLabel ${fmt(schedule.snackStartMin)}–${fmt(schedule.dinnerStartMin)} · $dLabel ${fmt(schedule.dinnerStartMin)}+"
+            }
+        )
+        if (schedule != MealSchedule.ITALY_DEFAULT) {
+            TextButton(onClick = { actions.update { it.copy(mealSchedule = MealSchedule.ITALY_DEFAULT) } }) {
+                Text(if (isIt) "Ripristina orari italiani" else "Reset to Italy defaults")
+            }
+        }
+    }
+
+    editingSlot?.let { slot ->
+        val current = schedule.typicalTime(slot)
+        val pickerState = rememberTimePickerState(
+            initialHour = current.hour,
+            initialMinute = current.minute,
+            is24Hour = use24
+        )
+        AlertDialog(
+            onDismissRequest = { editingSlot = null },
+            title = { Text(slot.localizedLabel(s)) },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val picked = LocalTime.of(pickerState.hour, pickerState.minute)
+                    actions.update { it.copy(mealSchedule = it.mealSchedule.withTime(slot, picked)) }
+                    editingSlot = null
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingSlot = null }) { Text(if (isIt) "Annulla" else "Cancel") }
+            }
         )
     }
 }

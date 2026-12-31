@@ -47,6 +47,7 @@ import com.aftab234.yakitate.domain.nutrition.MajorNutrientsPer100g
 import com.aftab234.yakitate.domain.nutrition.MeasurementUnit
 import com.aftab234.yakitate.domain.nutrition.NutrientCatalog
 import com.aftab234.yakitate.domain.nutrition.NutrientKnowledge
+import com.aftab234.yakitate.domain.nutrition.PortionFractionParser
 import com.aftab234.yakitate.domain.ocr.NutritionLabelParser
 import com.aftab234.yakitate.domain.ocr.ParsedNutritionLabel
 import com.aftab234.yakitate.domain.ocr.TextElementBox
@@ -115,6 +116,8 @@ class YakitateViewModel(
 
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
+
+    private val _wellnessSettings = MutableStateFlow(repository.loadWellnessSettings())
 
     private val _selectedMealSlot = MutableStateFlow(defaultMealSlot())
     val selectedMealSlot: StateFlow<MealSlot> = _selectedMealSlot.asStateFlow()
@@ -259,8 +262,6 @@ class YakitateViewModel(
     private val _activeSkillIds = MutableStateFlow(repository.loadActiveSkillIds(_aiSkills.value))
     val activeSkillIds: StateFlow<Set<String>> = _activeSkillIds.asStateFlow()
 
-    private val _wellnessSettings = MutableStateFlow(repository.loadWellnessSettings())
-
     /** A plugin file the user picked, waiting for them to see what it changes and confirm. */
     private val _pendingPluginImport = MutableStateFlow<AiSkillPlugin?>(null)
     val pendingPluginImport: StateFlow<AiSkillPlugin?> = _pendingPluginImport.asStateFlow()
@@ -397,7 +398,7 @@ class YakitateViewModel(
 
     /** The day and time to log for: what the dialog chose, else the Diary's day at a slot-appropriate time. */
     private fun momentFor(at: LogMoment?, slot: MealSlot): LogMoment =
-        at ?: LogTimeDefaults.defaultMoment(_selectedDate.value, slot)
+        at ?: LogTimeDefaults.defaultMoment(_selectedDate.value, slot, schedule = _wellnessSettings.value.mealSchedule)
 
     /** " (yesterday)" / " (Thu 17 Dec)" so a banner says where a backdated entry went; empty for today. */
     private fun loggedDaySuffix(moment: LogMoment): String {
@@ -1328,11 +1329,13 @@ class YakitateViewModel(
         groupTitle: String?,
         slot: MealSlot,
         at: LogMoment,
-        wholeMeal: Boolean = false
+        wholeMeal: Boolean = false,
+        scale: Double = 1.0
     ) {
         if (logs.isEmpty()) return
+        val safeScale = scale.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
         viewModelScope.launch {
-            repository.copyLogsTo(logs, at.dateIso, slot.name, at.epochMs(), groupTitle, wholeMeal)
+            repository.copyLogsTo(logs, at.dateIso, slot.name, at.epochMs(), groupTitle, wholeMeal, safeScale)
             val isIt = _appLanguage.value.isItalianResolved()
             val strings = if (isIt) com.aftab234.yakitate.ui.i18n.ItalianStrings else com.aftab234.yakitate.ui.i18n.EnglishStrings
             val what = when {
@@ -1340,11 +1343,20 @@ class YakitateViewModel(
                 wholeMeal || groupTitle == null -> if (isIt) "${logs.size} alimenti" else "${logs.size} items"
                 else -> groupTitle
             }
+            val scaleSuffix = if (kotlin.math.abs(safeScale - 1.0) > 0.005) {
+                " (${PortionFractionParser.format(safeScale)}×)"
+            } else {
+                ""
+            }
             val day = com.aftab234.yakitate.ui.components.formatLogDateLabel(
                 at.date, isIt, if (isIt) java.util.Locale.ITALIAN else java.util.Locale.ENGLISH
             )
             val slotName = slot.localizedLabel(strings)
-            _statusBanner.value = if (isIt) "Copiato $what: $day · $slotName" else "Copied $what to $day · $slotName"
+            _statusBanner.value = if (isIt) {
+                "Copiato $what$scaleSuffix: $day · $slotName"
+            } else {
+                "Copied $what$scaleSuffix to $day · $slotName"
+            }
             checkMealCelebrationsIfToday(at.date)
         }
     }
@@ -1478,6 +1490,13 @@ class YakitateViewModel(
         return repository.runSkillAssistant(systemInstructions, prompt, jpegBytes)
     }
 
+    /** Calls the configured AI provider for a next-meal suggestion without double-appending DayContext. */
+    suspend fun runNextMealSuggestionWithAi(
+        systemInstructions: String,
+        userPrompt: String
+    ): Result<SkillAssistantReply> =
+        repository.runSkillAssistant(systemInstructions, userPrompt, null)
+
     /** Reads a plugin file and holds it for the user to look over: nothing changes until [confirmPluginImport]. */
     fun importAiSkillMarkdown(rawText: String, fileName: String) {
         val cleanFallback = fileName.substringBeforeLast('.').ifBlank { "Custom Skill" }
@@ -1563,6 +1582,7 @@ class YakitateViewModel(
         if (after == before) return
         _wellnessSettings.value = after
         repository.saveWellnessSettings(after)
+        if (after.mealSchedule != before.mealSchedule) _selectedMealSlot.value = defaultMealSlot()
         if (after.reminders != before.reminders || after.mutedPluginReminders != before.mutedPluginReminders) rescheduleReminders()
     }
 
@@ -2024,15 +2044,8 @@ class YakitateViewModel(
     suspend fun parsePastedRecipe(title: String, servings: Double, rawLines: String): ImportedRecipeDraft =
         repository.parseRecipeIngredientText(title, servings, rawLines)
 
-    private fun defaultMealSlot(): MealSlot {
-        val hour = java.time.LocalTime.now().hour
-        return when {
-            hour < 11 -> MealSlot.BREAKFAST
-            hour < 15 -> MealSlot.LUNCH
-            hour < 18 -> MealSlot.SNACK
-            else -> MealSlot.DINNER
-        }
-    }
+    private fun defaultMealSlot(): MealSlot =
+        _wellnessSettings.value.mealSchedule.slotForTime(java.time.LocalTime.now())
 
     class Factory(
         private val repository: FoodRepository,

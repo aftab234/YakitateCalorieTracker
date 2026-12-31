@@ -17,7 +17,7 @@ class LogWhenStateTest {
         assertEquals(LocalTime.of(8, 0), state.time)
 
         state.onSlotChanged(MealSlot.DINNER)
-        assertEquals(LocalTime.of(20, 0), state.time)
+        assertEquals(LocalTime.of(20, 30), state.time)
 
         state.pickTime(LocalTime.of(21, 30, 15))
         state.onSlotChanged(MealSlot.LUNCH)

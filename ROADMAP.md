@@ -4,6 +4,13 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
+## ✅ Shipped in `v1.13.0`
+- **🇮🇹 Italy-Default, Modifiable Meal Times:** Defaults to `08:00` / `13:00` / `17:00` / `20:30` / `10:30` (`11:30` / `15:30` / `19:30` windows), editable under **Settings → Meal times** with reset.
+- **⚖️ Gram/ml & Portion Scaling in Copy Dialog:** Synced portion ↔ amount inputs and fraction chips for single-item copy; scale multiplier for groups/whole meals while preserving `1×` serving definitions and explicit `0.0` nutrients.
+- **✨ Next Meal AI:** Suggests your next meal using today's logs and remaining nutrients via **API key** or a **short copy-pastable Gemini prompt** with **Italian / Indian / Either** cuisine selector and 1-tap logging.
+
+---
+
 ## ✅ Shipped in `v1.12.2`
 - **🎯 4-Tier Limit Priority (`Your limits > Daily target > Imported file > Catalog plugin`):** Custom entries in **Your limits** now always override imported `SKILL.md` files (Option A: daily weight-goal target fills `min` when you set only a higher calorie `max`; imported file calorie rules apply as written when `Calories` isn't in **Your limits**).
 
@@ -199,7 +206,7 @@ Everything in Yakitate stays **100% student-first, offline, ad-free, and zero-ac
 
 ---
 
-## 🚀 Upcoming (Post-`v1.12.2`)
+## 🚀 Upcoming (Post-`v1.13.0`)
 - **Automated Backup Sync Prompts:** Optional periodic local reminder to export portable JSON backups before device upgrades.
 - **Mensa Weekly Rotation Alerts:** Quick highlight of seasonal Bologna Mensa UniBo menu specials.
 - **Downloadable Regional Offline DB Packs:** One-tap optional SQLite bundle downloads built from open datasets (OFF Italy/India, USDA, IFCT/INDB, Swiss FSVO, CIQUAL).

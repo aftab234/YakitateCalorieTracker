@@ -1,6 +1,7 @@
 package com.aftab234.yakitate.domain.wellness
 
 import android.content.SharedPreferences
+import com.aftab234.yakitate.domain.nutrition.MealSchedule
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -64,7 +65,8 @@ data class WellnessSettings(
     val hideNumbers: Boolean = false,
     /** Send today's totals and the time along with an AI Skills request. */
     val shareDayWithSkills: Boolean = false,
-    val appTheme: String = "new_year"
+    val appTheme: String = "new_year",
+    val mealSchedule: MealSchedule = MealSchedule.ITALY_DEFAULT
 ) {
     /** This phone's settings plus what [other] (a restored backup) adds. */
     fun mergedWith(other: WellnessSettings): WellnessSettings = copy(
@@ -77,7 +79,8 @@ data class WellnessSettings(
         fastingEnabled = fastingEnabled && other.fastingEnabled,
         waterTrackingEnabled = waterTrackingEnabled && other.waterTrackingEnabled,
         hideNumbers = hideNumbers || other.hideNumbers,
-        appTheme = appTheme.ifBlank { other.appTheme }
+        appTheme = appTheme.ifBlank { other.appTheme },
+        mealSchedule = if (mealSchedule == MealSchedule.ITALY_DEFAULT) other.mealSchedule else mealSchedule
     )
 
     fun encode(): String = json.encodeToString(this)

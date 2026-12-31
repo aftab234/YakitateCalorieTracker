@@ -108,4 +108,61 @@ class LogCopierTest {
         assertEquals("grp_x", updated.mealGroupId)
         assertEquals("BARCODE", updated.entryOrigin)
     }
+
+    @Test
+    fun scaledSingleCopyPreservesServingDefinitionAndExplicitZeros() {
+        val original = log(10, "Greek Yogurt", origin = "BARCODE").copy(
+            grams = 150.0,
+            servingSizeGrams = 100.0,
+            unit = "g",
+            kcal = 150.0,
+            protein = 15.0,
+            carbs = 6.0,
+            fat = 7.5,
+            fiber = 0.0,
+            sugars = 0.0,
+            saturatedFat = 4.0,
+            salt = 0.15,
+            sodiumMg = 60.0,
+            extraNutrientsJson = """{"sugars_g":0.0,"caffeine_mg":40.0}"""
+        )
+        val half = LogCopier.copiesOf(
+            listOf(original),
+            dateIso = "2026-12-22",
+            mealSlot = "SNACK",
+            loggedAtEpochMs = 99L,
+            scale = 0.5
+        ).single()
+        assertEquals(75.0, half.grams, 0.001)
+        assertEquals(75.0, half.kcal, 0.001)
+        assertEquals(7.5, half.protein, 0.001)
+        assertEquals(3.0, half.carbs, 0.001)
+        assertEquals(3.75, half.fat, 0.001)
+        assertEquals(2.0, half.saturatedFat, 0.001)
+        assertEquals(30.0, half.sodiumMg, 0.001)
+        // 1x serving size and unit stay untouched.
+        assertEquals(100.0, half.servingSizeGrams, 0.001)
+        assertEquals("g", half.unit)
+        val extras = NutrientCatalog.decodeNutrientMap(half.extraNutrientsJson)
+        assertTrue(extras.containsKey("sugars_g"))
+        assertEquals(0.0, extras["sugars_g"]!!, 0.0)
+        assertEquals(20.0, extras["caffeine_mg"]!!, 0.001)
+    }
+
+    @Test
+    fun scaledGroupAndWholeMealScaleEveryRowProportionally() {
+        val meal = listOf(
+            log(1, "Rice", groupId = "grp_a", groupTitle = "Bowl"),
+            log(2, "Tofu", groupId = "grp_a", groupTitle = "Bowl")
+        )
+        val scaledGroup = LogCopier.copiesOf(
+            meal, "2026-12-22", "LUNCH", 123L, groupTitle = "Bowl", newGroupId = { "grp_b" }, scale = 1.5
+        )
+        assertTrue(scaledGroup.all { it.grams == 225.0 && it.kcal == 450.0 && it.mealGroupId == "grp_b" })
+
+        val scaledWholeMeal = LogCopier.copiesOfMeal(
+            meal, "2026-12-23", "DINNER", 456L, newGroupId = { "grp_c" }, scale = 0.5
+        )
+        assertTrue(scaledWholeMeal.all { it.grams == 75.0 && it.kcal == 150.0 && it.mealGroupId == "grp_c" })
+    }
 }

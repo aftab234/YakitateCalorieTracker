@@ -34,7 +34,7 @@
       <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Download%20Signed%20APK-Latest%20Release-1E2A5A?style=for-the-badge" alt="Download Signed APK" />
     </a>
     <a href="CHANGELOG.md">
-      <img src="https://img.shields.io/badge/%F0%9F%8E%86%20View%20Changelog-v1.12.2-D4AF37?style=for-the-badge" alt="View Changelog" />
+      <img src="https://img.shields.io/badge/%F0%9F%8E%86%20View%20Changelog-v1.13.0-D4AF37?style=for-the-badge" alt="View Changelog" />
     </a>
     <a href="ROADMAP.md">
       <img src="https://img.shields.io/badge/%F0%9F%97%BA%EF%B8%8F%20Roadmap-Upcoming%20Features-A85428?style=for-the-badge" alt="Roadmap" />
@@ -208,12 +208,13 @@ Filterable with `Odia`, `Bengali`, `Bihari`, `North Indian`, `Indian`, `Indian-I
 
 ---
 
-## 🗺️ What's New in `v1.12.2` &amp; Upcoming Roadmap
+## 🗺️ What's New in `v1.13.0` &amp; Upcoming Roadmap
 
 See [**`ROADMAP.md`**](ROADMAP.md) for the full feature breakdown:
 
-| Area | Status in `v1.12.2` |
+| Area | Status in `v1.13.0` |
 |---|---|
+| **`v1.13.0` Features** | ✅ **🇮🇹 Italy-Default, Modifiable Meal Times** (`08:00` / `13:00` / `17:00` / `20:30` / `10:30`, windows `11:30` / `15:30` / `19:30`, editable under **Settings → Meal times** with reset) • **⚖️ Gram/ml &amp; Portion Scaling in Copy Dialog** (synced portions ↔ amount + fraction chips for single items; scale multiplier for groups/whole meals) • **✨ Next Meal AI** (API key or short copy-pastable Gemini prompt with **Italian / Indian / Either** cuisine selector and 1-tap logging) |
 | **`v1.12.2` Fix** | ✅ **4-Tier Limit Priority (`Your limits > Daily target > Imported file > Catalog plugin`)** — setting a nutrient in **Your limits** now always overrides an imported `SKILL.md` file (Option A: if you set only a calorie `max` above your daily weight-goal target, that daily target becomes `min`; if you leave `Calories` out of **Your limits**, your imported file's calorie rule applies as written) |
 | **`v1.12.1` Fixes** | ✅ **🎯 Personal Calorie &amp; Macro Limits Sync with Home &amp; Widget** (limits in **Your limits** now drive the Home gauge, macro tiles, hydration card, Baker Companion, Meal Planner, Calendar, Insights &amp; Widget, plus `% of calories` limits) • **Weight-Goal Daily Target as Minimum** (setting a calorie `max` above your daily weight-goal target automatically uses that target as `min` with a gauge tick mark; setting a lower `max` works cleanly with no conflict) |
 | **`v1.12.0` Features &amp; Fixes** | ✅ **🎆 New Year Theme &amp; Icon Pack** (launcher icon, nav icons, hero/pantry banners, `New Year / Classic Bakery` switcher &amp; `New Year Celebration` outfit) • **📏 `ml` / `g` Units Everywhere** • **✨ Estimate Missing Sugars, Sat. Fat &amp; Sodium** (respects unknown `?` vs explicit `0`) • **☕ Auto-Detect Caffeine** (scans, pasted AI, EU label notices + manual 1-tap add in Edit Log) • **🌍 More Food Databases (Option C)** (live OFF Italy/India/Global + USDA search with EU carb conversion, `107` bundled IT/IN foods, upgraded `build_offline_food_db.py`) • **🍽️ Group Pasted/Shared AI Meals** • **💧 Water Tracking Toggle** (independent reminders) • **⚖️ Fixed Base Portions** in Edit Log |
@@ -289,7 +290,7 @@ Requires **JDK 21** and **Android SDK (API 36)**:
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
 
-# Run all JUnit unit tests (249/249)
+# Run all JUnit unit tests (256/256)
 ./gradlew testDebugUnitTest
 
 # Build Debug & Release APKs

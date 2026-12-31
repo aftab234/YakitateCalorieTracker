@@ -270,6 +270,7 @@ fun YakitateNavHost(
                         onSaveExternalAiUrl = viewModel::saveExternalAiUrl,
                         onSetSkillActive = viewModel::setSkillActive,
                         onRunSkillAssistant = viewModel::runSkillAssistant,
+                        onSuggestNextMealWithAi = viewModel::runNextMealSuggestionWithAi,
                         onLogStructuredMealDishes = viewModel::logStructuredMealDishes,
                         onLogCoffeeDrink = viewModel::logCoffeeDrink,
                         onDescribeMensaTrayWithAi = viewModel::guessMensaTrayFromDescriptionWithAi,

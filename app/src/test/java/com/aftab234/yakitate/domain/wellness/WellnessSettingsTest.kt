@@ -101,4 +101,25 @@ class WellnessSettingsTest {
         assertTrue(WellnessSettings().waterTrackingEnabled)
         assertEquals("new_year", WellnessSettings().appTheme)
     }
+
+    @Test
+    fun mealScheduleSurvivesRoundTripAndMerge() {
+        val customSchedule = com.aftab234.yakitate.domain.nutrition.MealSchedule(
+            breakfastMin = 7 * 60 + 30,
+            lunchMin = 12 * 60 + 30,
+            snackMin = 16 * 60,
+            dinnerMin = 19 * 60 + 30,
+            beveragesMin = 9 * 60 + 30
+        )
+        val saved = WellnessSettings(mealSchedule = customSchedule)
+        val decoded = WellnessSettings.decode(saved.encode())
+        assertEquals(customSchedule, decoded.mealSchedule)
+
+        val defaultMerged = WellnessSettings().mergedWith(saved)
+        assertEquals(customSchedule, defaultMerged.mealSchedule)
+
+        val localCustom = com.aftab234.yakitate.domain.nutrition.MealSchedule(dinnerMin = 21 * 60)
+        val localWins = WellnessSettings(mealSchedule = localCustom).mergedWith(saved)
+        assertEquals(localCustom, localWins.mealSchedule)
+    }
 }

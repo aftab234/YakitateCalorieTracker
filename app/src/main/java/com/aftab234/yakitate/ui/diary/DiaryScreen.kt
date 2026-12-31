@@ -180,6 +180,7 @@ import com.aftab234.yakitate.ui.components.MascotCheerStudioDialog
 import com.aftab234.yakitate.ui.components.MealPlannerDialog
 import com.aftab234.yakitate.ui.components.MealPresetsDialog
 import com.aftab234.yakitate.ui.components.MensaTrayBuilderDialog
+import com.aftab234.yakitate.ui.components.NextMealSuggestDialog
 import com.aftab234.yakitate.ui.components.ProgressInsightsDialog
 import com.aftab234.yakitate.ui.components.SavePresetNameDialog
 import com.aftab234.yakitate.ui.components.avatarRes
@@ -239,6 +240,7 @@ fun DiaryScreen(
     onSaveExternalAiUrl: (String) -> Unit = {},
     onSetSkillActive: (id: String, active: Boolean) -> Unit = { _, _ -> },
     onRunSkillAssistant: (suspend (String, String, ByteArray?) -> Result<SkillAssistantReply>)? = null,
+    onSuggestNextMealWithAi: (suspend (String, String) -> Result<SkillAssistantReply>)? = null,
     onLogStructuredMealDishes: (List<ParsedDishLine>, MealSlot, Boolean, LogMoment?, String?) -> Unit = { _, _, _, _, _ -> },
     onLogCoffeeDrink: (CoffeeDrinkSpec, SugarLevel, Boolean, LogMoment?) -> Unit = { _, _, _, _ -> },
     onDescribeMensaTrayWithAi: (suspend (String) -> Result<MensaTrayGuess>)? = null,
@@ -304,7 +306,7 @@ fun DiaryScreen(
     onDeleteLog: (FoodLogEntity) -> Unit,
     onDeleteLogGroup: (List<FoodLogEntity>) -> Unit = {},
     onMoveLogsToMealSlot: (List<FoodLogEntity>, MealSlot) -> Unit = { _, _ -> },
-    onCopyLogsTo: (List<FoodLogEntity>, String?, MealSlot, LogMoment, Boolean) -> Unit = { _, _, _, _, _ -> },
+    onCopyLogsTo: (List<FoodLogEntity>, String?, MealSlot, LogMoment, Boolean, Double) -> Unit = { _, _, _, _, _, _ -> },
     onHalfwayAnalyze: suspend (ByteArray, List<FoodLogEntity>, String) -> Result<PlateVisionResult> = { _, _, _ ->
         Result.failure(IllegalStateException("Half-way check unavailable"))
     },
@@ -330,6 +332,7 @@ fun DiaryScreen(
     var showCheerStudio by remember { mutableStateOf(false) }
     var showCoffeeCounterDialog by remember { mutableStateOf(false) }
     var showSkillsHubDialog by remember { mutableStateOf(false) }
+    var showNextMealAiDialog by remember { mutableStateOf(false) }
     var showLogWorkoutDialog by remember { mutableStateOf(false) }
     var copyPreviousInitialSlot by remember { mutableStateOf<MealSlot?>(null) }
     var pasteMealDialogPrefill by remember { mutableStateOf<String?>(null) }
@@ -1080,19 +1083,38 @@ fun DiaryScreen(
                         )
                     }
                 }
-                OutlinedButton(
-                    onClick = { copyPreviousInitialSlot = defaultMealSlot },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (s.isItalian) "Copia Alimento Precedente" else "Copy Previous Food",
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    OutlinedButton(
+                        onClick = { copyPreviousInitialSlot = defaultMealSlot },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (s.isItalian) "Copia Precedente" else "Copy Previous",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { showNextMealAiDialog = true },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (s.isItalian) "Prossimo Pasto AI" else "Next Meal AI",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -1699,6 +1721,7 @@ fun DiaryScreen(
             onToggleIncludeIndian = onTogglePlannerIncludeIndian,
             onUpdateExcludedIngredients = onUpdatePlannerExcludedIngredients,
             onOpenMensaBuilder = { showMensaBuilderDialog = true },
+            onOpenNextMealAi = { showNextMealAiDialog = true },
             onDismiss = { showPlannerDialog = false },
             onLogPlannedMeal = { planned ->
                 onLogPlannedMeal(planned)
@@ -1836,12 +1859,33 @@ fun DiaryScreen(
         )
     }
 
+    if (showNextMealAiDialog) {
+        val nextMealGoal = remember(effectiveBaseGoal, effectiveKcalTarget) {
+            effectiveBaseGoal.copy(kcalTarget = effectiveKcalTarget)
+        }
+        NextMealSuggestDialog(
+            logs = logs,
+            goal = nextMealGoal,
+            waterMl = waterMl,
+            externalAiUrl = externalAiUrl,
+            hasReadyAiProvider = hasReadyVisionProvider,
+            onRunWithApiKey = onSuggestNextMealWithAi,
+            onOpenPasteMeal = { prefill ->
+                showNextMealAiDialog = false
+                pasteMealDialogPrefill = prefill
+            },
+            onLogSuggestedDishes = onLogStructuredMealDishes,
+            onOpenAiSettings = onOpenAiSettings,
+            onDismiss = { showNextMealAiDialog = false }
+        )
+    }
+
     copyRequest?.let { request ->
         CopyLogsDialog(
             request = request,
             onDismiss = { copyRequest = null },
-            onCopy = { slot, at ->
-                onCopyLogsTo(request.logs, request.groupTitle, slot, at, request.wholeMealOf != null)
+            onCopy = { slot, at, scale ->
+                onCopyLogsTo(request.logs, request.groupTitle, slot, at, request.wholeMealOf != null, scale)
                 copyRequest = null
             }
         )
@@ -1864,7 +1908,7 @@ private data class CopyRequest(
 private fun CopyLogsDialog(
     request: CopyRequest,
     onDismiss: () -> Unit,
-    onCopy: (MealSlot, LogMoment) -> Unit
+    onCopy: (MealSlot, LogMoment, Double) -> Unit
 ) {
     val logs = request.logs
     val groupTitle = request.groupTitle
@@ -1875,10 +1919,48 @@ private fun CopyLogsDialog(
         mutableStateOf(MealSlot.entries.firstOrNull { it.name == logs.first().mealSlot } ?: MealSlot.SNACK)
     }
     val logWhen = rememberLogWhenState(slot, key = logs, initialDate = LocalDate.now())
+    val isSingle = logs.size == 1
+    val singleItem = if (isSingle) logs.first() else null
+    val baseServingG = singleItem?.let {
+        it.servingSizeGrams.takeIf { g -> g > 0.0 } ?: it.grams.takeIf { g -> g > 0.0 } ?: 100.0
+    } ?: 100.0
+    val singleOriginalG = singleItem?.grams?.takeIf { it > 0.0 } ?: baseServingG
+    val unitLabel = singleItem?.unit?.ifBlank { "g" } ?: "g"
+
+    var portionsText by remember(logs) {
+        mutableStateOf(
+            if (isSingle) PortionFractionParser.format(singleOriginalG / baseServingG) else "1"
+        )
+    }
+    var amountText by remember(logs) {
+        mutableStateOf(if (isSingle) PortionFractionParser.formatGrams(singleOriginalG) else "")
+    }
+
+    val parsedScale: Double? = if (isSingle) {
+        val rawAmt = amountText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+        rawAmt?.let { it / singleOriginalG }
+    } else {
+        PortionFractionParser.parse(portionsText)
+    }
+    val previewScale = parsedScale ?: 1.0
+    val scaledKcal = (logs.sumOf { it.kcal } * previewScale).roundToInt()
+
+    val uniformUnit = if (!isSingle) {
+        val units = logs.map { it.unit.ifBlank { "g" } }.distinct()
+        units.singleOrNull()
+    } else {
+        unitLabel
+    }
+    val totalAmountLabel = if (uniformUnit != null) {
+        " • ${PortionFractionParser.formatGrams(logs.sumOf { it.grams } * previewScale)} $uniformUnit"
+    } else {
+        ""
+    }
+
     val count = if (s.isItalian) "${logs.size} alimenti" else "${logs.size} items"
     val what = when {
         request.wholeMealOf != null -> "${request.wholeMealOf.localizedLabel(s)} ($count)"
-        logs.size == 1 -> logs.first().name
+        isSingle -> logs.first().name
         else -> groupTitle?.let { "$it ($count)" } ?: count
     }
     val dayLabel = formatLogDateLabel(logWhen.date, s.isItalian, locale)
@@ -1888,12 +1970,88 @@ private fun CopyLogsDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (s.isItalian) "Copia in…" else "Copy to…") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    what + hideable(" • ${logs.sumOf { it.kcal }.roundToInt()} kcal"),
+                    what + totalAmountLabel + hideable(" • $scaledKcal kcal"),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
+                if (isSingle) {
+                    Text(
+                        if (s.isItalian) {
+                            "1 porzione = ${PortionFractionParser.formatGrams(baseServingG)} $unitLabel"
+                        } else {
+                            "1 portion = ${PortionFractionParser.formatGrams(baseServingG)} $unitLabel"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = portionsText,
+                            onValueChange = { input ->
+                                portionsText = input
+                                PortionFractionParser.parse(input)?.let { p ->
+                                    amountText = PortionFractionParser.formatGrams(p * baseServingG)
+                                }
+                            },
+                            label = { Text(if (s.isItalian) "Porzioni (×)" else "Portions (×)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = amountText,
+                            onValueChange = { input ->
+                                amountText = input
+                                input.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let { g ->
+                                    portionsText = PortionFractionParser.format(g / baseServingG)
+                                }
+                            },
+                            label = { Text(if (s.isItalian) "Quantità ($unitLabel)" else "Amount ($unitLabel)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0.5, 1.0, 1.5, 2.0).forEach { preset ->
+                            val label = PortionFractionParser.format(preset)
+                            val curP = PortionFractionParser.parse(portionsText)
+                            FilterChip(
+                                selected = curP != null && kotlin.math.abs(curP - preset) < 0.02,
+                                onClick = {
+                                    portionsText = label
+                                    amountText = PortionFractionParser.formatGrams(preset * baseServingG)
+                                },
+                                label = { Text("${label}×") }
+                            )
+                        }
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = portionsText,
+                        onValueChange = { portionsText = it },
+                        label = { Text(if (s.isItalian) "Porzioni / Scala (×)" else "Portions / Scale (×)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0.5, 0.75, 1.0, 1.5, 2.0).forEach { preset ->
+                            val label = PortionFractionParser.format(preset)
+                            val curS = PortionFractionParser.parse(portionsText)
+                            FilterChip(
+                                selected = curS != null && kotlin.math.abs(curS - preset) < 0.02,
+                                onClick = { portionsText = label },
+                                label = { Text("${label}×") }
+                            )
+                        }
+                    }
+                }
                 Text(
                     if (s.isItalian) "Pasto" else "Meal",
                     style = MaterialTheme.typography.labelMedium
@@ -1911,7 +2069,10 @@ private fun CopyLogsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onCopy(slot, logWhen.moment) }) {
+            Button(
+                enabled = parsedScale != null && parsedScale > 0.0,
+                onClick = { onCopy(slot, logWhen.moment, parsedScale ?: 1.0) }
+            ) {
                 Text(if (s.isItalian) "Copia: $dayLabel · $slotLabel" else "Copy to $dayLabel · $slotLabel")
             }
         },
@@ -2672,7 +2833,7 @@ private fun EditLogDialog(
     }
     var gramsText by remember(log) { mutableStateOf(PortionFractionParser.formatGrams(log.grams)) }
     var kcalText by remember(log) { mutableStateOf(log.kcal.roundToInt().toString()) }
-    val logWhen = rememberLogWhenState(existingLogMoment(log), key = log)
+    val logWhen = rememberLogWhenState(existingLogMoment(log, LocalWellness.current.settings.mealSchedule), key = log)
     var mealSlotChoice by remember(log) {
         mutableStateOf(MealSlot.entries.firstOrNull { it.name == log.mealSlot } ?: MealSlot.SNACK)
     }
@@ -3430,13 +3591,16 @@ private fun packagedFoodOf(log: FoodLogEntity, foods: List<FoodItemEntity>): Foo
 }
 
 /** An entry's stored day with its stored clock time (or the slot's typical time if it has none). */
-private fun existingLogMoment(log: FoodLogEntity): LogMoment {
+private fun existingLogMoment(
+    log: FoodLogEntity,
+    schedule: com.aftab234.yakitate.domain.nutrition.MealSchedule = com.aftab234.yakitate.domain.nutrition.MealSchedule.ITALY_DEFAULT
+): LogMoment {
     val date = runCatching { LocalDate.parse(log.dateIso) }.getOrDefault(LocalDate.now())
     val slot = MealSlot.entries.firstOrNull { it.name == log.mealSlot } ?: MealSlot.SNACK
     val time = if (log.loggedAtEpochMs > 0L) {
         LogMoment.fromEpochMs(log.loggedAtEpochMs).time
     } else {
-        com.aftab234.yakitate.domain.nutrition.LogTimeDefaults.typicalTime(slot)
+        com.aftab234.yakitate.domain.nutrition.LogTimeDefaults.typicalTime(slot, schedule)
     }
     return LogMoment(date, time)
 }

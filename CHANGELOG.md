@@ -4,6 +4,23 @@ All notable releases of **Yakitate (`com.aftab234.yakitate`)**.
 
 ---
 
+## `v1.13.0` — Italy-Default Meal Times, Scaled Copy Dialog & Next Meal AI
+- **🇮🇹 Italy-Default, Modifiable Meal Times (`MealSchedule`, `Settings → Meal times`):**
+  - Default meal schedule now follows Italian meal hours: **Breakfast `08:00`** (until `11:30`), **Lunch `13:00`** (`11:30–15:30`), **Snack `17:00`** (`15:30–19:30`), **Dinner `20:30`** (`19:30+`), and **Beverages `10:30`**.
+  - Editable in **Settings → Meal times** using Material 3 time pickers, with a live active-windows summary and **Reset to Italy defaults** button. Persisted in `WellnessSettings` and included in JSON backup merges.
+  - Wired into active slot selection, `LogWhenRow`, default backdated times, and missing-timestamp fallback in Edit Log (while keeping late-evening Snacks/Dinner/Beverages stamped with `now` on today).
+- **⚖️ Gram/ml & Portion Scaling in Copy Dialog (`LogCopier.scaleLog`, `CopyLogsDialog`):**
+  - Single-item copy now shows synced **Portions (×)** ↔ **Amount (`g`/`ml`)** inputs plus quick fraction chips (`1/2×`, `1×`, `1 1/2×`, `2×`) and live scaled amount/kcal preview.
+  - Group and whole-meal copy now show a **Portions / Scale (×)** multiplier with quick chips (`1/2×`, `3/4×`, `1×`, `1 1/2×`, `2×`) and live scaled totals.
+  - Scales consumed amounts, macros, fiber, sugars, saturated fat, salt, sodium, and extra nutrients proportionally while keeping the `1×` serving definition (`servingSizeGrams`), `unit`, and explicit known-zero (`0.0`) nutrient keys intact.
+- **✨ Next Meal AI Suggestion (`NextMealPromptBuilder`, `NextMealSuggestDialog`):**
+  - Suggests your next meal from today's logged foods, remaining kcal/macro budget (including `min`/`max` when set), honest `>=` nutrient headroom (sugars, sat. fat, sodium, and caffeine when present), water (only when water tracking is enabled), avoided flags, optional note, and optional active plugin rules (off by default).
+  - Supports **both** a short copy-pastable Gemini prompt (**Either / Italian / Indian** cuisine selector, **Copy Prompt**, **Open AI**, **Share**, **Paste Reply to Log**) **and** direct BYOK API-key suggestions with 1-tap logging when structured dish lines are returned.
+  - Accessible from the **Diary** action row (paired beside **Copy Previous**) and from **Meal Planner → Rest of today**.
+- **Tests:** Updated `LogMomentTest`, `LogWhenStateTest`, `LogCopierTest`, and `WellnessSettingsTest`, and added `NextMealPromptBuilderTest` (**`256/256`** passing).
+
+---
+
 ## `v1.12.2` — 4-Tier Limit Priority (`Your limits` Overrides Imported Files)
 - **🎯 Fixed Priority Between `Your limits`, Daily Target & Imported Files (`LimitTier`, `LimitStacker`, `WellnessState`):**
   - Previously, limits typed in **Settings → Your limits** and limits from an imported `SKILL.md` file shared the same tier, so a higher minimum in an imported file (e.g. `1750 kcal`) beat your custom minimum or blocked your daily weight-goal target from acting as `min`.

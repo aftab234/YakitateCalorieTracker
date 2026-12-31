@@ -71,6 +71,7 @@ fun MealPlannerDialog(
     onToggleIncludeIndian: (Boolean) -> Unit = {},
     onUpdateExcludedIngredients: (String) -> Unit = {},
     onOpenMensaBuilder: () -> Unit = {},
+    onOpenNextMealAi: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onLogPlannedMeal: (PlannedMeal) -> Unit
 ) {
@@ -197,6 +198,18 @@ fun MealPlannerDialog(
                         onClick = { mode = PlannerMode.SEVEN_DAY },
                         label = { Text(if (s.isItalian) "Piano 7 Giorni" else "7-Day Plan") }
                     )
+                }
+
+                if (mode == PlannerMode.REMAINING_TODAY && onOpenNextMealAi != null) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onOpenNextMealAi()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (s.isItalian) "✨ Chiedi all'AI il prossimo pasto" else "✨ Ask AI for Next Meal")
+                    }
                 }
 
                 FlowRow(
